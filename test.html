@@ -1772,6 +1772,52 @@ body.is-submitted .header-actions{ visibility:hidden; }
 </style>
 
 <script src="live-guard.js"></script>
+<!-- ssc-shared -->
+<style id="ssc-guard-style">
+/* copy protection (typing in boxes still works) */
+body, body *{-webkit-user-select:none!important; -moz-user-select:none!important; user-select:none!important; -webkit-touch-callout:none!important;}
+body input, body textarea, body [contenteditable="true"]{-webkit-user-select:text!important; -moz-user-select:text!important; user-select:text!important; -webkit-touch-callout:default!important;}
+img{-webkit-user-drag:none;}
+@media print{body{display:none!important;}}
+</style>
+<script id="ssc-guard">
+(function(){
+  const inBox = e => {
+    const t = e.target && (e.target.nodeType === 1 ? e.target : e.target.parentElement);
+    return !!(t && t.closest('input,textarea,[contenteditable="true"]'));
+  };
+  ["copy","cut","contextmenu","selectstart","dragstart"].forEach(type =>
+    document.addEventListener(type, e => { if(!inBox(e)) e.preventDefault(); }, true));
+  document.addEventListener("keydown", e => {
+    if(!(e.ctrlKey || e.metaKey)) return;
+    const key = String(e.key).toLowerCase();
+    if(["s","p","u"].includes(key) || (["a","c","x"].includes(key) && !inBox(e))) e.preventDefault();
+  }, true);
+
+  /* phone browser bar follows the theme (light by default) */
+  const bar = () => {
+    let meta = document.querySelector('meta[name="theme-color"]');
+    if(!meta){
+      meta = document.createElement("meta");
+      meta.name = "theme-color";
+      document.head.appendChild(meta);
+    }
+    meta.content = document.documentElement.dataset.theme === "dark" ? "#160b26" : "#eee7fa";
+  };
+  bar();
+  new MutationObserver(bar).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+})();
+</script>
+<style id="ssc-header">
+:root{--hx-bg:#eee7fa; --hx-line:#ddd4e9; --hx-text:#17121e; --hx-muted:#706879;}
+:root[data-theme="dark"]{--hx-bg:#160b26; --hx-line:#302044; --hx-text:#fff; --hx-muted:#aaa2b9;}
+html body .brand{font-family:Arial,Helvetica,sans-serif!important; font-weight:900!important; letter-spacing:.5px!important; color:var(--hx-text)!important;}
+html body .brand .brand-ssc{font-family:Arial,Helvetica,sans-serif!important; font-weight:900!important; color:var(--hx-text)!important;}
+html body .brand .brand-edge{font-family:Arial,Helvetica,sans-serif!important; font-weight:900!important; color:#9b5cff!important;}
+@media(max-width:900px){html body .brand,html body .brand span{font-size:22px!important;}}
+@media(max-width:370px){html body .brand,html body .brand span{font-size:19px!important;}}
+</style>
+<!-- /ssc-shared -->
 </head>
 
 <body>
