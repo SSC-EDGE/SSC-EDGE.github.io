@@ -771,6 +771,26 @@ body .footer-brand{width:100%; padding:32px 20px; border-top:1px solid var(--bor
 }
 
 
+/* button under the performance numbers */
+.track-btn{display:flex; align-items:center; justify-content:center; width:100%; min-height:48px; margin-top:14px; border-radius:11px; background:#9b5cff; color:#fff; font-size:14px; font-weight:900; text-decoration:none;}
+/* bigger Performance pop-up on desktop */
+@media(min-width:960px){
+#performancePopup .popup{width:min(820px,100%); max-width:none; max-height:92vh; padding:34px 40px 36px; border-radius:26px;}
+#performancePopup .popup-head{padding-bottom:20px;}
+#performancePopup .popup-title{font-size:30px;}
+#performancePopup .close-x{width:46px; height:46px; font-size:28px; border-radius:12px;}
+#performancePopup .popup-body{padding-top:24px;}
+#performancePopup .performance-wrap{grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px;}
+#performancePopup .performance-card{min-height:160px; padding:22px; border-radius:18px;}
+#performancePopup .performance-icon{font-size:30px; margin-bottom:10px;}
+#performancePopup .performance-label{font-size:13px;}
+#performancePopup .performance-value{margin-top:9px; font-size:36px;}
+#performancePopup .performance-note{margin-top:9px; font-size:13px;}
+#performancePopup .performance-empty{padding:44px 24px; font-size:17px;}
+.track-btn{min-height:60px; margin-top:22px; font-size:18px; border-radius:13px;}
+.track-btn:hover{filter:brightness(1.07);}
+}
+
 /* Typing is a desktop-only nav item */
 @media(max-width:959px){.bottom-nav a[href="typing.html"]{display:none;}}
 
@@ -1377,6 +1397,8 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
         </div>
 
       </div>
+
+      <a class="track-btn" href="progress.html">Track Your Progress →</a>
 
     </div>
 

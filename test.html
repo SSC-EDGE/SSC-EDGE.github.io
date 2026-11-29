@@ -1586,10 +1586,14 @@ body{
     overflow:hidden;
     text-overflow:ellipsis;
   }
+  .header-center-user.in-bar{
+    position:absolute;
+    margin:0;
+  }
   .header-center-user{
     margin-top:3px;
     color:var(--purple2);
-    font-size:12px;
+    font-size:15px;
     font-weight:800;
     white-space:nowrap;
     overflow:hidden;
@@ -2337,6 +2341,7 @@ html body .brand .brand-edge{font-family:Arial,Helvetica,sans-serif!important; f
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="saved-mock.js"></script>
 
 <!-- PART 2 WILL CONTINUE FROM HERE -->
 
@@ -2946,6 +2951,10 @@ async function initializeTest(){
     buildResumeKey();
 
     await checkResumeAvailability();
+
+    if(isSavedMock()){
+      setText("startSubtitle", "Total time: " + formatTime(Math.round(Number(testData.duration_minutes) * 60)) + " • +2 / −0.5");
+    }
 
   }catch(error){
 
@@ -3586,7 +3595,7 @@ function renderStartSummary(){
       <td>Section ${index + 1}</td>
       <td>${escapeHtml(subject)}</td>
       <td>${count}</td>
-      <td>${formatTime(duration * 60)}</td>
+      <td>${formatTime(Math.round(duration * 60))}</td>
     `;
 
     body.appendChild(tr);
@@ -3932,7 +3941,7 @@ function resetTestState(){
 
   sections.forEach((section,index) => {
     const mins = Number(section.duration_minutes || section.duration || 0);
-    sectionTimeData[String(index)] = mins > 0 ? mins * 60 : 0;
+    sectionTimeData[String(index)] = mins > 0 ? Math.round(mins * 60) : 0;
     sectionElapsedData[String(index)] = 0;
   });
 
@@ -3941,7 +3950,7 @@ function resetTestState(){
   );
 
   totalRemainingSeconds = totalMinutes > 0
-    ? totalMinutes * 60
+    ? Math.round(totalMinutes * 60)
     : sections.reduce((sum,section) =>
         sum + Number(section.duration_minutes || section.duration || 0) * 60, 0);
 
@@ -3957,6 +3966,7 @@ function resetTestState(){
   currentSectionRemainingSeconds = Number(
     currentSection?.duration_minutes || currentSection?.duration || 0
   ) * 60;
+  currentSectionRemainingSeconds = Math.round(currentSectionRemainingSeconds);
 
   if(!currentSectionRemainingSeconds){
     currentSectionRemainingSeconds = totalRemainingSeconds;
@@ -4054,6 +4064,10 @@ function stopAllTimers(){
   questionTimerInterval = null;
   renderTimerInterval = null;
 
+}
+
+function isSavedMock(){
+  return !!(window.SSCSaved && SSCSaved.is(testId));
 }
 
 /* ==================================================
@@ -4244,7 +4258,7 @@ function backToMocks(){
   */
 
   window.location.href =
-    "practice.html";
+    isSavedMock() ? "saved_questions.html" : "practice.html";
 
 }
 
@@ -5409,8 +5423,8 @@ function showRetryButtons(timeOver){
     add("Back to Test", false, reopenTest);
   }
 
-  add("Back to Practice", false, () => {
-    window.location.href = "practice.html";
+  add(isSavedMock() ? "Back to Saved Questions" : "Back to Practice", false, () => {
+    window.location.href = isSavedMock() ? "saved_questions.html" : "practice.html";
   });
 
   document.body.classList.add("submit-failed");
@@ -6144,7 +6158,9 @@ function renderResultScreen(resultData){
       sectionTimeData[String(index)] || 0
     );
 
-    const taken = configured > 0
+    const taken = isSavedMock()
+      ? Math.min(Math.round(configured), Math.round(Number(sectionElapsedData[String(index)] || 0)))
+      : configured > 0
       ? Math.max(0, configured - remaining)
       : 0;
 
@@ -6244,7 +6260,7 @@ function renderResultScreen(resultData){
           View Solutions
         </button>`}
         <button type="button" class="result-back" onclick="backToMocks()">
-          Back to Practice
+          ${isSavedMock() ? "Back to Saved Questions" : "Back to Practice"}
         </button>
       </div>
 
@@ -6405,7 +6421,11 @@ async function setHeaderUsername(){
     meta.username || meta.user_name || meta.full_name || meta.name ||
     (u?.email ? u.email.split("@")[0] : "");
 
-  el.textContent = name || (u ? "" : "Guest");
+  const show = n => {
+    el.textContent = n ? "Candidate :: " + n : "";
+    if(window.placeHeaderUser) window.placeHeaderUser();
+  };
+  show(name || (u ? "" : "Guest"));
 
   if(!u) return;
   try{
@@ -6415,7 +6435,7 @@ async function setHeaderUsername(){
       .eq("id", u.id)
       .maybeSingle();
     const better = data?.username || data?.full_name;
-    if(better) el.textContent = better;
+    if(better) show(better);
   }catch(e){ /* profiles table optional */ }
 }
 
@@ -6451,6 +6471,35 @@ async function setHeaderUsername(){
   }
   window.addEventListener("resize", syncHeaderHeight);
   syncHeaderHeight();
+
+  function placeUser(){
+    const el = document.getElementById("headerCenterUser");
+    const bar = document.getElementById("sectionBar");
+    if(!el || !bar || !hdr) return;
+    el.classList.remove("in-bar");
+    el.style.cssText = "";
+    const last = bar.lastElementChild;
+    if(!isDesktopUI() || !bar.offsetHeight || !last) return;
+    el.classList.add("in-bar");
+    const box = hdr.getBoundingClientRect();
+    const row = last.getBoundingClientRect();
+    const width = el.offsetWidth;
+    /* centred, but never on top of the subject buttons */
+    const left = Math.max((box.width - width) / 2, row.right - box.left + 16);
+    el.style.left = left + "px";
+    el.style.maxWidth = Math.max(0, box.width - left - 14) + "px";
+    el.style.top = (row.top - box.top) + "px";
+    el.style.height = el.style.lineHeight = row.height + "px";
+  }
+  window.placeHeaderUser = placeUser;
+  if(window.MutationObserver){
+    const sb = document.getElementById("sectionBar");
+    if(sb) new MutationObserver(placeUser)
+      .observe(sb,{attributes:true,attributeFilter:["class"],childList:true});
+  }
+  if(window.ResizeObserver && hdr) new ResizeObserver(placeUser).observe(hdr);
+  window.addEventListener("resize", placeUser);
+  placeUser();
 
   function refreshPalette(){
     if(isDesktopUI() && typeof renderQuestionGrid === "function"){
