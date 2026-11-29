@@ -44,6 +44,31 @@ html,body{margin:0;min-height:100%;background:var(--paper);font-family:Georgia,"
 @media(max-width:700px){.section-strip strong{font-size:16px}.tcs-layout{grid-template-columns:1fr}.tcs-workspace{padding:14px 10px 90px}.tcs-writing-area{width:100%}.tcs-writing-area .passage{height:32vh;max-height:320px;font-size:16px}.tcs-writing-area #typingInput{height:24vh;max-height:240px;font-size:16px}.candidate-panel{border-left:0;border-top:1px solid #ddd;padding:10px}.candidate-avatar{width:54px;height:54px}.candidate-card{font-size:13px}.candidate-tag{margin-left:66px;margin-top:-16px}.tcs-footer{height:62px;padding:0 10px}.cancel-btn,.tcs-footer .submit{padding:11px 24px}}
 
 </style>
+<!-- ssc-shared -->
+<style id="ssc-guard-style">
+/* copy protection (typing in boxes still works) */
+body, body *{-webkit-user-select:none!important; -moz-user-select:none!important; user-select:none!important; -webkit-touch-callout:none!important;}
+body input, body textarea, body [contenteditable="true"]{-webkit-user-select:text!important; -moz-user-select:text!important; user-select:text!important; -webkit-touch-callout:default!important;}
+img{-webkit-user-drag:none;}
+@media print{body{display:none!important;}}
+</style>
+<script id="ssc-guard">
+(function(){
+  const inBox = e => {
+    const t = e.target && (e.target.nodeType === 1 ? e.target : e.target.parentElement);
+    return !!(t && t.closest('input,textarea,[contenteditable="true"]'));
+  };
+  ["copy","cut","contextmenu","selectstart","dragstart"].forEach(type =>
+    document.addEventListener(type, e => { if(!inBox(e)) e.preventDefault(); }, true));
+  document.addEventListener("keydown", e => {
+    if(!(e.ctrlKey || e.metaKey)) return;
+    const key = String(e.key).toLowerCase();
+    if(["s","p","u"].includes(key) || (["a","c","x"].includes(key) && !inBox(e))) e.preventDefault();
+  }, true);
+
+})();
+</script>
+<!-- /ssc-shared -->
 </head>
 <body>
 <header class="topbar">
@@ -89,12 +114,19 @@ const SUPABASE_KEY="sb_publishable_2uiQtIIUylApCJSCpnaDkg_Ihh09v8s";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search),mockId=params.get("mock_id");
+/* custom=1 : a test the user made on customtest.html */
+const custom=params.get("custom")==="1",ATTEMPTS=custom?"custom_typing_attempts":"typing_attempts",LIST=custom?"customtest.html":"typing.html";
+async function fetchMock(){
+ if(!custom)return db.from("typing_mocks").select("id,name,duration_minutes,keystrokes,passage_text,exam_id,typing_exams(name)").eq("id",mockId).maybeSingle();
+ const {data,error}=await db.from("custom_typing_tests").select("id,name,duration_minutes,paragraph").eq("id",mockId).maybeSingle();
+ return {error,data:data&&{...data,passage_text:data.paragraph,exam_id:null,typing_exams:{name:"Custom Test"}}};
+}
 let mock=null,passageText="",secondsLeft=0,timerHandle=null,finished=false,fontSize=20;
 const candidateId=(()=>{let id=localStorage.getItem("ssc_edge_typing_candidate_id");if(!id){id=crypto.randomUUID?crypto.randomUUID():"cand-"+Date.now()+"-"+Math.random().toString(36).slice(2);localStorage.setItem("ssc_edge_typing_candidate_id",id);}return id;})();
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 async function init(){
  if(!mockId){$("passage").textContent="Mock not found. Please go back and select a mock.";return;}
- const {data,error}=await db.from("typing_mocks").select("id,name,duration_minutes,keystrokes,passage_text,exam_id,typing_exams(name)").eq("id",mockId).maybeSingle();
+ const {data,error}=await fetchMock();
  if(error||!data){$("passage").textContent="Unable to load this typing test.";console.error(error);return;}
  mock=data;passageText=String(data.passage_text||"");
  if(!passageText.trim()){$("passage").textContent="Passage has not been added by admin.";return;}
@@ -176,20 +208,21 @@ function paintPassage(){
 $("typingInput").addEventListener("input",()=>{if(finished)return;});
 $("submit").addEventListener("click",()=>finishTest(false));
 ["paste","drop"].forEach(ev=>$("typingInput").addEventListener(ev,e=>e.preventDefault()));
-if($("cancelTest"))$("cancelTest").addEventListener("click",()=>{if(confirm("Cancel this typing test and return to mocks?"))location.href="typing.html";});
+if($("cancelTest"))$("cancelTest").addEventListener("click",()=>{if(confirm("Cancel this typing test and return to mocks?"))location.href=LIST;});
 async function finishTest(auto){
  if(finished)return;finished=true;if(timerHandle)clearInterval(timerHandle);$("typingInput").disabled=true;$("submit").disabled=true;
  const m=getMetrics(),elapsed=Math.max(1,(Number(mock.duration_minutes)*60)-secondsLeft);
  const attempt={candidate_id:candidateId,mock_id:mock.id,exam_id:mock.exam_id,typed_text:m.typed,correct_chars:m.correct,incorrect_chars:m.wrong,typed_chars:m.typedCount,accuracy:Number(m.accuracy.toFixed(2)),gross_wpm:Number(m.wpm.toFixed(2)),duration_seconds:elapsed,auto_submitted:auto};
+ if(custom){delete attempt.candidate_id;delete attempt.exam_id;}
  let savedAttempt=null,error=null;
  for(let i=0;i<3&&!savedAttempt;i++){
-  const r=await db.from("typing_attempts").insert(attempt).select("id").single();
+  const r=await db.from(ATTEMPTS).insert(attempt).select("id").single();
   savedAttempt=r.data;error=r.error;
   if(!savedAttempt)await new Promise(res=>setTimeout(res,900));
  }
  if(!savedAttempt){try{localStorage.setItem("ssc_edge_typing_unsaved",JSON.stringify(attempt))}catch(e){}}
- if(error){alert("Result could not be saved. Please inform support.");console.error(error);location.href="typing.html";return;}
- location.href="typinganalysis.html?attempt_id="+encodeURIComponent(savedAttempt.id)+"&mock_id="+encodeURIComponent(mock.id);
+ if(error){alert("Result could not be saved. Please inform support.");console.error(error);location.href=LIST;return;}
+ location.href="typinganalysis.html?attempt_id="+encodeURIComponent(savedAttempt.id)+"&mock_id="+encodeURIComponent(mock.id)+(custom?"&custom=1":"");
 }
 $("increase").addEventListener("click",()=>{fontSize=Math.min(34,fontSize+2);$("passage").style.fontSize=fontSize+"px";$("typingInput").style.fontSize=fontSize+"px";});
 $("decrease").addEventListener("click",()=>{fontSize=Math.max(12,fontSize-2);$("passage").style.fontSize=fontSize+"px";$("typingInput").style.fontSize=fontSize+"px";});

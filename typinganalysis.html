@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script>document.documentElement.dataset.theme=localStorage.getItem("ssc-edge-theme")==="dark"?"dark":"light";</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Typing Analysis | SSC EDGE</title>
 <style>
@@ -25,16 +26,80 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-seri
 .compare{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .compare-box{min-width:0}.compare-box h3{font-size:15px;margin:0 0 9px}
 .text-view{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75;padding:16px;border-radius:10px;background:#fff;color:#171717;min-height:130px;border:1px solid #d4d4d4}
-.text-view .full{color:#fff;background:#d9364b;border-radius:3px;padding:1px 2px}
-.text-view .half{color:#fff;background:#2789ed;border-radius:3px;padding:1px 2px}
-.remaining{margin-top:12px;padding:14px;border-radius:9px;background:#171717;color:#fff;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
-.remaining strong{display:block;color:#d6c5ff;font-size:12px;letter-spacing:.5px;margin-bottom:5px}
+.text-view span,.remaining span{border-radius:3px;padding:1px 2px}
+.text-view .ok{color:#fff;background:#168653}
+.text-view .bad{color:#fff;background:#d9364b}
+.text-view .skip,.remaining .skip{color:#171717;background:#fff;box-shadow:inset 0 0 0 1px #bdbdbd}
+.remaining{margin-top:12px;padding:14px;border-radius:10px;background:#fff;color:#171717;border:1px solid #d4d4d4;line-height:1.9;overflow-wrap:anywhere}
+.remaining strong{display:block;color:#6d35d4;font-size:12px;letter-spacing:.5px;margin-bottom:5px}
 .error-box{padding:18px;border-radius:10px;background:var(--card2);color:var(--text)}
 @media(max-width:650px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.compare{grid-template-columns:1fr}.wrap{padding:18px 12px}.panel{padding:14px}.stat{padding:13px}.stat b{font-size:22px}}
+.header-tagline,.home-footer{display:none}
+.dot-skip{background:#fff;box-shadow:inset 0 0 0 1px #888}
+@media(min-width:960px){
+body{display:flex;flex-direction:column;min-height:100vh}
+.top{height:96px;flex-shrink:0;padding:0 max(32px, calc((100% - max(1200px, 83.333%)) / 2));background:#eee7fa;border-color:#ddd4e9}
+:root[data-theme="dark"] .top{background:#160b26;border-color:#302044}
+.brand{font-size:44px;line-height:1;letter-spacing:.5px}.brand span{color:#9b5cff}
+.header-tagline{display:block;margin-top:6px;font-size:17px;font-weight:700;line-height:1;color:var(--muted)}
+.top .btn{padding:14px 22px;font-size:16px;border-radius:11px}
+.wrap{flex:1 0 auto;width:100%;max-width:max(1264px, calc(83.333% + 64px));padding:40px 32px 56px}
+h1{font-size:38px;margin:0 0 8px}.wrap>.muted{font-size:16px;margin:0}
+.panel{margin-top:24px;padding:28px;border-radius:20px}.panel h2{font-size:24px!important}
+.stats{gap:16px}.stat{padding:24px;font-size:15px;border-radius:15px}.stat b{font-size:34px;margin-bottom:8px}
+.points{font-size:16px;line-height:2;margin-bottom:0}
+.legend{gap:24px;margin:16px 0 20px;font-size:15px}.dot{width:13px;height:13px}
+.compare{gap:22px}.compare-box h3{font-size:18px;margin-bottom:12px}
+.text-view{padding:22px;font-size:19px;line-height:2;border-radius:13px}
+.remaining{padding:20px;font-size:17px}.remaining strong{font-size:14px;margin-bottom:8px}
+.wrap>p:last-child .btn{display:inline-block;padding:14px 22px;font-size:16px;border-radius:11px}
+.home-footer{display:block;text-align:center;padding:32px 20px;background:var(--card);border-top:1px solid var(--border)}
+.home-footer h2{margin:0;font-size:19px;font-weight:800}.home-footer h2 span{color:#9b5cff}
+.home-footer p{margin:6px 0 0;font-size:11px;color:var(--muted)}
+}
+@media(min-width:960px) and (max-width:1199px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1200px){.stats{grid-template-columns:repeat(6,minmax(0,1fr))}.stat{padding:22px 16px}.stat b{font-size:30px}}
 </style>
+<!-- ssc-shared -->
+<style id="ssc-guard-style">
+/* copy protection (typing in boxes still works) */
+body, body *{-webkit-user-select:none!important; -moz-user-select:none!important; user-select:none!important; -webkit-touch-callout:none!important;}
+body input, body textarea, body [contenteditable="true"]{-webkit-user-select:text!important; -moz-user-select:text!important; user-select:text!important; -webkit-touch-callout:default!important;}
+img{-webkit-user-drag:none;}
+@media print{body{display:none!important;}}
+</style>
+<script id="ssc-guard">
+(function(){
+  const inBox = e => {
+    const t = e.target && (e.target.nodeType === 1 ? e.target : e.target.parentElement);
+    return !!(t && t.closest('input,textarea,[contenteditable="true"]'));
+  };
+  ["copy","cut","contextmenu","selectstart","dragstart"].forEach(type =>
+    document.addEventListener(type, e => { if(!inBox(e)) e.preventDefault(); }, true));
+  document.addEventListener("keydown", e => {
+    if(!(e.ctrlKey || e.metaKey)) return;
+    const key = String(e.key).toLowerCase();
+    if(["s","p","u"].includes(key) || (["a","c","x"].includes(key) && !inBox(e))) e.preventDefault();
+  }, true);
+
+  /* phone browser bar follows the theme (light by default) */
+  const bar = () => {
+    let meta = document.querySelector('meta[name="theme-color"]');
+    if(!meta){
+      meta = document.createElement("meta");
+      meta.name = "theme-color";
+      document.head.appendChild(meta);
+    }
+    meta.content = document.documentElement.dataset.theme === "dark" ? "#160b26" : "#eee7fa";
+  };
+  bar();
+  new MutationObserver(bar).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+})();
+</script>
+<!-- /ssc-shared -->
 </head>
 <body>
-<header class="top"><div class="brand">SSC <span>EDGE</span></div><a class="btn website" href="https://ssc-edge.pages.dev" target="_blank" rel="noopener">Visit Website ↗</a></header>
+<header class="top"><div><div class="brand">SSC <span>EDGE</span></div><div class="header-tagline">Learn • Practice • Improve</div></div><a class="btn website" href="https://ssc-edge.pages.dev" target="_blank" rel="noopener">Visit Website ↗</a></header>
 <main class="wrap">
 <h1>Typing Test Analysis</h1>
 <p class="muted" id="mockTitle">Loading your performance...</p>
@@ -42,26 +107,28 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-seri
 <section class="panel"><h2 style="font-size:19px;margin:0 0 8px">Performance Analysis</h2><ul class="points" id="points"></ul></section>
 <section class="panel">
 <h2 style="font-size:19px;margin:0">Passage Comparison</h2>
-<div class="legend"><span><i class="dot" style="background:#d9364b"></i>Full mistake</span><span><i class="dot" style="background:#2789ed"></i>Half mistake</span><span><i class="dot" style="background:#171717"></i>Not typed yet</span></div>
+<div class="legend"><span><i class="dot" style="background:#168653"></i>Correct</span><span><i class="dot" style="background:#d9364b"></i>Wrong</span><span><i class="dot dot-skip"></i>Skipped / not typed</span></div>
 <div class="compare">
 <div class="compare-box"><h3>Given Passage</h3><div class="text-view" id="given"></div></div>
 <div class="compare-box"><h3>Typed Passage by Candidate</h3><div class="text-view" id="typed"></div><div class="remaining" id="remaining" hidden></div></div>
 </div>
 </section>
-<p style="margin-top:20px"><a class="btn" href="typing.html">← Back to Typing Mocks</a></p>
+<p style="margin-top:20px"><a class="btn" id="backLink" href="typing.html">← Back to Typing Mocks</a></p>
 </main>
+<footer class="home-footer"><h2>SSC <span>EDGE</span></h2><p>Learn • Practice • Improve</p></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL="https://dvvyoygahzzbnpqrfhen.supabase.co";
 const SUPABASE_KEY="sb_publishable_2uiQtIIUylApCJSCpnaDkg_Ihh09v8s";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
-const params=new URLSearchParams(location.search),attemptId=params.get("attempt_id"),mockId=params.get("mock_id");
+const params=new URLSearchParams(location.search),attemptId=params.get("attempt_id"),mockId=params.get("mock_id"),custom=params.get("custom")==="1";
 const candidateId=localStorage.getItem("ssc_edge_typing_candidate_id");
 function applySavedTheme(){
- const theme=localStorage.getItem("ssc-edge-theme")==="light"?"light":"dark";
+ const theme=localStorage.getItem("ssc-edge-theme")==="dark"?"dark":"light";
  document.documentElement.setAttribute("data-theme",theme);
 }
+if(custom){$("backLink").href="customtest.html";$("backLink").textContent="← Back to Your Tests";}
 applySavedTheme();window.addEventListener("storage",applySavedTheme);
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function tokens(s){const re=/\S+/g,out=[];let m,last=0;while((m=re.exec(s))){out.push({v:m[0],start:m.index,end:re.lastIndex,sep:s.slice(last,m.index)});last=re.lastIndex;}return {items:out,tail:s.slice(last)};}
@@ -81,48 +148,64 @@ function compareText(source,typed){
   if(i>1&&j>1&&core(a[i-1].v)===core(b[j-2].v)&&core(a[i-2].v)===core(b[j-1].v)&&core(a[i-1].v)!==core(a[i-2].v)&&dp[i-2][j-2]+0.5<best){best=dp[i-2][j-2]+0.5;act="swap";}
   dp[i][j]=best;op[i][j]=act;
  }
- let i=n,j=m,marks=Array(m).fill("full"),full=0,half=0,matched=[];
- while(i||j){
-  const act=op[i][j];
-  if(act==="match"||act==="sub"){
-   const x=a[i-1].v,y=b[j-1].v;
-   if(act==="sub"){marks[j-1]="full";full++;}
-   else if(x!==y||punctuation(x)!==punctuation(y)){marks[j-1]="half";half++;}
-   else marks[j-1]="ok";
-   matched.push([i-1,j-1]);i--;j--;
-  }else if(act==="swap"){
-   marks[j-1]="half";marks[j-2]="half";half++;matched.push([i-1,j-2],[i-2,j-1]);i-=2;j-=2;
-  }else if(act==="del"){full++;i--;}
-  else if(act==="ins"){marks[j-1]="full";full++;j--;}
-  else break;
- }
- matched.reverse();
- // Incomplete last word is always one full mistake, even if it resembles the source token.
- if(b.length&&typed.length&& !/\s$/.test(typed)){
-  const last=b[b.length-1],lastCore=core(last.v);
-  const sourceWord=a.find(x=>core(x.v).startsWith(lastCore)&&lastCore.length>0);
-  if(sourceWord&&lastCore.length<core(sourceWord.v).length&&marks[b.length-1]!=="full"){if(marks[b.length-1]==="half")half=Math.max(0,half-1);marks[b.length-1]="full";full++;}
- }
- // Wrong spacing between aligned neighbouring words is a half mistake.
- for(let k=1;k<matched.length;k++){
-  const [ai,bi]=matched[k-1],[aj,bj]=matched[k];
-  if(aj===ai+1&&bj===bi+1){
-   const srcSep=source.slice(a[ai].end,a[aj].start),typSep=typed.slice(b[bi].end,b[bj].start);
-   if(srcSep!==typSep&&marks[bi]!=="full"&&marks[bj]!=="full"){marks[bi]="half";half++;}
+ function walk(end){
+  let i=end,j=m,marks=Array(m).fill("full"),full=0,half=0,matched=[],steps=[];
+  while(i||j){
+   const act=op[i][j];
+   if(act==="match"||act==="sub"){
+    const x=a[i-1].v,y=b[j-1].v;
+    if(act==="sub"){marks[j-1]="full";full++;}
+    else if(x!==y||punctuation(x)!==punctuation(y)){marks[j-1]="half";half++;}
+    else marks[j-1]="ok";
+    matched.push([i-1,j-1]);steps.push({s:i-1,t:j-1});i--;j--;
+   }else if(act==="swap"){
+    marks[j-1]="half";marks[j-2]="half";half++;matched.push([i-1,j-2],[i-2,j-1]);steps.push({s:i-2,t:j-1},{s:i-1,t:j-2});i-=2;j-=2;
+   }else if(act==="del"){full++;steps.push({s:i-1});i--;}
+   else if(act==="ins"){marks[j-1]="full";full++;steps.push({t:j-1});j--;}
+   else break;
   }
+  matched.reverse();steps.reverse();
+  // Incomplete last word is always one full mistake, even if it resembles the source token.
+  if(b.length&&typed.length&& !/\s$/.test(typed)){
+   const last=b[b.length-1],lastCore=core(last.v);
+   const sourceWord=a.find(x=>core(x.v).startsWith(lastCore)&&lastCore.length>0);
+   if(sourceWord&&lastCore.length<core(sourceWord.v).length&&marks[b.length-1]!=="full"){if(marks[b.length-1]==="half")half=Math.max(0,half-1);marks[b.length-1]="full";full++;}
+  }
+  // Wrong spacing between aligned neighbouring words is a half mistake.
+  for(let k=1;k<matched.length;k++){
+   const [ai,bi]=matched[k-1],[aj,bj]=matched[k];
+   if(aj===ai+1&&bj===bi+1){
+    const srcSep=source.slice(a[ai].end,a[aj].start),typSep=typed.slice(b[bi].end,b[bj].start);
+    if(srcSep!==typSep&&marks[bi]!=="full"&&marks[bj]!=="full"){marks[bi]="half";half++;}
+   }
+  }
+  return {marks,full,half,steps};
  }
- let html="";
- b.forEach((t,k)=>{const cls=marks[k]==="full"?"full":marks[k]==="half"?"half":"";html+=esc(t.sep)+`<span${cls?` class="${cls}"`:""}>${esc(t.v)}</span>`;});
- html+=esc(B.tail);
- return {html,full,half,typedCount:b.length,sourceCount:n,remaining:source.slice(typed.length)};
+ const score=walk(n);
+ /* how far into the passage the candidate reached */
+ let reached=0;for(let k=1;k<=n;k++)if(dp[k][m]<dp[reached][m])reached=k;
+ const view=walk(reached);
+ const word=(v,cls)=>`<span class="${cls}">${esc(v)}</span>`;
+ const colour=k=>view.marks[k]==="ok"?"ok":"bad";
+ const sourceClass=Array(n).fill("skip");
+ view.steps.forEach(p=>{if(p.s!==undefined&&p.t!==undefined)sourceClass[p.s]=colour(p.t);});
+ const givenHtml=a.map((w,k)=>esc(w.sep)+word(w.v,sourceClass[k])).join("")+esc(A.tail);
+ let typedHtml="";
+ view.steps.forEach(p=>{
+  const sep=p.t!==undefined?b[p.t].sep:"";
+  typedHtml+=esc(sep||(typedHtml?" ":""))+(p.t!==undefined?word(b[p.t].v,colour(p.t)):word(a[p.s].v,"skip"));
+ });
+ const remainingHtml=a.slice(reached).map(w=>word(w.v,"skip")).join(" ");
+ return {givenHtml,typedHtml,remainingHtml,full:score.full,half:score.half,typedCount:b.length,sourceCount:n};
 }
 async function load(){
  try{
   if(!attemptId){$("stats").innerHTML='<div class="error-box">Result ID is missing. Please open Result from the mock list.</div>';return;}
-  const {data:a,error}=await db.from("typing_attempts").select("*").eq("id",attemptId).maybeSingle();
+  const {data:a,error}=await db.from(custom?"custom_typing_attempts":"typing_attempts").select("*").eq("id",attemptId).maybeSingle();
   if(error||!a)throw error||new Error("Attempt not found");
   let mock=null;
-  if(a.mock_id){const r=await db.from("typing_mocks").select("name,passage_text,typing_exams(name)").eq("id",a.mock_id).maybeSingle();mock=r.data;}
+  if(a.mock_id&&custom){const r=await db.from("custom_typing_tests").select("name,paragraph").eq("id",a.mock_id).maybeSingle();mock=r.data&&{name:r.data.name,passage_text:r.data.paragraph,typing_exams:{name:"Custom Test"}};}
+  else if(a.mock_id){const r=await db.from("typing_mocks").select("name,passage_text,typing_exams(name)").eq("id",a.mock_id).maybeSingle();mock=r.data;}
   const passage=String(mock?.passage_text||"");
   const typed=String(a.typed_text||"");
   const seconds=Math.max(1,Number(a.duration_seconds)||1),minutes=seconds/60;
@@ -140,9 +223,9 @@ async function load(){
   pts.push(`<li>Passage coverage: <b>${Math.min(100,cmp.typedCount/Math.max(1,cmp.sourceCount)*100).toFixed(1)}%</b> of passage words typed.</li>`);
   pts.push(`<li>Gross speed is based on all typed characters; net speed subtracts weighted mistakes per minute.</li>`);
   $("points").innerHTML=pts.join("");
-  $("given").textContent=passage;
-  $("typed").innerHTML=cmp.html||'<span class="muted">No text was typed.</span>';
-  if(cmp.remaining){$("remaining").hidden=false;$("remaining").innerHTML="<strong>PASSAGE NOT TYPED</strong>"+esc(cmp.remaining);}
+  $("given").innerHTML=cmp.givenHtml;
+  $("typed").innerHTML=cmp.typedHtml||'<span class="muted">No text was typed.</span>';
+  if(cmp.remainingHtml){$("remaining").hidden=false;$("remaining").innerHTML="<strong>PASSAGE NOT TYPED</strong>"+cmp.remainingHtml;}
  }catch(e){console.error(e);$("stats").innerHTML='<div class="error-box">Unable to load this result. Please return to the mock list and open Result again.</div>';}
 }
 load();

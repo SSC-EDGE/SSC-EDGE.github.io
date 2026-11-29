@@ -458,14 +458,11 @@ async function loadTests(){
 const TRASH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"/></svg>';
 let attemptMap={},attemptCount={},pendingMockId=null;
 
-/* attempts of these tests, found the same way as on typing.html */
+/* results of these tests (saved to the account) */
 async function loadAttempts(){
  attemptMap={};attemptCount={};
  if(!tests.length)return;
- let ids=window.SSCGuest?await window.SSCGuest.typingIds():[];
- if(!ids.length){const own=localStorage.getItem("ssc_edge_typing_candidate_id");ids=own?[own]:[];}
- if(!ids.length)return;
- const {data,error}=await db.from("typing_attempts").select("id,mock_id,created_at,candidate_id").in("candidate_id",ids).in("mock_id",tests.map(t=>t.id)).order("created_at",{ascending:false});
+ const {data,error}=await db.from("custom_typing_attempts").select("id,mock_id,created_at").eq("user_id",user.id).order("created_at",{ascending:false});
  if(error){console.warn(error);return;}
  (data||[]).forEach(r=>{if(!attemptMap[r.mock_id])attemptMap[r.mock_id]=r;attemptCount[r.mock_id]=(attemptCount[r.mock_id]||0)+1;});
 }
@@ -484,7 +481,6 @@ $("testList").addEventListener("click",async e=>{
   const id=start.dataset.id;
   if(start.classList.contains("result-btn")){
    const a=attemptMap[id];if(!a)return;
-   if(a.candidate_id)localStorage.setItem("ssc_edge_typing_candidate_id",a.candidate_id);
    location.href="typinganalysis.html?attempt_id="+encodeURIComponent(a.id)+"&mock_id="+encodeURIComponent(id)+"&custom=1";
   }else{pendingMockId=id;$("modeModal").classList.remove("hidden");}
   return;
@@ -525,7 +521,7 @@ $("fPara").addEventListener("input",updateCount);
 
 $("testForm").addEventListener("submit",async e=>{
  e.preventDefault();if(saving)return;
- const name=$("fName").value.trim().replace(/\s+/g," "),time=Number($("fTime").value),paragraph=$("fPara").value.trim();
+ const name=$("fName").value.trim().replace(/\s+/g," "),time=Number($("fTime").value),paragraph=$("fPara").value.trim().replace(/\s+/g," ");
  const fail=(text,id)=>{$("formMsg").textContent=text;$(id).focus();};
  if(!name)return fail("Enter the mock name.","fName");
  if(!Number.isInteger(time)||time<1||time>180)return fail("Enter time between 1 and 180 minutes.","fTime");
