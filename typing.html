@@ -152,6 +152,14 @@ body:has(#mockScreen:not(.hidden)) .simple-header{margin-bottom:0;border-bottom-
 .mode-option{min-height:100px;margin-top:18px;padding:28px 30px;border-radius:18px;font-size:22px}
 .mode-option small{font-size:16px}
 }
+/* Custom Tests card */
+.custom-card{border:2px dashed #b99af0;background:rgba(155,92,255,.05);text-decoration:none;color:inherit}
+.custom-card .plus{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:2px dashed #b99af0;border-radius:50%;color:#a97bf0;font-size:24px;font-weight:300;line-height:1}
+@media(min-width:960px){.custom-card .plus{width:48px;height:48px;font-size:34px}}
+/* mock name and details start at the left, beside the icon */
+.mock-list .mock-card{text-align:left}
+.mock-list .mock-card .mock-icon{margin:0}
+.mock-list .mock-meta span{margin:0}
 </style>
 <!-- ssc-shared -->
 <style id="ssc-guard-style">
@@ -304,7 +312,7 @@ d="M21.6 3.5 18.4 20c-.2 1-.8 1.4-1.6.9l-4.8-3.6-2.4 2.3c-.3.3-.5.5-.9.5l.3-4.9 
 <h1 class="page-title">TYPING TEST</h1>
 <p class="page-subtitle">Choose your exam and practice typing.</p>
 <div class="section-title">SELECT EXAM</div>
-<div id="examGrid" class="exam-grid"><div class="empty">Loading exams...</div></div>
+<div id="examGrid" class="exam-grid"><a class="exam-card custom-card" href="customtest.html"><span class="plus" aria-hidden="true">+</span><h3>Custom Tests</h3></a><div class="empty">Loading exams...</div></div>
 </section>
 <section id="mockScreen" class="hidden">
 <div class="back" id="backBtn">← Back</div>
@@ -326,6 +334,7 @@ d="M21.6 3.5 18.4 20c-.2 1-.8 1.4-1.6.9l-4.8-3.6-2.4 2.3c-.3.3-.5.5-.9.5l.3-4.9 
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="guest-save.js"></script>
 <script>
 const SUPABASE_URL="https://dvvyoygahzzbnpqrfhen.supabase.co";
 const SUPABASE_KEY="sb_publishable_2uiQtIIUylApCJSCpnaDkg_Ihh09v8s";
@@ -335,13 +344,20 @@ window.addEventListener("storage",()=>{document.documentElement.dataset.theme=lo
 
 let selectedExam=null,pendingMockId=null;
 const candidateId=(()=>{let id=localStorage.getItem("ssc_edge_typing_candidate_id");if(!id){id=crypto.randomUUID?crypto.randomUUID():"cand-"+Date.now()+"-"+Math.random().toString(36).slice(2);localStorage.setItem("ssc_edge_typing_candidate_id",id);}return id;})();
+const CUSTOM_CARD='<a class="exam-card custom-card" href="customtest.html"><span class="plus" aria-hidden="true">+</span><h3>Custom Tests</h3></a>';
 async function loadExams(){
- const grid=$("examGrid");grid.innerHTML='<div class="empty">Loading exams...</div>';
+ const grid=$("examGrid");grid.innerHTML=CUSTOM_CARD+'<div class="empty">Loading exams...</div>';
  const {data,error}=await db.from("typing_exams").select("id,name").eq("is_active",true).order("sort_order").order("created_at");
- if(error){grid.innerHTML='<div class="empty">Unable to load exams. Run the supplied SQL setup first.</div>';console.error(error);return;}
- if(!data.length){grid.innerHTML='<div class="empty">No typing exams available yet.</div>';return;}
- grid.innerHTML=data.map(e=>`<article class="exam-card" data-id="${e.id}"><span class="arrow">›</span><h3>${escapeHtml(e.name)}</h3><p>Typing practice</p></article>`).join("");
- grid.querySelectorAll(".exam-card").forEach(card=>card.addEventListener("click",()=>openExam(data.find(x=>x.id===card.dataset.id))));
+ if(error){grid.innerHTML=CUSTOM_CARD+'<div class="empty">Unable to load exams. Run the supplied SQL setup first.</div>';console.error(error);return;}
+ if(!data.length){grid.innerHTML=CUSTOM_CARD+'<div class="empty">No typing exams available yet.</div>';return;}
+ grid.innerHTML=CUSTOM_CARD+data.map(e=>`<article class="exam-card" data-id="${e.id}"><span class="arrow">›</span><h3>${escapeHtml(e.name)}</h3><p>Typing practice</p></article>`).join("");
+ grid.querySelectorAll(".exam-card[data-id]").forEach(card=>card.addEventListener("click",()=>openExam(data.find(x=>x.id===card.dataset.id))));
+}
+/* signed-in users also see results saved to their account from other devices */
+async function typingIds(){
+ try{await db.auth.getSession();}catch(e){} /* renews an expired login first */
+ const ids=window.SSCGuest?await window.SSCGuest.typingIds():[];
+ return ids.length?ids:[localStorage.getItem("ssc_edge_typing_candidate_id")||candidateId];
 }
 async function openExam(exam){
  selectedExam=exam;$("examHeading").textContent=exam.name;$("examScreen").classList.add("hidden");$("mockScreen").classList.remove("hidden");
@@ -352,7 +368,7 @@ async function openExam(exam){
  const attemptMap={},attemptCount={};
  {
   const ids=data.map(m=>m.id);
-  const {data:rows,error:attemptError}=await db.from("typing_attempts").select("id,mock_id,created_at").eq("candidate_id",candidateId).in("mock_id",ids).order("created_at",{ascending:false});
+  const {data:rows,error:attemptError}=await db.from("typing_attempts").select("id,mock_id,created_at,candidate_id").in("candidate_id",await typingIds()).in("mock_id",ids).order("created_at",{ascending:false});
   if(!attemptError)(rows||[]).forEach(r=>{if(!attemptMap[r.mock_id])attemptMap[r.mock_id]=r;attemptCount[r.mock_id]=(attemptCount[r.mock_id]||0)+1;});
  }
  list.innerHTML=data.map(m=>{
@@ -360,7 +376,7 @@ async function openExam(exam){
   return `<article class="mock-card"><div class="mock-icon">⌨️</div><div class="mock-main"><h3>${escapeHtml(m.name)}</h3><div class="mock-meta"><span>⏱ ${Number(m.duration_minutes)||0} min</span><span>⌨ ${Number(m.keystrokes)||0} keystrokes</span></div>${last?`<div class="attempt-info">${attemptCount[m.id]} attempt${attemptCount[m.id]>1?"s":""} completed</div>`:""}<div class="mock-actions">${last?`<button class="start-btn" type="button" data-id="${m.id}">RETAKE</button><button class="start-btn result-btn" type="button" data-id="${m.id}">RESULT</button>`:`<button class="start-btn" type="button" data-id="${m.id}">START</button>`}</div></div></article>`;
  }).join("");
  list.querySelectorAll(".start-btn:not(.result-btn)").forEach(btn=>btn.addEventListener("click",()=>{pendingMockId=btn.dataset.id;$("modeModal").classList.remove("hidden");}));
- list.querySelectorAll(".result-btn").forEach(btn=>btn.addEventListener("click",()=>{location.href="typinganalysis.html?attempt_id="+encodeURIComponent(attemptMap[btn.dataset.id].id)+"&mock_id="+encodeURIComponent(btn.dataset.id);}));
+ list.querySelectorAll(".result-btn").forEach(btn=>btn.addEventListener("click",()=>{const own=attemptMap[btn.dataset.id].candidate_id;if(own)localStorage.setItem("ssc_edge_typing_candidate_id",own);location.href="typinganalysis.html?attempt_id="+encodeURIComponent(attemptMap[btn.dataset.id].id)+"&mock_id="+encodeURIComponent(btn.dataset.id);}));
 
 }
 $("backBtn").addEventListener("click",()=>{$("mockScreen").classList.add("hidden");$("examScreen").classList.remove("hidden");selectedExam=null;});

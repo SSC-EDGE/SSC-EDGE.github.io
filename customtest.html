@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<script>
+document.documentElement.dataset.theme=localStorage.getItem("ssc-edge-theme")||"light";
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom Tests | SSC EDGE</title>
+<link rel="preconnect" href="https://dvvyoygahzzbnpqrfhen.supabase.co">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="css/style.css">
+<style>
+:root{--bg:#0f0f14;--card:#17171f;--card2:#20202a;--border:#30303c;--text:#f7f4fa;--muted:#aaa4b3;
+  --purple:#9b5cff;--purple2:#b487ff;--head1:#21152f;--head2:#17111f;--nav:#21142f;--nav-border:#3a2850;--nav-text:#aaa1b5;--nav-active:#b487ff}
+:root[data-theme="light"]{--bg:#f7f5fa;--card:#fff;--card2:#f0ebf7;--border:#ddd6e8;--text:#211d27;--muted:#716a7b;
+  --purple:#8b45ee;--purple2:#7834db;--head1:#eee3ff;--head2:#f8f4ff;--nav:#eee3ff;--nav-border:#d8c5f5;--nav-text:#76658f;--nav-active:#7834db}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--text)}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:80px}
+
+/* header */
+.simple-header{width:100%;height:62px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:0 20px;
+  background:linear-gradient(100deg,var(--head1),var(--head2));border-bottom:1px solid var(--border)}
+.header-brand{font-size:22px;font-weight:900;line-height:1;color:var(--text);white-space:nowrap}
+.header-brand .edge{color:#b487ff}
+.header-tagline{display:none}
+.tg-btn{width:40px;height:40px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#dff3ff;text-decoration:none}
+.tg-btn svg{width:23px;height:23px;fill:#229ED9}
+
+/* page */
+.page-container{width:100%;max-width:760px;margin:0 auto;padding:24px 18px 30px}
+.page-title{margin:0 0 6px;font-size:27px;line-height:1.15;font-weight:900}
+.page-subtitle{margin:0 0 25px;font-size:13px;color:var(--muted)}
+.section-title{margin:0 0 14px;font-size:16px;font-weight:900}
+.back{display:inline-block;margin-bottom:15px;color:var(--purple2);font-size:13px;font-weight:800;cursor:pointer}
+.hidden{display:none!important}
+.empty{grid-column:1/-1;padding:25px 12px;text-align:center;color:var(--muted);font-size:13px}
+
+/* exam cards (same look as Practice) */
+.exam-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.exam-card{min-height:88px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;
+  background:var(--card);border:1px solid var(--border);border-radius:15px;cursor:pointer;transition:transform .15s,border-color .15s}
+.exam-card:hover{border-color:var(--purple)}
+.exam-card:active{transform:scale(.98)}
+.exam-card h3{margin:0;font-size:15px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
+.exam-card p{margin:0;font-size:11px;font-weight:700;color:var(--purple2)}
+.arrow{display:none}
+
+/* mock cards */
+.mock-list{display:grid;gap:12px}
+.mock-card{display:flex;align-items:flex-start;gap:12px;padding:15px;background:var(--card);border:1px solid var(--border);border-radius:14px}
+.mock-icon{width:42px;height:42px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--card2);border:1px solid var(--border);font-size:21px}
+.mock-main{flex:1;min-width:0;display:flex;flex-direction:column;align-self:stretch}
+.mock-main h3{margin:0;font-size:15px;font-weight:900;overflow-wrap:anywhere}
+.mock-meta{display:flex;flex-wrap:wrap;gap:12px;margin-top:7px;color:var(--muted);font-size:12px}
+.attempt-info{margin-top:8px;font-size:11px;font-weight:800;color:var(--purple2)}
+.mock-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:12px}
+.start-btn{min-height:38px;padding:0 20px;border-radius:9px;border:1px solid var(--purple);background:var(--purple);color:#fff;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.start-btn.result-btn{background:var(--card2);color:var(--purple2);border-color:var(--border)}
+
+/* mode popup */
+.mode-modal{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:18px;background:#000b}
+.mode-box{position:relative;width:min(430px,100%);padding:22px;border-radius:18px;background:var(--card);color:var(--text);border:1px solid var(--border);box-shadow:0 18px 60px #0006}
+.mode-box h2{margin:0;padding-right:34px;font-size:21px}
+.mode-box p{margin:8px 0 18px;font-size:13px;color:var(--muted)}
+.mode-close{position:absolute;right:12px;top:12px;padding:3px 8px;border:0;background:transparent;color:var(--text);font-size:25px;cursor:pointer}
+.mode-option{width:100%;min-height:58px;margin:10px 0 0;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;
+  border-radius:12px;background:var(--card2);color:var(--text);border:1px solid var(--border);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.mode-option:hover{border-color:var(--purple)}
+.mode-option small{font-size:12px;color:var(--purple2)}
+
+/* bottom nav (phone) */
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:999;height:67px;display:grid;grid-template-columns:repeat(4,1fr);background:var(--nav);border-top:1px solid var(--nav-border)}
+.bottom-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-decoration:none}
+.bottom-nav .nav-icon{font-size:20px}
+.bottom-nav small{font-size:9px;font-weight:800;color:var(--nav-text)}
+.home-footer{display:none}
+@media(min-width:960px){.desk-hide{display:none}}
+/* Typing is a desktop-only nav item */
+@media(max-width:959px){.bottom-nav a[href="typing.html"]{display:none}}
+
+/* ==================================================
+   DESKTOP LAYOUT (960px and wider only)
+   ================================================== */
+@media(min-width:960px){
+body{display:flex;flex-direction:column;min-height:100vh;padding:0}
+.simple-header{position:sticky;top:0;z-index:998;height:96px;flex-shrink:0;margin-bottom:54px;border-bottom-color:transparent;
+  padding:0 max(32px, calc((100% - max(1200px, 83.333%)) / 2))}
+.header-brand{font-size:44px}
+.header-tagline{display:block;margin-top:6px;font-size:17px;font-weight:700;line-height:1;color:var(--muted)}
+.bottom-nav{top:96px;bottom:auto;height:54px;display:flex;align-items:stretch;gap:28px;
+  padding:0 max(16px, calc((100% - max(1200px, 83.333%)) / 2 - 16px));
+  background:linear-gradient(100deg,var(--head1),var(--head2));border:0;border-bottom:1px solid var(--border)}
+.bottom-nav .nav-icon{display:none}
+.bottom-nav a{position:relative;flex-direction:row;padding:0 16px}
+.bottom-nav small{font-size:16px;text-transform:uppercase;letter-spacing:.6px;white-space:nowrap}
+.bottom-nav a::after{content:"";position:absolute;left:16px;right:16px;bottom:0;height:3px;border-radius:3px 3px 0 0}
+.bottom-nav a.active small,.bottom-nav a:hover small{color:var(--nav-active)}
+.bottom-nav a.active::after{background:var(--nav-active)}
+.page-container{flex:1 0 auto;max-width:max(1264px, calc(83.333% + 64px));padding:40px 32px 56px}
+.page-title{font-size:38px;margin-bottom:8px}
+.page-subtitle{font-size:16px;margin-bottom:32px}
+.section-title{font-size:20px;margin-bottom:18px}
+.back{font-size:15px;margin-bottom:20px}
+.empty{font-size:15px}
+.exam-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.exam-card{min-height:128px;padding:20px 16px}
+.exam-card:hover{transform:translateY(-3px)}
+.exam-card h3{font-size:18px}
+.exam-card p{font-size:13px}
+.mock-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.mock-card{padding:22px;gap:16px}
+.mock-icon{width:52px;height:52px;font-size:26px}
+.mock-main h3{font-size:18px}
+.mock-meta{font-size:14px}
+.attempt-info{font-size:13px}
+.mock-actions{padding-top:16px}
+.start-btn{min-height:42px;font-size:13px}
+.home-footer{display:block;text-align:center;padding:32px 20px;background:var(--card);border-top:1px solid var(--border)}
+.home-footer h2{margin:0;font-size:19px;font-weight:800}
+.home-footer h2 span{color:#9b5cff}
+.home-footer p{margin:6px 0 0;font-size:11px;color:var(--muted)}
+/* mocks screen: brand header only, no footer (same as Practice) */
+body:has(#mockScreen:not(.hidden)) .bottom-nav,body:has(#mockScreen:not(.hidden)) .home-footer{display:none}
+body:has(#mockScreen:not(.hidden)) .simple-header{margin-bottom:0;border-bottom-color:var(--border)}
+}
+
+/* Telegram button: square style of the old "Visit Website" button */
+.tg-btn{width:40px;height:40px;border-radius:9px;background:#a66bff;border:1px solid #a66bff}
+.tg-btn svg{width:22px;height:22px;fill:#fff;margin-left:-2px}
+
+/* bigger mode popup */
+.mode-box{width:min(480px,100%);padding:30px 22px 26px;border-radius:22px}
+.mode-box h2{font-size:25px}
+.mode-box p{font-size:15px;line-height:1.5;margin:10px 0 20px}
+.mode-close{right:12px;top:14px;font-size:30px}
+.mode-option{min-height:80px;margin-top:14px;padding:22px 18px;border-radius:15px;font-size:17px}
+.mode-option small{font-size:13px;text-align:right}
+@media(max-width:480px){
+.mode-option{flex-direction:column;align-items:flex-start;justify-content:center;gap:7px}
+.mode-option small{text-align:left}
+}
+@media(min-width:960px){
+.tg-btn{width:50px;height:50px;border-radius:11px}
+.tg-btn svg{width:28px;height:28px}
+.mode-box{width:600px;padding:42px 40px 38px;border-radius:26px}
+.mode-box h2{font-size:32px}
+.mode-box p{font-size:17px;margin:12px 0 26px}
+.mode-close{right:20px;top:20px;font-size:36px}
+.mode-option{min-height:100px;margin-top:18px;padding:28px 30px;border-radius:18px;font-size:22px}
+.mode-option small{font-size:16px}
+}
+/* mock name and details start at the left, beside the icon */
+.mock-list .mock-card{text-align:left}
+.mock-list .mock-card .mock-icon{margin:0}
+.mock-list .mock-meta span{margin:0}
+/* ---------- custom tests page ---------- */
+.create-box{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;padding:14px 16px;border:2px dashed #b99af0;border-radius:15px;background:rgba(155,92,255,.05);color:var(--text);font-family:inherit;cursor:pointer}
+.create-box:hover{border-color:var(--purple)}
+.create-box .plus{width:34px;height:34px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border:2px dashed #b99af0;border-radius:50%;color:#a97bf0;font-size:24px;font-weight:300;line-height:1}
+.create-box strong{font-size:15px;font-weight:900}
+.your-head{margin-top:30px}
+.del-btn{width:36px;height:36px;flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--border);border-radius:9px;background:var(--card2);color:#d04458;cursor:pointer}
+.del-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.del-btn:disabled{opacity:.5}
+.list-empty{padding:28px 14px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.gate{padding:34px 20px;text-align:center;background:var(--card);border:1px solid var(--border);border-radius:18px}
+.gate .lock{font-size:40px;line-height:1}
+.gate h3{margin:12px 0 8px;font-size:19px;font-weight:900}
+.gate p{margin:0 0 20px;font-size:13px;line-height:1.5;color:var(--muted)}
+.btn-row{display:flex;gap:10px;justify-content:center}
+.btn{flex:1;max-width:220px;min-height:48px;border-radius:12px;border:1px solid var(--purple);font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;background:var(--purple);color:#fff}
+.btn.ghost{background:var(--card2);color:var(--purple2);border-color:var(--border)}
+.btn:disabled{opacity:.6;cursor:default}
+/* full screen create form */
+.sheet{position:fixed;inset:0;z-index:1200;background:var(--bg);overflow:auto}
+.sheet form{width:100%;max-width:760px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:16px;padding:22px 18px 18px}
+.sheet h2{margin:0;font-size:23px;font-weight:900}
+.field{display:flex;flex-direction:column;gap:7px;font-size:13px;font-weight:800}
+.field.grow{flex:1 0 auto}
+.field input,.field textarea{width:100%;padding:13px 14px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font:400 16px/1.5 Arial,Helvetica,sans-serif;outline:none}
+.field input:focus,.field textarea:focus{border-color:var(--purple)}
+.field textarea{flex:1;min-height:200px;resize:vertical}
+.count{font-size:12px;font-weight:700;color:var(--muted)}
+.form-msg{min-height:18px;margin:0;font-size:13px;font-weight:800;color:#d04458}
+body.sheet-open{overflow:hidden}
+@media(min-width:960px){
+.create-box{padding:20px;gap:16px}
+.create-box .plus{width:42px;height:42px;font-size:30px}
+.create-box strong{font-size:18px}
+.your-head{margin-top:44px}
+.del-btn{width:42px;height:42px}
+.del-btn svg{width:20px;height:20px}
+.gate{padding:52px 30px}
+.gate h3{font-size:26px}
+.gate p{font-size:16px}
+.btn{min-height:52px;font-size:16px}
+.sheet form{max-width:900px;padding:42px 32px 32px;gap:22px}
+.sheet h2{font-size:34px}
+.field{font-size:16px}
+.sheet .btn-row{justify-content:flex-end}
+.sheet .btn{flex:0 0 200px}
+}
+</style>
+<!-- ssc-shared -->
+<style id="ssc-guard-style">
+/* copy protection (typing in boxes still works) */
+body, body *{-webkit-user-select:none!important; -moz-user-select:none!important; user-select:none!important; -webkit-touch-callout:none!important;}
+body input, body textarea, body [contenteditable="true"]{-webkit-user-select:text!important; -moz-user-select:text!important; user-select:text!important; -webkit-touch-callout:default!important;}
+img{-webkit-user-drag:none;}
+@media print{body{display:none!important;}}
+</style>
+<script id="ssc-guard">
+(function(){
+  const inBox = e => {
+    const t = e.target && (e.target.nodeType === 1 ? e.target : e.target.parentElement);
+    return !!(t && t.closest('input,textarea,[contenteditable="true"]'));
+  };
+  ["copy","cut","contextmenu","selectstart","dragstart"].forEach(type =>
+    document.addEventListener(type, e => { if(!inBox(e)) e.preventDefault(); }, true));
+  document.addEventListener("keydown", e => {
+    if(!(e.ctrlKey || e.metaKey)) return;
+    const key = String(e.key).toLowerCase();
+    if(["s","p","u"].includes(key) || (["a","c","x"].includes(key) && !inBox(e))) e.preventDefault();
+  }, true);
+
+  /* phone browser bar follows the theme (light by default) */
+  const bar = () => {
+    let meta = document.querySelector('meta[name="theme-color"]');
+    if(!meta){
+      meta = document.createElement("meta");
+      meta.name = "theme-color";
+      document.head.appendChild(meta);
+    }
+    meta.content = document.documentElement.dataset.theme === "dark" ? "#160b26" : "#eee7fa";
+  };
+  bar();
+  new MutationObserver(bar).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+})();
+</script>
+<style id="ssc-header">
+:root{--hx-bg:#eee7fa; --hx-line:#ddd4e9; --hx-text:#17121e; --hx-muted:#706879;}
+:root[data-theme="dark"]{--hx-bg:#160b26; --hx-line:#302044; --hx-text:#fff; --hx-muted:#aaa2b9;}
+@media(max-width:959.98px){
+html body header.simple-header,
+html body header.pd-head,
+html body header.profile-header,
+html body header.progress-header,
+html body header.top-header:not(.ssc-head),
+html body header.header{height:64px!important; min-height:0!important; box-sizing:border-box!important; display:flex; flex-direction:row!important; align-items:center!important; justify-content:flex-start; padding:0 20px!important; background:var(--hx-bg)!important; border:0!important; border-bottom:1px solid var(--hx-line)!important; border-radius:0!important; box-shadow:none!important;}
+html body header.simple-header .header-brand,
+html body header.simple-header h2,
+html body header.pd-head .pd-brand,
+html body header.profile-header .profile-brand,
+html body header.progress-header .progress-brand,
+html body header.top-header:not(.ssc-head) .brand,
+html body header.header .logo{margin:0!important; padding:0!important; font:900 22px/normal Arial,Helvetica,sans-serif!important; letter-spacing:.5px!important; color:var(--hx-text)!important; text-transform:none!important; text-shadow:none!important; white-space:nowrap;}
+html body header.simple-header .header-brand span,
+html body header.simple-header h2 span,
+html body header.pd-head .pd-brand span,
+html body header.profile-header .profile-brand span,
+html body header.progress-header .progress-brand span,
+html body header.top-header:not(.ssc-head) .brand span,
+html body header.header .logo span{font:inherit!important; letter-spacing:inherit!important; color:#9b5cff!important;}
+html body header.simple-header .tg-btn{margin-left:auto;}
+}
+@media(min-width:960px){
+html body header.simple-header,
+html body header.pd-head,
+html body header.profile-header,
+html body header.ssc-head,
+html body header.header,
+html body .d-top .d-head{height:96px!important; box-sizing:border-box!important; padding-top:0!important; padding-bottom:0!important; padding-left:max(32px, calc((100% - max(1200px, 83.333%)) / 2))!important; padding-right:max(32px, calc((100% - max(1200px, 83.333%)) / 2))!important; background:var(--hx-bg)!important; box-shadow:none!important;}
+html body .d-top .d-head{border-bottom:1px solid transparent!important;}
+html body header.ssc-head,html body header.header{border-bottom:1px solid var(--hx-line)!important;}
+html body header.simple-header .header-brand,
+html body header.pd-head .pd-brand,
+html body header.profile-header .profile-brand,
+html body header.ssc-head .brand strong,
+html body header.header .logo,
+html body .d-top .d-brand{margin:0!important; padding:0!important; font:900 44px/1 Arial,Helvetica,sans-serif!important; letter-spacing:.5px!important; color:var(--hx-text)!important; text-transform:none!important; text-shadow:none!important; white-space:nowrap;}
+html body header.simple-header .header-brand span,
+html body header.pd-head .pd-brand span,
+html body header.profile-header .profile-brand span,
+html body header.ssc-head .brand strong span,
+html body header.header .logo span,
+html body .d-top .d-brand span{font:inherit!important; letter-spacing:inherit!important; color:#9b5cff!important;}
+html body header.simple-header .header-tagline,
+html body header.pd-head .header-tagline,
+html body header.profile-header .header-tagline,
+html body header.ssc-head .header-tagline,
+html body header.header .header-tagline,
+html body .d-top .d-head .header-tagline,
+html body .d-top .d-tag{margin:6px 0 0!important; font:700 17px/1 Arial,Helvetica,sans-serif!important; letter-spacing:normal!important; color:var(--hx-muted)!important;}
+html body .d-top{background:var(--hx-bg)!important;}
+html body nav.d-nav,
+html body nav.pd-nav,
+html body nav.bottom-nav{background:var(--hx-bg)!important; border-bottom:1px solid var(--hx-line)!important; box-shadow:none!important;}
+html body nav.d-nav a,
+html body nav.pd-nav a,
+html body nav.bottom-nav a{color:var(--hx-muted)!important; font-family:Arial,Helvetica,sans-serif!important;}
+html body nav.d-nav a small,
+html body nav.pd-nav a small,
+html body nav.bottom-nav a small,
+html body nav.d-nav a span:not(.nav-icon):not(.nav-extra):not(.desk-hide),
+html body nav.pd-nav a span:not(.nav-icon):not(.nav-extra):not(.desk-hide),
+html body nav.bottom-nav a span:not(.nav-icon):not(.nav-extra):not(.desk-hide),
+html body nav.d-nav a{font-family:Arial,Helvetica,sans-serif!important; font-size:16px!important; font-weight:800!important; line-height:normal!important; letter-spacing:.6px!important; text-transform:uppercase!important;}
+html body nav.d-nav a small,
+html body nav.pd-nav a small,
+html body nav.bottom-nav a small,
+html body nav.d-nav a span:not(.nav-icon),
+html body nav.pd-nav a span:not(.nav-icon),
+html body nav.bottom-nav a span:not(.nav-icon){color:inherit!important;}
+html body nav.d-nav a.active,
+html body nav.pd-nav a.active,
+html body nav.bottom-nav a.active,
+html body nav.d-nav a:hover,
+html body nav.pd-nav a:hover,
+html body nav.bottom-nav a:hover{color:#9b5cff!important;}
+html body nav.d-nav a.active::after,
+html body nav.pd-nav a.active::after,
+html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
+}
+</style>
+<!-- /ssc-shared -->
+</head>
+<body>
+<header class="simple-header">
+  <div>
+    <div class="header-brand">SSC <span class="edge">EDGE</span></div>
+    <div class="header-tagline">Learn • Practice • Improve</div>
+  </div>
+  <a class="tg-btn" href="https://t.me/+aoW_8O6eMOc1NGU1" target="_blank" rel="noopener noreferrer" aria-label="SSC EDGE Telegram channel" title="Telegram Channel">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+
+<path
+d="M21.6 3.5 18.4 20c-.2 1-.8 1.4-1.6.9l-4.8-3.6-2.4 2.3c-.3.3-.5.5-.9.5l.3-4.9 9-8.2c.4-.4-.1-.6-.6-.2L6.3 13.3l-4.7-1.5c-1-.3-1-1.1.2-1.5L20.2 3c.9-.3 1.7.2 1.4.5Z"
+/>
+
+</svg>
+  </a>
+</header>
+<nav class="bottom-nav">
+  <a href="home.html"><span class="nav-icon">🏠</span><small>Home</small></a>
+  <a href="study.html"><span class="nav-icon">📚</span><small>Study<span class="desk-hide"> Material</span></small></a>
+  <a href="practice.html"><span class="nav-icon">📝</span><small>Practice</small></a>
+  <a href="typing.html" class="active"><span class="nav-icon">⌨️</span><small>Typing</small></a>
+  <a href="profile.html"><span class="nav-icon">👤</span><small>Profile</small></a>
+</nav>
+<main class="page-container">
+<div class="back" id="backBtn" role="button" tabindex="0">← Back</div>
+<h1 class="page-title">Create Your Tests</h1>
+<p class="page-subtitle">Make your own typing mock with your paragraph and time.</p>
+
+<div id="gate" class="gate hidden">
+  <div class="lock">🔒</div>
+  <h3>Sign up to create your tests</h3>
+  <p>Custom Tests are only for signed-up users.</p>
+  <div class="btn-row">
+    <button type="button" class="btn" id="signupBtn">Sign Up</button>
+    <button type="button" class="btn ghost" id="loginBtn">Login</button>
+  </div>
+</div>
+
+<div id="loading" class="empty">Loading...</div>
+
+<div id="userArea" class="hidden">
+  <button type="button" class="create-box" id="createBtn">
+    <span class="plus" aria-hidden="true">+</span>
+    <strong>Create New Test</strong>
+  </button>
+  <h2 class="page-title your-head">Your Tests</h2>
+  <div id="testList" class="mock-list"></div>
+</div>
+
+<div id="modeModal" class="mode-modal hidden" role="dialog" aria-modal="true" aria-labelledby="modeTitle">
+ <div class="mode-box"><button type="button" class="mode-close" id="closeMode">×</button><h2 id="modeTitle">Choose Typing Mode</h2><p>Select the typing test format you want to attempt.</p>
+  <button type="button" class="mode-option active" id="tcsMode"><span>TCS MODE</span><small>Start typing test →</small></button>
+  <button type="button" class="mode-option active" id="eduquityMode"><span>EDUQUITY MODE</span><small>Start typing test →</small></button>
+ </div>
+</div>
+
+<div id="sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <form id="testForm" novalidate>
+    <h2 id="sheetTitle">Create New Test</h2>
+    <label class="field">Mock name
+      <input id="fName" type="text" maxlength="80" placeholder="e.g. My Practice Mock 1" autocomplete="off">
+    </label>
+    <label class="field">Time (minutes)
+      <input id="fTime" type="number" inputmode="numeric" min="1" max="180" step="1" placeholder="e.g. 15">
+    </label>
+    <label class="field grow">Paragraph
+      <textarea id="fPara" maxlength="20000" placeholder="Type or paste your paragraph here"></textarea>
+      <span class="count" id="count">0 words • 0 characters</span>
+    </label>
+    <p class="form-msg" id="formMsg" role="alert"></p>
+    <div class="btn-row">
+      <button type="button" class="btn ghost" id="cancelBtn">Cancel</button>
+      <button type="submit" class="btn" id="saveBtn">Save</button>
+    </div>
+  </form>
+</div>
+</main>
+<footer class="home-footer">
+  <h2>SSC <span>EDGE</span></h2>
+  <p>Learn • Practice • Improve</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="guest-save.js"></script>
+<script>
+const SUPABASE_URL="https://dvvyoygahzzbnpqrfhen.supabase.co";
+const SUPABASE_KEY="sb_publishable_2uiQtIIUylApCJSCpnaDkg_Ihh09v8s";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+window.addEventListener("storage",()=>{document.documentElement.dataset.theme=localStorage.getItem("ssc-edge-theme")||"light";});
+const TABLE="custom_typing_tests";
+let user=null,tests=[],saving=false;
+
+function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function words(text){const t=String(text||"").trim();return t?t.split(/\s+/).length:0;}
+function setupMissing(error){return !!error&&(error.code==="42P01"||error.code==="PGRST205");}
+
+/* Back: one step back to the typing page */
+function goBack(){
+ if(/\/typing(\.html)?([?#]|$)/i.test(document.referrer)&&history.length>1)history.back();
+ else location.href="typing.html";
+}
+$("backBtn").addEventListener("click",goBack);
+$("backBtn").addEventListener("keydown",e=>{if(e.key==="Enter")goBack();});
+
+function toLogin(signup){
+ try{localStorage.setItem("ssc-edge-return-url","customtest.html");}catch(e){}
+ location.href="index.html?"+(signup?"signup=1&":"")+"redirect=customtest.html";
+}
+$("signupBtn").addEventListener("click",()=>toLogin(true));
+$("loginBtn").addEventListener("click",()=>toLogin(false));
+
+async function init(){
+ try{const {data}=await db.auth.getSession();user=data?.session?.user||null;}catch(e){user=null;}
+ $("loading").classList.add("hidden");
+ $("gate").classList.toggle("hidden",!!user);
+ $("userArea").classList.toggle("hidden",!user);
+ if(user)loadTests();
+}
+
+function listMessage(text){$("testList").innerHTML=`<div class="empty list-empty">${text}</div>`;}
+
+async function loadTests(){
+ listMessage("Loading your tests...");
+ const {data,error}=await db.from(TABLE).select("id,name,duration_minutes,paragraph,created_at").eq("user_id",user.id).order("created_at",{ascending:false});
+ if(error){console.error(error);listMessage(setupMissing(error)?"Custom Tests setup is pending. Run custom_typing_tests.sql in Supabase.":"Unable to load your tests. Please refresh the page.");return;}
+ tests=data||[];await loadAttempts();render();
+}
+
+const TRASH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"/></svg>';
+let attemptMap={},attemptCount={},pendingMockId=null;
+
+/* attempts of these tests, found the same way as on typing.html */
+async function loadAttempts(){
+ attemptMap={};attemptCount={};
+ if(!tests.length)return;
+ let ids=window.SSCGuest?await window.SSCGuest.typingIds():[];
+ if(!ids.length){const own=localStorage.getItem("ssc_edge_typing_candidate_id");ids=own?[own]:[];}
+ if(!ids.length)return;
+ const {data,error}=await db.from("typing_attempts").select("id,mock_id,created_at,candidate_id").in("candidate_id",ids).in("mock_id",tests.map(t=>t.id)).order("created_at",{ascending:false});
+ if(error){console.warn(error);return;}
+ (data||[]).forEach(r=>{if(!attemptMap[r.mock_id])attemptMap[r.mock_id]=r;attemptCount[r.mock_id]=(attemptCount[r.mock_id]||0)+1;});
+}
+
+function render(){
+ if(!tests.length){listMessage("No tests yet. Create your first test above.");return;}
+ $("testList").innerHTML=tests.map(t=>{
+  const id=escapeHtml(t.id),n=attemptCount[t.id]||0;
+  return `<article class="mock-card"><div class="mock-icon">⌨️</div><div class="mock-main"><h3>${escapeHtml(String(t.name).trim().replace(/\s+/g," "))}</h3><div class="mock-meta"><span>⏱ ${Number(t.duration_minutes)||0} min</span><span>⌨ ${String(t.paragraph||"").length} keystrokes</span></div>${n?`<div class="attempt-info">${n} attempt${n>1?"s":""} completed</div>`:""}<div class="mock-actions">${n?`<button class="start-btn" type="button" data-id="${id}">RETAKE</button><button class="start-btn result-btn" type="button" data-id="${id}">RESULT</button>`:`<button class="start-btn" type="button" data-id="${id}">START</button>`}</div></div><button type="button" class="del-btn" data-id="${id}" aria-label="Delete ${escapeHtml(t.name)}" title="Delete">${TRASH}</button></article>`;
+ }).join("");
+}
+
+$("testList").addEventListener("click",async e=>{
+ const start=e.target.closest(".start-btn");
+ if(start){
+  const id=start.dataset.id;
+  if(start.classList.contains("result-btn")){
+   const a=attemptMap[id];if(!a)return;
+   if(a.candidate_id)localStorage.setItem("ssc_edge_typing_candidate_id",a.candidate_id);
+   location.href="typinganalysis.html?attempt_id="+encodeURIComponent(a.id)+"&mock_id="+encodeURIComponent(id)+"&custom=1";
+  }else{pendingMockId=id;$("modeModal").classList.remove("hidden");}
+  return;
+ }
+ const btn=e.target.closest(".del-btn");if(!btn)return;
+ const test=tests.find(t=>String(t.id)===btn.dataset.id);
+ if(!test||!window.confirm('Delete "'+test.name+'"?'))return;
+ btn.disabled=true;
+ const {error}=await db.from(TABLE).delete().eq("id",test.id).eq("user_id",user.id);
+ if(error){console.error(error);btn.disabled=false;window.alert("Unable to delete. Please try again.");return;}
+ tests=tests.filter(t=>t!==test);render();
+});
+
+/* same mode popup and pages as the other exams; custom=1 marks a user-made test */
+function closeMode(){$("modeModal").classList.add("hidden");pendingMockId=null;}
+$("closeMode").addEventListener("click",closeMode);
+$("modeModal").addEventListener("click",e=>{if(e.target.id==="modeModal")closeMode();});
+function startMode(page){if(pendingMockId)location.href=page+"?mock_id="+encodeURIComponent(pendingMockId)+"&custom=1";}
+$("tcsMode").addEventListener("click",()=>startMode("typing.tcs.html"));
+$("eduquityMode").addEventListener("click",()=>startMode("Typingtest.educuity.html"));
+/* coming back from the test with the back button */
+window.addEventListener("pageshow",e=>{if(e.persisted){closeMode();if(user)loadTests();}});
+
+/* full screen form (phone back button closes it) */
+function updateCount(){const v=$("fPara").value;$("count").textContent=words(v)+" words • "+v.length+" characters";}
+function openForm(){
+ $("testForm").reset();$("formMsg").textContent="";updateCount();
+ $("sheet").classList.remove("hidden");document.body.classList.add("sheet-open");$("sheet").scrollTop=0;
+ history.pushState({sheet:true},"");
+}
+function hideForm(){$("sheet").classList.add("hidden");document.body.classList.remove("sheet-open");}
+function closeForm(){if(history.state?.sheet)history.back();else hideForm();}
+window.addEventListener("popstate",()=>{if(history.state?.sheet){history.back();return;}hideForm();});
+$("createBtn").addEventListener("click",openForm);
+$("cancelBtn").addEventListener("click",closeForm);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").classList.contains("hidden"))closeForm();});
+$("fPara").addEventListener("input",updateCount);
+
+$("testForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(saving)return;
+ const name=$("fName").value.trim().replace(/\s+/g," "),time=Number($("fTime").value),paragraph=$("fPara").value.trim();
+ const fail=(text,id)=>{$("formMsg").textContent=text;$(id).focus();};
+ if(!name)return fail("Enter the mock name.","fName");
+ if(!Number.isInteger(time)||time<1||time>180)return fail("Enter time between 1 and 180 minutes.","fTime");
+ if(!paragraph)return fail("Enter the paragraph.","fPara");
+ saving=true;$("saveBtn").disabled=true;$("saveBtn").textContent="Saving...";$("formMsg").textContent="";
+ try{
+  const {error}=await db.from(TABLE).insert({user_id:user.id,name,duration_minutes:time,paragraph});
+  if(error)throw error;
+  closeForm();await loadTests();
+ }catch(error){
+  console.error(error);
+  $("formMsg").textContent=setupMissing(error)?"Custom Tests setup is pending. Run custom_typing_tests.sql in Supabase.":"Unable to save. Check your internet and try again.";
+ }finally{saving=false;$("saveBtn").disabled=false;$("saveBtn").textContent="Save";}
+});
+init();
+</script>
+</body>
+</html>
