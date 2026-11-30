@@ -1225,21 +1225,9 @@ function openFolderModal(){
         <label>Folder Type</label>
 
         <select id="fType">
-          <option value="DRILL">
-            Practice Folder
-          </option>
-
-          <option value="CHAPTER_WISE">
-            Chapter Wise Practice
-          </option>
-
-          <option value="QUIZZES">
-            Quizzes
-          </option>
-
-          <option value="REVISION_BOOSTER">
-            Revision Booster
-          </option>
+          <option value="CHAPTER">Chapter Wise Practice</option>
+          <option value="QUIZZES">Quizzes</option>
+          <option value="REVISION_BOOSTER">Revision Booster</option>
         </select>
       </div>
 
@@ -1352,51 +1340,9 @@ function editFolder(id){
         <label>Folder Type</label>
 
         <select id="fType">
-
-          <option
-            value="DRILL"
-            ${
-              editing.folder_type === "DRILL"
-                ? "selected"
-                : ""
-            }
-          >
-            Practice Folder
-          </option>
-
-          <option
-            value="CHAPTER_WISE"
-            ${
-              editing.folder_type === "CHAPTER_WISE"
-                ? "selected"
-                : ""
-            }
-          >
-            Chapter Wise Practice
-          </option>
-
-          <option
-            value="QUIZZES"
-            ${
-              editing.folder_type === "QUIZZES"
-                ? "selected"
-                : ""
-            }
-          >
-            Quizzes
-          </option>
-
-          <option
-            value="REVISION_BOOSTER"
-            ${
-              editing.folder_type === "REVISION_BOOSTER"
-                ? "selected"
-                : ""
-            }
-          >
-            Revision Booster
-          </option>
-
+          <option value="CHAPTER" ${/CHAPTER|DRILL/i.test(editing.folder_type || "DRILL") ? "selected" : ""}>Chapter Wise Practice</option>
+          <option value="QUIZZES" ${editing.folder_type === "QUIZZES" ? "selected" : ""}>Quizzes</option>
+          <option value="REVISION_BOOSTER" ${editing.folder_type === "REVISION_BOOSTER" ? "selected" : ""}>Revision Booster</option>
         </select>
       </div>
 
@@ -1570,7 +1516,7 @@ async function saveFolder(){
       $("fDisplay").value.trim() || null,
 
     folder_type:
-      $("fType").value,
+      (/^(DRILL|CHAPTER_WISE)$/i.test($("fType").value) ? "CHAPTER" : $("fType").value),
 
     sort_order:
       editing?.sort_order ?? 0,

@@ -191,6 +191,7 @@ async function loadSubject(keepMsg){
     const rootIds=new Set(folders.filter(f=>!f.parent_id&&isCh(f)).map(f=>String(f.id)));
     const nameOf=f=>f.display_name||f.name;
     chapters.forEach(ch=>{
+      if(/^(shift import|unassigned)$/i.test(String(ch.name||"").trim()))return;   /* placeholder chapters of the shift import, not real chapters */
       const ids=qs.filter(q=>String(q.chapter_id)===String(ch.id)).map(q=>q.id);
       // the chapter's folder wherever the admin has put it (group folder or old "Chapter Wise")
       const folder=folders.find(f=>f.parent_id&&rootIds.has(String(f.parent_id))&&(norm(nameOf(f))===norm(ch.name)||norm(f.name)===norm(ch.name)));
