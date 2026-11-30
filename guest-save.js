@@ -73,7 +73,7 @@ function signUp(){
   var back=location.pathname.split("/").pop()+location.search;
   if(!back)back="home.html";
   set("ssc-edge-return-url",back);
-  location.href="index.html?signup=1&redirect="+encodeURIComponent(back);
+  location.href="index.html?redirect="+encodeURIComponent(back);
 }
 
 function show(){
@@ -92,8 +92,8 @@ function show(){
   var ov=document.createElement("div");ov.id="sg-ov";
   ov.innerHTML='<div id="sg-box" role="dialog" aria-modal="true" aria-labelledby="sg-title">'+
     '<div id="sg-icon">📊</div><h2 id="sg-title">Don\'t lose your performance</h2>'+
-    '<p>You are attempting mocks as a guest. Sign up free to save your results and track your progress.</p>'+
-    '<button id="sg-yes" type="button">Sign Up Free</button>'+
+    '<p>You are attempting mocks as a guest. Sign in to save your results and track your progress.</p>'+
+    '<button id="sg-yes" type="button">Sign In</button>'+
     '<button id="sg-no" type="button">Not now</button></div>';
   document.body.appendChild(ov);
   document.getElementById("sg-yes").onclick=signUp;
