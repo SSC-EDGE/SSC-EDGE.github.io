@@ -1306,7 +1306,7 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
       <div class="form-group">
 
         <label class="form-label">
-          Mobile Number (Optional)
+          Mobile Number
         </label>
 
         <input
@@ -1315,18 +1315,18 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
           type="tel"
           inputmode="numeric"
           maxlength="10"
-          placeholder="Enter mobile number (optional)">
+          placeholder="Enter mobile number">
 
       </div>
 
       <div class="form-group">
-        <label class="form-label">Email (Optional)</label>
+        <label class="form-label">Email</label>
         <input
           id="editEmail"
           class="form-input"
           type="email"
           autocomplete="email"
-          placeholder="Enter email address (optional)">
+          placeholder="Enter email address">
       </div>
 
       <div class="form-group">
@@ -1774,6 +1774,11 @@ async function openProfileEdit(){
       }else{
         $("editMobile").value = displayMobile(metadata.mobile) || displayMobile(metadata.phone) || "";
       }
+
+      /* Google / email accounts: show the account's own email (never the internal one) */
+      if(!$("editEmail").value && user.email && !/@accounts\.sscedge\.in$/i.test(user.email)){
+        $("editEmail").value = user.email;
+      }
     }
   }catch(error){
     console.warn("Could not load edit profile data:", error);
@@ -1804,14 +1809,19 @@ async function saveProfileEdit(){
     return;
   }
 
+  if(!mobileInput && !email){
+    $("profileEditMessage").textContent = "Enter a mobile number or an email address.";
+    return;
+  }
+
   const mobile = mobileInput ? normalizeMobile(mobileInput) : null;
   if(mobileInput && !mobile){
-    $("profileEditMessage").textContent = "Please enter a valid 10-digit mobile number, or leave it blank.";
+    $("profileEditMessage").textContent = "Please enter a valid 10-digit mobile number.";
     return;
   }
 
   if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
-    $("profileEditMessage").textContent = "Please enter a valid email address, or leave it blank.";
+    $("profileEditMessage").textContent = "Please enter a valid email address.";
     return;
   }
 
@@ -1859,6 +1869,21 @@ async function saveProfileEdit(){
       }
     }
 
+    /* checked before anything is saved (also catches a password change) */
+    if(email){
+      const duplicateEmail = await db
+        .from("user_login_methods")
+        .select("user_id")
+        .ilike("email", email.replace(/[\\%_]/g, "\\$&"))
+        .neq("user_id", user.id)
+        .limit(1);
+      if(duplicateEmail.error) throw duplicateEmail.error;
+      if(duplicateEmail.data?.length){
+        $("profileEditMessage").textContent = "This email is already linked to another account.";
+        return;
+      }
+    }
+
     const authUpdate = {
       data: {
         name,
@@ -1885,7 +1910,11 @@ async function saveProfileEdit(){
 
     if(profileResult.error){
       if(profileResult.error.code === "23505" || /duplicate|unique/i.test(profileResult.error.message || "")){
-        throw new Error("Username or mobile number is already in use.");
+        const detail = (profileResult.error.message || "") + " " + (profileResult.error.details || "");
+        if(/one_email/i.test(detail)) throw new Error("This email is already linked to another account.");
+        if(/one_mobile|mobile/i.test(detail)) throw new Error("This mobile number is already linked to another account.");
+        if(/username/i.test(detail)) throw new Error("This username is already taken.");
+        throw new Error("Username, mobile number or email is already in use.");
       }
       throw profileResult.error;
     }
@@ -2244,7 +2273,7 @@ function openYouTube(){
 
 function openSupport(){
   window.open(
-    "https://t.me/boldhelp_robot",
+    "https://t.me/SscEdge_bot",
     "_blank",
     "noopener,noreferrer"
   );
@@ -2302,7 +2331,7 @@ async function logout(){
   }
 
   window.location.href =
-    "home.html";
+    "index.html?login=1";
 
 }
 

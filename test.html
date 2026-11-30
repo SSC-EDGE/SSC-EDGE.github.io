@@ -3847,11 +3847,10 @@ function showLoginRequiredPopup(){
     overlay.className = "language-popup-overlay show";
     overlay.innerHTML = `
       <div class="language-popup">
-        <h3>Sign up to start this mock</h3>
-        <p>Before attempting a mock test, please create a free account or login.</p>
+        <h3>Sign in to start this mock</h3>
+        <p>Please sign in before attempting a mock test.</p>
         <div class="language-popup-actions">
-          <button type="button" class="language-popup-btn active" onclick="goCreateAccount()">Sign Up</button>
-          <button type="button" class="language-popup-btn" onclick="goLogin()">Login</button>
+          <button type="button" class="language-popup-btn active" style="grid-column:1/-1;flex:1" onclick="goLogin()">Sign In</button>
         </div>
         <button type="button" class="language-popup-close"
           onclick="document.getElementById('loginRequiredOverlay').classList.remove('show')">Cancel</button>
@@ -5802,10 +5801,6 @@ function rememberReturnUrl(){
   return encodeURIComponent(back);
 }
 
-function goCreateAccount(){
-  window.location.href = "index.html?signup=1&redirect=" + rememberReturnUrl();
-}
-
 function goLogin(){
   window.location.href = "index.html?redirect=" + rememberReturnUrl();
 }
@@ -6230,7 +6225,7 @@ function renderResultScreen(resultData){
       ${isGuest ? `
       <div class="guest-save-box">
         <b>Save your performance</b><br>
-        You are using SSC EDGE as a guest. Create a free account to save this
+        You are using SSC EDGE as a guest. Sign in to save this
         attempt, track your progress and see your analysis.
       </div>
       ` : ""}
@@ -6245,11 +6240,8 @@ function renderResultScreen(resultData){
 
       <div class="result-actions">
         ${liveLocked() ? `` : isGuest ? `
-        <button type="button" class="result-action primary" onclick="goCreateAccount()">
-          Create Account to Save Performance
-        </button>
-        <button type="button" class="result-action" onclick="goLogin()">
-          Already have an account? Login
+        <button type="button" class="result-action primary" onclick="goLogin()">
+          Sign In
         </button>
         ` : `
         <button type="button" class="result-action primary" onclick="openAnalysisPage()">

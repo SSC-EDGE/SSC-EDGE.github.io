@@ -293,11 +293,11 @@ img{-webkit-user-drag:none;}
     <div id="loginPanel">
       <h2>Login</h2>
 
-      <label for="loginIdentifier">Username / Mobile No</label>
+      <label for="loginIdentifier">Username / Mobile No / Email</label>
       <input
         type="text"
         id="loginIdentifier"
-        placeholder="Enter username or mobile number"
+        placeholder="Enter username, mobile number or email"
         autocomplete="username"
         autocapitalize="none"
       >
@@ -331,10 +331,12 @@ img{-webkit-user-drag:none;}
       <label for="signupPassword">Password *</label>
       <input type="password" id="signupPassword" placeholder="Create a password (minimum 8 characters)" autocomplete="new-password">
 
-      <label for="signupMobile">Mobile Number (optional)</label>
+      <div class="small" style="text-align:left;font-weight:700">* Mobile number or email: at least one is required.</div>
+
+      <label for="signupMobile">Mobile Number</label>
       <input type="tel" id="signupMobile" placeholder="10-digit mobile number" autocomplete="tel" inputmode="tel">
 
-      <label for="signupEmail">Email (optional)</label>
+      <label for="signupEmail">Email</label>
       <input type="email" id="signupEmail" placeholder="Enter your email address" autocomplete="email">
 
       <button class="primary" onclick="createAccount()">Create Account</button>
@@ -568,6 +570,12 @@ function toSafePage(url){
 */
 let goingHome = false;
 
+/* true only when the user has just signed in (password, signup or Google).
+   Then every other login of this account is ended: one account, one place. */
+let freshLogin =
+  window.location.hash.includes("access_token") ||
+  window.location.search.includes("code=");
+
 function goHome(){
 
   if(goingHome) return;
@@ -577,9 +585,21 @@ function goHome(){
 
   try{ localStorage.removeItem("ssc-edge-return-url"); }catch(e){}
 
-  window.location.replace(
+  const leave = () => window.location.replace(
     back || "home.html"
   );
+
+  if(!freshLogin){ leave(); return; }
+
+  /* setTimeout: must not run inside the auth state listener */
+  setTimeout(() => {
+    Promise.race([
+      supabaseClient.auth.signOut({ scope:"others" }),
+      new Promise(done => setTimeout(done, 4000))
+    ])
+    .catch(e => console.warn("Could not end other logins:", e))
+    .then(leave);
+  }, 0);
 
 }
 
@@ -648,10 +668,26 @@ async function loginUsernamePassword(){
   const password = document.getElementById("loginPassword").value;
   const msg = document.getElementById("loginMessage");
 
-  if(!identifier){ msg.textContent = "Enter your username or mobile number."; return; }
+  if(!identifier){ msg.textContent = "Enter your username, mobile number or email."; return; }
   if(!password){ msg.textContent = "Please enter your password."; return; }
 
   msg.textContent = "Logging in...";
+
+  /* email: normal email + password login first; if that fails,
+     the server login below gets the same details */
+  if(identifier.includes("@")){
+    freshLogin = true;
+    const byEmail = await supabaseClient.auth.signInWithPassword({
+      email: identifier.toLowerCase(), password
+    });
+    if(!byEmail.error && byEmail.data?.session){
+      await saveUser(byEmail.data.session.user);
+      goHome();
+      return;
+    }
+    freshLogin = false;
+  }
+
   const {data, error} = await supabaseClient.functions.invoke("quick-api", {
     body: { action: "login", identifier, password }
   });
@@ -665,6 +701,7 @@ async function loginUsernamePassword(){
     return;
   }
 
+  freshLogin = true;
   const sessionResult = await supabaseClient.auth.setSession({
     access_token: data.access_token,
     refresh_token: data.refresh_token
@@ -688,10 +725,11 @@ async function createAccount(){
     return;
   }
   if(password.length < 8){ msg.textContent = "Password must be at least 8 characters."; return; }
+  if(!mobileRaw && !email){ msg.textContent = "Enter a mobile number or an email address."; return; }
   const mobile = mobileRaw ? normalizePhone(mobileRaw) : null;
-  if(mobileRaw && !mobile){ msg.textContent = "Enter a valid 10-digit Indian mobile number."; return; }
+  if(mobileRaw && !/^\+91\d{10}$/.test(mobile || "")){ msg.textContent = "Enter a valid 10-digit Indian mobile number."; return; }
   if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
-    msg.textContent = "Enter a valid email address or leave it blank."; return;
+    msg.textContent = "Enter a valid email address."; return;
   }
 
   msg.textContent = "Creating your account...";
@@ -710,6 +748,7 @@ async function createAccount(){
     return;
   }
 
+  freshLogin = true;
   const sessionResult = await supabaseClient.auth.setSession({
     access_token: data.access_token,
     refresh_token: data.refresh_token
