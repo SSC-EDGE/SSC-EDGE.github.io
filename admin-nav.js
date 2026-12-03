@@ -15,8 +15,7 @@ var TOOLS=[
   ["admin-mock.html","✏️","Question Editor","Assign questions to mock sections"]]},
  {g:"Practice",i:"📝",items:[
   ["admin-practice.html","🏗️","Practice Admin","Exams, folders, full & sectional mocks"],
-  ["admin-practice-drill.html","📁","Practice Drill","Folders and tests in Practice Drill"],
-  ["chapter-mock-generator.html","⚡","Chapter Mock Generator","Auto-make sets of 25 from chapter questions"]]},
+  ["admin-practice-drill.html","📁","Practice Drill","Folders, tests and chapter mock generator"]]},
  {g:"Typing",i:"⌨️",items:[
   ["admin-typing.html","⌨️","Typing Tests","Typing exams, mocks and passages"]]},
  {g:"Insights",i:"📊",items:[
