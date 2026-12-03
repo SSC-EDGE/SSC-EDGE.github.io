@@ -9,7 +9,7 @@ document.documentElement.dataset.theme =
 localStorage.getItem("ssc-edge-theme") || "dark";
 </script>
 
-<title>SSC EDGE - Mock Questions</title>
+<title>SSC EDGE - Mock Manager</title>
 
 <link rel="stylesheet" href="css/style.css">
 
@@ -609,1197 +609,1100 @@ button{
     align-items:flex-start;
   }
 }
+/* ===== merged Mock Manager additions ===== */
+.am-modes{margin-bottom:14px}
+.am-crumb{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:12px;font-size:14px}
+.am-crumb button{background:none;border:0;color:var(--am-purple2);cursor:pointer;padding:3px 5px;font-weight:700}
+.am-crumb span{color:var(--am-muted)}
+.am-folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:14px}
+.am-folder{background:var(--am-card2);border:1px solid var(--am-border);border-radius:14px;padding:12px;cursor:pointer;display:flex;gap:10px;align-items:center}
+.am-folder:hover{border-color:var(--am-purple)}
+.am-folder-icon{font-size:24px;line-height:1}
+.am-folder b{display:block;font-size:14px;word-break:break-word}
+.am-folder small{color:var(--am-muted);font-size:12px}
+.am-search{width:100%;margin-bottom:12px;padding:10px 12px;border-radius:10px;border:1px solid var(--am-border);background:var(--am-card2);color:var(--am-text)}
+.am-badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--am-card2);border:1px solid var(--am-border);color:var(--am-muted);margin-left:4px}
+.am-badge.warn{color:var(--am-yellow);border-color:var(--am-yellow)}
+.am-badge.bad{color:var(--am-red);border-color:var(--am-red)}
+.am-badge.ok{color:var(--am-green);border-color:var(--am-green)}
+.am-row{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--am-card2);border:1px solid var(--am-border);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.am-row .am-grow{flex:1;min-width:0}
+.am-row b{display:block;word-break:break-word}
+.am-row small{color:var(--am-muted)}
+.qc{background:var(--am-card);border:1px solid var(--am-border);border-radius:14px;padding:12px;margin-bottom:12px}
+.qc-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.qc-num{font-weight:800;color:var(--am-purple2)}
+.qc-text{white-space:normal;line-height:1.5;word-break:break-word;margin-bottom:6px}
+.qc-hi{color:var(--am-muted);margin-bottom:8px}
+.qc-opts{display:grid;gap:6px;margin:8px 0}
+.qc-opt{display:grid;grid-template-columns:28px 1fr 1fr;gap:8px;border:1px solid var(--am-border);border-radius:10px;padding:7px 9px;background:var(--am-card2)}
+.qc-opt.correct{border-color:var(--am-green);background:rgba(34,197,94,.12)}
+.qc-opt .lab{font-weight:800}
+.qc-opt .hi{color:var(--am-muted)}
+@media(max-width:640px){.qc-opt{grid-template-columns:28px 1fr}.qc-opt .hi{grid-column:2}}
+.qc-expl{border-left:3px solid var(--am-purple);padding:6px 10px;margin:8px 0;background:var(--am-card2);border-radius:0 10px 10px 0;line-height:1.5;word-break:break-word}
+.qc-expl small{display:block;color:var(--am-muted);margin-bottom:3px;font-weight:700}
+.am-img{max-width:100%;max-height:260px;display:block;margin:6px 0;border-radius:8px;background:#fff}
+.qc-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.qe{border-top:1px dashed var(--am-border);margin-top:10px;padding-top:10px}
+.qe label{display:block;font-size:12px;font-weight:700;color:var(--am-muted);margin:8px 0 4px}
+.qe textarea,.qe input[type=text],.qe input:not([type]),.qe select{width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--am-border);background:var(--am-card2);color:var(--am-text)}
+.qe textarea{min-height:70px;resize:vertical}
+.qe-opt{display:grid;grid-template-columns:28px 24px 1fr 1fr;gap:8px;align-items:center;margin-bottom:6px}
+@media(max-width:640px){.qe-opt{grid-template-columns:28px 24px 1fr}.qe-opt input.hi{grid-column:3}}
+.qe-adv{border:1px solid var(--am-border);border-radius:12px;padding:8px 10px;margin-top:10px}
+.qe-adv summary{cursor:pointer;font-weight:700}
+.qe-adv label.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--am-text);font-weight:600;margin:8px 0}
+.qe-note{font-size:12px;color:var(--am-yellow);margin:6px 0}
+.qe-img{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.qe-img input[type=file]{width:auto}
+.am-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.am-tools select{padding:8px;border-radius:10px;border:1px solid var(--am-border);background:var(--am-card2);color:var(--am-text)}
+.am-filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.am-filter select,.am-filter input{padding:9px 10px;border-radius:10px;border:1px solid var(--am-border);background:var(--am-card2);color:var(--am-text)}
+.am-bankrow{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--am-border);border-radius:10px;padding:8px 10px;margin-bottom:6px;background:var(--am-card2)}
+.am-bankrow .t{flex:1;min-width:0;word-break:break-word;font-size:14px}
+.am-bankrow small{color:var(--am-muted)}
+
 </style>
 <script src="admin-nav.js"></script>
 </head>
-
 <body>
 
 <header class="am-header">
   <button class="am-back" onclick="location.href='admin.html'">‹</button>
   <div class="am-brand">SSC <span>EDGE</span></div>
-  <div class="am-subtitle">Mock Question Manager</div>
+  <div class="am-subtitle">Mock Manager</div>
 </header>
 
 <main class="am-container">
 
-  <section class="am-panel">
-    <div class="am-section-head">
-      <h3>Select Board</h3>
-    </div>
+  <div class="am-tabs am-modes">
+    <button class="am-tab active" id="modeMocks" onclick="setMode('mocks')">Mocks</button>
+    <button class="am-tab" id="modeShift" onclick="setMode('shift')">Shift Papers</button>
+  </div>
 
-    <div class="am-tabs">
-      <button class="am-tab active" id="boardSSC" onclick="setBoard('SSC')">SSC</button>
-      <button class="am-tab" id="boardRRB" onclick="setBoard('RRB')">RRB</button>
-    </div>
-  </section>
+  <!-- ================= MOCKS ================= -->
+  <div id="viewMocks">
 
-  <section class="am-panel">
-    <div class="am-section-head">
-      <h3>Select Exam</h3>
-      <span class="am-small" id="examCount"></span>
-    </div>
+    <section class="am-panel">
+      <div class="am-section-head"><h3>Select Board</h3></div>
+      <div class="am-tabs">
+        <button class="am-tab active" id="boardSSC" onclick="setBoard('SSC')">SSC</button>
+        <button class="am-tab" id="boardRRB" onclick="setBoard('RRB')">RRB</button>
+      </div>
+    </section>
 
-    <div class="am-grid" id="examGrid">
-      <div class="am-loading">Loading exams...</div>
-    </div>
-  </section>
-
-  <section class="am-panel" id="selectionPanel" style="display:none">
-
-    <div class="am-section-head">
-      <h3>Mock Branch</h3>
-    </div>
-
-    <div class="am-branch-row">
-      <button class="am-pill active" id="branchNEW" onclick="setBranch('NEW')">NEW MOCKS</button>
-      <button class="am-pill" id="branchPYQ" onclick="setBranch('PYQ')">PYQ MOCKS</button>
-    </div>
-
-    <div style="height:12px"></div>
-
-    <div class="am-section-head">
-      <h3>Mock Category</h3>
-    </div>
-
-    <div class="am-category-row">
-      <button class="am-pill active" id="catFULL" onclick="setCategory('FULL')">FULL MOCKS</button>
-      <button class="am-pill" id="catSECTIONAL" onclick="setCategory('SECTIONAL')">SECTIONAL MOCKS</button>
-    </div>
-
-    <div id="yearArea" style="display:none;margin-top:14px">
+    <section class="am-panel">
       <div class="am-section-head">
-        <h3>PYQ Year</h3>
+        <h3>1. Select Exam</h3>
+        <span class="am-small" id="examCount"></span>
       </div>
-      <div class="am-year-list" id="yearList"></div>
-    </div>
+      <div class="am-grid" id="examGrid"><div class="am-loading">Loading exams...</div></div>
+    </section>
 
-    <div id="subjectArea" style="display:none;margin-top:14px">
+    <section class="am-panel" id="folderPanel" style="display:none">
       <div class="am-section-head">
-        <h3>Subject</h3>
+        <h3>2. Folder &rarr; Section &rarr; Mocks</h3>
+        <span class="am-small" id="folderCount"></span>
       </div>
-      <div class="am-subject-list" id="subjectList"></div>
-    </div>
+      <input class="am-search" id="mockSearch" placeholder="Search mocks of this exam (name or date)..." oninput="renderFolders()">
+      <div class="am-crumb" id="crumb"></div>
+      <div class="am-folders" id="folderGrid"></div>
+      <div id="mockListBox"></div>
+    </section>
 
-  </section>
-
-  <section class="am-panel" id="testPanel" style="display:none">
-    <div class="am-section-head">
-      <h3>Available Mock Tests</h3>
-      <span class="am-small" id="testCount"></span>
-    </div>
-
-    <div class="am-test-list" id="testList"></div>
-  </section>
-
-  <section class="am-panel" id="selectedPanel" style="display:none">
-    <div class="am-selected">
-      <div class="am-selected-title" id="selectedTestTitle"></div>
-      <div class="am-selected-meta" id="selectedTestMeta"></div>
-    </div>
-
-    <div class="am-section-head">
-      <h3>Mock Sections</h3>
-      <span class="am-small">Select a section to manage questions</span>
-    </div>
-
-    <div class="am-sections" id="sectionList"></div>
-  </section>
-
-  <section class="am-panel" id="questionPanel" style="display:none">
-
-    <div class="am-section-head">
-      <div>
-        <h3 id="questionPanelTitle">Questions</h3>
-        <div class="am-small" id="questionPanelSubtitle"></div>
-      </div>
-
-      <div class="am-actions">
-        <button class="am-btn am-btn-primary" onclick="openCreateModal()">＋ Create Question</button>
-        <button class="am-btn am-btn-secondary" onclick="loadQuestionBank()">Refresh</button>
-      </div>
-    </div>
-
-    <div style="margin-bottom:18px">
+    <section class="am-panel" id="mockPanel" style="display:none">
       <div class="am-section-head">
-        <h3>Assigned Questions</h3>
-        <span class="am-small" id="assignedCount"></span>
+        <div>
+          <h3 id="mockTitle"></h3>
+          <div class="am-small" id="mockMeta"></div>
+        </div>
+        <div class="am-actions" id="mockActions"></div>
       </div>
+      <div class="am-section-head"><h3>3. Mock Sections</h3><span class="am-small">Choose a section to see its questions</span></div>
+      <div class="am-sections" id="sectionList"></div>
+    </section>
 
-      <div class="am-question-list" id="assignedList"></div>
-    </div>
-
-    <div style="border-top:1px solid var(--am-border);padding-top:15px">
+    <section class="am-panel" id="questionPanel" style="display:none">
       <div class="am-section-head">
-        <h3>Question Bank</h3>
-        <span class="am-small">Select questions and assign to current section</span>
+        <div>
+          <h3 id="qpTitle">Questions</h3>
+          <div class="am-small" id="qpSub"></div>
+        </div>
+        <div class="am-actions">
+          <button class="am-btn am-btn-secondary" onclick="reloadSection()">Refresh</button>
+        </div>
       </div>
+      <div class="am-tools" id="mockTools"></div>
+      <div id="mockQList"></div>
+      <div id="bankMock" style="margin-top:16px"></div>
+    </section>
+  </div>
 
-      <div class="am-bank-row">
-        <select id="bankSubject" onchange="loadQuestionBank()">
-          <option value="">All Subjects</option>
+  <!-- ================= SHIFT PAPERS ================= -->
+  <div id="viewShift" style="display:none">
+    <section class="am-panel">
+      <div class="am-section-head"><h3>Shift Papers</h3><span class="am-small" id="shiftCount"></span></div>
+      <div class="am-filter">
+        <select id="shSubject"></select>
+        <input type="date" id="shDate">
+        <select id="shShift">
+          <option value="">Any shift</option>
+          <option value="1">Shift 1</option>
+          <option value="2">Shift 2</option>
+          <option value="3">Shift 3</option>
         </select>
-
-        <select id="bankChapter" onchange="loadQuestionBank()">
-          <option value="">All Chapters</option>
-        </select>
-
-        <input id="bankSearch" placeholder="Search question..." oninput="loadQuestionBank()">
+        <button class="am-btn am-btn-primary" onclick="loadShiftPapers()">Search</button>
+        <button class="am-btn am-btn-secondary" onclick="createShiftPaper()">＋ Create / open paper</button>
       </div>
+      <div id="shiftList"></div>
+    </section>
 
-      <div class="am-actions" style="margin-bottom:10px">
-        <button class="am-btn am-btn-secondary" onclick="selectAllBank()">Select All Visible</button>
-        <button class="am-btn am-btn-secondary" onclick="clearBankSelection()">Clear</button>
-        <button class="am-btn am-btn-primary" onclick="assignSelectedQuestions()">Assign Selected</button>
+    <section class="am-panel" id="shiftQPanel" style="display:none">
+      <div class="am-section-head">
+        <div>
+          <h3 id="shTitle">Paper</h3>
+          <div class="am-small" id="shSub"></div>
+        </div>
+        <div class="am-actions" id="shActions"></div>
       </div>
-
-      <div id="bankList"></div>
-    </div>
-
-  </section>
+      <div class="am-tools" id="shiftTools"></div>
+      <div id="shiftQList"></div>
+      <div id="bankShift" style="margin-top:16px"></div>
+    </section>
+  </div>
 
 </main>
-
-<div class="am-modal" id="questionModal">
-  <div class="am-modal-box">
-
-    <div class="am-modal-head">
-      <h3>Create New Question</h3>
-      <button class="am-close" onclick="closeCreateModal()">×</button>
-    </div>
-
-    <div class="am-form-grid">
-
-      <div class="am-field">
-        <label>Subject *</label>
-        <select id="createSubject" onchange="updateCreateChapters()"></select>
-      </div>
-
-      <div class="am-field">
-        <label>Chapter</label>
-        <select id="createChapter"></select>
-      </div>
-
-      <div class="am-field full">
-        <label>Question Text *</label>
-        <textarea id="createText" placeholder="Enter question"></textarea>
-      </div>
-
-      <div class="am-field">
-        <label>Option A *</label>
-        <input id="optionA">
-      </div>
-
-      <div class="am-field">
-        <label>Option B *</label>
-        <input id="optionB">
-      </div>
-
-      <div class="am-field">
-        <label>Option C *</label>
-        <input id="optionC">
-      </div>
-
-      <div class="am-field">
-        <label>Option D *</label>
-        <input id="optionD">
-      </div>
-
-      <div class="am-field">
-        <label>Correct Option *</label>
-        <select id="correctOption">
-          <option value="A">A</option>
-          <option value="B">B</option>
-          <option value="C">C</option>
-          <option value="D">D</option>
-        </select>
-      </div>
-
-      <div class="am-field full">
-        <label>Explanation</label>
-        <textarea id="explanation" placeholder="Optional explanation"></textarea>
-      </div>
-
-    </div>
-
-    <div class="am-actions" style="margin-top:15px">
-      <button class="am-btn am-btn-secondary" onclick="closeCreateModal()">Cancel</button>
-      <button class="am-btn am-btn-primary" onclick="saveCreatedQuestion()">Save & Assign</button>
-    </div>
-
-  </div>
-</div>
 
 <div class="am-toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <script>
 const SUPABASE_URL = "https://dvvyoygahzzbnpqrfhen.supabase.co";
 const SUPABASE_KEY = "sb_publishable_2uiQtIIUylApCJSCpnaDkg_Ihh09v8s";
-
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+/* ================= state ================= */
+let mode = "mocks";
 let board = "SSC";
-let branch = "NEW";
-let category = "FULL";
-let selectedExam = null;
-let selectedYear = "";
-let selectedSubject = "";
-let selectedTest = null;
-let selectedSection = null;
+let exams = [], subjects = [], chapters = [];
+let selExam = null, folders = [], tests = [], folderPath = [];
+let selTest = null, sections = [], mockLinks = [], selSection = null;
+const V = { mock:{ items:[], label:"" }, shift:{ items:[], label:"", group:null } };
+const QMAP = new Map();   // question id -> question row
+const OMAP = new Map();   // question id -> option rows
+const BANK = { mock:{ rows:[], sel:new Set() }, shift:{ rows:[], sel:new Set() } };
+const nat = new Intl.Collator(undefined, { numeric:true, sensitivity:"base" });
 
-let exams = [];
-let subjects = [];
-let chapters = [];
-let tests = [];
-let sections = [];
-let allAssignments = [];
-let assignedQuestions = [];
-let bankQuestions = [];
-let selectedBankQuestionIds = new Set();
-
+/* ================= helpers ================= */
+const $ = id => document.getElementById(id);
 function toast(message){
-  const el = document.getElementById("toast");
+  const el = $("toast");
   el.textContent = message;
   el.classList.add("show");
-  setTimeout(() => el.classList.remove("show"), 2600);
+  setTimeout(() => el.classList.remove("show"), 3200);
 }
-
-function escapeHTML(value){
+function esc(value){
   return String(value ?? "")
-    .replaceAll("&","&amp;")
-    .replaceAll("<","&lt;")
-    .replaceAll(">","&gt;")
-    .replaceAll('"',"&quot;")
-    .replaceAll("'","&#039;");
+    .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;").replaceAll("'","&#039;");
 }
-
+/* question / option / explanation text: shows <img src="https://..."> as a real picture, everything else is escaped */
+function rich(text){
+  if(text === null || text === undefined || text === "") return "";
+  const s = String(text).replace(/\\n/g,"\n").replace(/<br\s*\/?>/gi,"\n");
+  let out = "", last = 0, m;
+  const re = /<img\b[^>]*>/gi;
+  while((m = re.exec(s))){
+    out += esc(s.slice(last, m.index));
+    const src = (m[0].match(/src\s*=\s*["']([^"']+)["']/i) || [])[1];
+    out += (src && /^https?:\/\//i.test(src))
+      ? `<img class="am-img" loading="lazy" src="${esc(src)}" alt="">`
+      : esc(m[0]);
+    last = m.index + m[0].length;
+  }
+  out += esc(s.slice(last));
+  return out.replace(/\n/g,"<br>");
+}
+function stripTags(t){
+  return String(t || "").replace(/<[^>]*>/g," ").replace(/\\n/g," ").replace(/\s+/g," ").trim();
+}
 function subjectName(id){
-  const item = subjects.find(x => String(x.id) === String(id));
-  return item ? item.name : "Unknown Subject";
+  const s = subjects.find(x => String(x.id) === String(id));
+  return s ? s.name : "—";
 }
-
 function chapterName(id){
-  const item = chapters.find(x => String(x.id) === String(id));
-  return item ? item.name : "General";
+  const c = chapters.find(x => String(x.id) === String(id));
+  return c ? c.name : "—";
 }
-
-function sectionName(section){
-  if(!section) return "Section";
-  return section.name ||
-    section.title ||
-    subjectName(section.subject_id) ||
-    "Section";
+function cmpTest(a,b){
+  return (Number(a.sort_order)||0) - (Number(b.sort_order)||0) || nat.compare(a.title||"", b.title||"") || a.id - b.id;
 }
-
-function setBoard(value){
-  board = value;
-
-  document.getElementById("boardSSC").classList.toggle("active", value === "SSC");
-  document.getElementById("boardRRB").classList.toggle("active", value === "RRB");
-
-  selectedExam = null;
-  selectedTest = null;
-  selectedSection = null;
-  selectedYear = "";
-  selectedSubject = "";
-
-  renderExams();
-  hideAfterExam();
+function cmpFolder(a,b){
+  return (Number(a.sort_order)||0) - (Number(b.sort_order)||0) || nat.compare(a.display_name||a.name||"", b.display_name||b.name||"") || a.id - b.id;
 }
-
-function setBranch(value){
-  branch = value;
-
-  document.getElementById("branchNEW").classList.toggle("active", value === "NEW");
-  document.getElementById("branchPYQ").classList.toggle("active", value === "PYQ");
-
-  selectedYear = "";
-  selectedSubject = "";
-  renderFilters();
-  renderTests();
+async function fetchAll(build){
+  const out = [];
+  for(let from = 0; ; from += 1000){
+    const { data, error } = await build().range(from, from + 999);
+    if(error) throw error;
+    out.push(...(data || []));
+    if(!data || data.length < 1000) break;
+  }
+  return out;
 }
-
-function setCategory(value){
-  category = value;
-
-  document.getElementById("catFULL").classList.toggle("active", value === "FULL");
-  document.getElementById("catSECTIONAL").classList.toggle("active", value === "SECTIONAL");
-
-  selectedYear = "";
-  selectedSubject = "";
-  renderFilters();
-  renderTests();
+function chunk(arr, n){
+  const out = [];
+  for(let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n));
+  return out;
 }
-
-function hideAfterExam(){
-  document.getElementById("selectionPanel").style.display = "none";
-  document.getElementById("testPanel").style.display = "none";
-  document.getElementById("selectedPanel").style.display = "none";
-  document.getElementById("questionPanel").style.display = "none";
+function fail(err){
+  console.error(err);
+  toast(err && err.message ? err.message : "Something went wrong");
 }
-
-function selectExam(exam){
-  selectedExam = exam;
-  selectedTest = null;
-  selectedSection = null;
-  selectedYear = "";
-  selectedSubject = "";
-
-  document.getElementById("selectionPanel").style.display = "block";
-  document.getElementById("testPanel").style.display = "block";
-  document.getElementById("selectedPanel").style.display = "none";
-  document.getElementById("questionPanel").style.display = "none";
-
-  renderExams();
-  renderFilters();
-  renderTests();
+function correctLabels(q, opts){
+  if(q && Array.isArray(q.correct_options) && q.correct_options.length){
+    return q.correct_options.map(x => String(x).toUpperCase());
+  }
+  return (opts || []).filter(o => o.is_correct).map(o => String(o.option_label).toUpperCase());
 }
-
-async function loadData(){
-  try{
-    const [examRes, subjectRes, chapterRes, testRes] = await Promise.all([
-      db.from("exams").select("*").order("name"),
-      db.from("subjects").select("*").order("name"),
-      db.from("chapters").select("*").order("name"),
-      db.from("mock_tests").select("*").order("created_at",{ascending:false})
+async function hydrate(items){
+  const need = [...new Set(items.map(i => i.qid))].filter(id => !QMAP.has(id));
+  for(const part of chunk(need, 100)){
+    const [q, o] = await Promise.all([
+      db.from("questions").select("id,question_text,question_text_hi,explanation,correct_options,is_bonus,solution_image_url,solution_video_url,subject_id,chapter_id").in("id", part),
+      db.from("question_options").select("id,question_id,option_label,option_text,option_text_hi,is_correct").in("question_id", part)
     ]);
+    if(q.error) throw q.error;
+    if(o.error) throw o.error;
+    (q.data || []).forEach(r => QMAP.set(r.id, r));
+    part.forEach(id => OMAP.set(id, []));
+    (o.data || []).forEach(r => OMAP.get(r.question_id).push(r));
+    part.forEach(id => OMAP.get(id).sort((a,b) => String(a.option_label).localeCompare(String(b.option_label))));
+  }
+}
 
-    if(examRes.error) throw examRes.error;
-    if(subjectRes.error) throw subjectRes.error;
-    if(chapterRes.error) throw chapterRes.error;
-    if(testRes.error) throw testRes.error;
-
-    exams = examRes.data || [];
-    subjects = subjectRes.data || [];
-    chapters = chapterRes.data || [];
-    tests = testRes.data || [];
-
+/* ================= init ================= */
+async function init(){
+  try{
+    const [e, s, c] = await Promise.all([
+      db.from("exams").select("*").order("sort_order", { ascending:true }).order("name"),
+      db.from("subjects").select("id,name,is_active").order("name"),
+      db.from("chapters").select("id,name,subject_id").order("name")
+    ]);
+    if(e.error) throw e.error;
+    if(s.error) throw s.error;
+    if(c.error) throw c.error;
+    exams = e.data || [];
+    subjects = s.data || [];
+    chapters = c.data || [];
     renderExams();
-    populateAllSubjectSelects();
-  }catch(error){
-    console.error(error);
-    document.getElementById("examGrid").innerHTML =
-      `<div class="am-empty">Error loading data: ${escapeHTML(error.message)}</div>`;
+    fillShiftFilters();
+  }catch(err){
+    $("examGrid").innerHTML = `<div class="am-empty">Could not load: ${esc(err.message)}</div>`;
   }
 }
+function setMode(m){
+  mode = m;
+  $("viewMocks").style.display = m === "mocks" ? "" : "none";
+  $("viewShift").style.display = m === "shift" ? "" : "none";
+  $("modeMocks").classList.toggle("active", m === "mocks");
+  $("modeShift").classList.toggle("active", m === "shift");
+  if(m === "shift" && !$("shiftList").innerHTML) loadShiftPapers();
+}
+function setBoard(b){
+  board = b;
+  $("boardSSC").classList.toggle("active", b === "SSC");
+  $("boardRRB").classList.toggle("active", b === "RRB");
+  renderExams();
+}
 
+/* ================= 1. exams ================= */
 function renderExams(){
-  const grid = document.getElementById("examGrid");
+  const list = exams.filter(x => String(x.board || "SSC").toUpperCase() === board);
+  $("examCount").textContent = list.length + " exams";
+  $("examGrid").innerHTML = list.length ? list.map(x => `
+    <div class="am-exam ${selExam && selExam.id === x.id ? "active" : ""}" onclick="pickExam(${x.id})"
+         style="${selExam && selExam.id === x.id ? "border-color:var(--am-purple)" : ""}">
+      <b>${esc(x.name)}</b>
+      <div class="am-small">${esc(x.stage || x.mock_type || "")}${x.is_active === false ? ' <span class="am-badge bad">inactive</span>' : ""}</div>
+    </div>`).join("") : '<div class="am-empty">No exams for this board.</div>';
+}
+async function pickExam(id){
+  selExam = exams.find(x => x.id === id);
+  folderPath = [];
+  selTest = null; selSection = null;
+  $("mockPanel").style.display = "none";
+  $("questionPanel").style.display = "none";
+  $("mockSearch").value = "";
+  renderExams();
+  $("folderPanel").style.display = "";
+  $("folderGrid").innerHTML = '<div class="am-loading">Loading folders and mocks...</div>';
+  $("mockListBox").innerHTML = "";
+  try{
+    const [f, t] = await Promise.all([
+      fetchAll(() => db.from("mock_folders").select("*").eq("exam_id", id).order("id")),
+      fetchAll(() => db.from("mock_tests").select("id,exam_id,title,description,test_type,folder_id,subject_id,duration_minutes,total_questions,is_active,sort_order,marks_per_question,negative_marks_per_question").eq("exam_id", id).order("id"))
+    ]);
+    folders = f; tests = t;
+    renderFolders();
+    $("folderPanel").scrollIntoView({ behavior:"smooth", block:"start" });
+  }catch(err){ fail(err); $("folderGrid").innerHTML = ""; }
+}
 
-  const filtered = exams.filter(exam => {
-    const examBoard = String(
-      exam.board || exam.category || exam.organization || ""
-    ).toUpperCase();
-
-    return !examBoard || examBoard.includes(board);
+/* ================= 2. folders -> mocks ================= */
+function childrenMap(){
+  const m = new Map();
+  folders.forEach(f => {
+    const k = f.parent_id ? String(f.parent_id) : "root";
+    if(!m.has(k)) m.set(k, []);
+    m.get(k).push(f);
   });
+  return m;
+}
+function mockCountMap(cm){
+  const direct = new Map();
+  const ids = new Set(folders.map(f => String(f.id)));
+  tests.forEach(t => {
+    const k = (t.folder_id && ids.has(String(t.folder_id))) ? String(t.folder_id) : "root";
+    direct.set(k, (direct.get(k) || 0) + 1);
+  });
+  const total = new Map();
+  const walk = id => {
+    if(total.has(id)) return total.get(id);
+    let n = direct.get(id) || 0;
+    (cm.get(id) || []).forEach(c => { n += walk(String(c.id)); });
+    total.set(id, n);
+    return n;
+  };
+  folders.forEach(f => walk(String(f.id)));
+  return { direct, total };
+}
+function mockRow(t){
+  const bits = [
+    t.description ? esc(t.description) : "",
+    t.test_type ? esc(t.test_type) : "",
+    (t.total_questions ?? "") !== "" ? t.total_questions + " q" : "",
+    t.duration_minutes ? t.duration_minutes + " min" : ""
+  ].filter(Boolean).join(" • ");
+  return `
+    <div class="am-row">
+      <div class="am-grow"><b>${esc(t.title)}${t.is_active === false ? ' <span class="am-badge bad">inactive</span>' : ""}</b><small>${bits}</small></div>
+      <button class="am-btn am-btn-primary" onclick="openMock(${t.id})">Open</button>
+    </div>`;
+}
+function goFolder(index){            // index -1 = root
+  folderPath = folderPath.slice(0, index + 1);
+  $("mockSearch").value = "";
+  renderFolders();
+}
+function enterFolder(id){
+  folderPath.push(id);
+  renderFolders();
+}
+function renderFolders(){
+  if(!selExam) return;
+  const term = $("mockSearch").value.trim().toLowerCase();
+  const crumb = $("crumb"), grid = $("folderGrid"), box = $("mockListBox");
 
-  document.getElementById("examCount").textContent = `${filtered.length} exams`;
-
-  if(!filtered.length){
-    grid.innerHTML = `<div class="am-empty">No exams found for ${board}</div>`;
+  if(term){
+    const list = tests.filter(t => ((t.title || "") + " " + (t.description || "")).toLowerCase().includes(term)).sort(cmpTest);
+    crumb.innerHTML = `<span>Search results in ${esc(selExam.name)}</span>`;
+    grid.innerHTML = "";
+    $("folderCount").textContent = list.length + " mocks found";
+    box.innerHTML = list.length ? list.map(mockRow).join("") : '<div class="am-empty">No mock matches.</div>';
     return;
   }
 
-  grid.innerHTML = filtered.map(exam => `
-    <button class="am-exam ${selectedExam && selectedExam.id === exam.id ? "active":""}"
-      onclick='selectExam(${JSON.stringify(exam).replaceAll("'","&#039;")})'>
-      ${escapeHTML(exam.name || exam.title || "Unnamed Exam")}
-      <small>${escapeHTML(exam.board || board)}</small>
-    </button>
-  `).join("");
-}
+  const cm = childrenMap();
+  const counts = mockCountMap(cm);
+  const cur = folderPath.length ? folderPath[folderPath.length - 1] : null;
 
-function renderFilters(){
-  const yearArea = document.getElementById("yearArea");
-  const subjectArea = document.getElementById("subjectArea");
+  let c = `<button onclick="goFolder(-1)">${esc(selExam.name)}</button>`;
+  folderPath.forEach((id, i) => {
+    const f = folders.find(x => x.id === id);
+    c += `<span>›</span><button onclick="goFolder(${i})">${esc(f ? (f.display_name || f.name) : "?")}</button>`;
+  });
+  crumb.innerHTML = c;
 
-  yearArea.style.display = branch === "PYQ" ? "block" : "none";
+  const kids = (cm.get(cur === null ? "root" : String(cur)) || []).slice().sort(cmpFolder);
+  grid.innerHTML = kids.map(f => {
+    const n = counts.total.get(String(f.id)) || 0;
+    const sub = (cm.get(String(f.id)) || []).length;
+    return `
+      <div class="am-folder" onclick="enterFolder(${f.id})">
+        <div class="am-folder-icon">${esc(f.icon || "📁")}</div>
+        <div><b>${esc(f.display_name || f.name)}</b>
+        <small>${n} mocks${sub ? " • " + sub + " folders" : ""}${f.is_active === false ? " • inactive" : ""}</small></div>
+      </div>`;
+  }).join("");
 
-  subjectArea.style.display =
-    category === "SECTIONAL" ? "block" : "none";
+  const ids = new Set(folders.map(f => String(f.id)));
+  const list = tests.filter(t => cur === null
+      ? !(t.folder_id && ids.has(String(t.folder_id)))
+      : String(t.folder_id) === String(cur)).sort(cmpTest);
 
-  if(branch === "PYQ") renderYears();
-  if(category === "SECTIONAL") renderSubjects();
-}
-
-function renderYears(){
-  const list = document.getElementById("yearList");
-
-  const years = [...new Set(
-    tests
-      .filter(t => matchesExam(t) && isBranch(t,"PYQ"))
-      .map(t => String(t.year || t.pyq_year || extractYear(t.title || t.name || "")))
-      .filter(Boolean)
-  )].sort((a,b) => b.localeCompare(a));
-
-  if(!years.length){
-    list.innerHTML = `<span class="am-small">No years available</span>`;
-    return;
+  let html = "";
+  if(list.length){
+    html += `<div class="am-section-head" style="margin-top:6px"><h3>Mocks</h3><span class="am-small">${list.length} here</span></div>` + list.map(mockRow).join("");
   }
-
-  list.innerHTML = `
-    <button class="am-chip ${selectedYear === "" ? "active":""}"
-      onclick="selectYear('')">All</button>
-    ${years.map(year => `
-      <button class="am-chip ${selectedYear === year ? "active":""}"
-        onclick="selectYear('${escapeHTML(year)}')">${escapeHTML(year)}</button>
-    `).join("")}
-  `;
+  if(!kids.length && !list.length) html = '<div class="am-empty">This folder is empty.</div>';
+  box.innerHTML = html;
+  $("folderCount").textContent = tests.length + " mocks in this exam";
 }
 
-function extractYear(text){
-  const match = String(text).match(/\b20\d{2}\b/);
-  return match ? match[0] : "";
+/* ================= 3. mock -> sections ================= */
+async function openMock(id){
+  try{
+    selTest = tests.find(t => t.id === id);
+    selSection = null;
+    $("questionPanel").style.display = "none";
+    const [s, l] = await Promise.all([
+      db.from("mock_test_sections").select("*").eq("mock_test_id", id).order("section_order"),
+      fetchAll(() => db.from("mock_test_questions").select("id,question_id,section_id,question_order").eq("mock_test_id", id).order("id"))
+    ]);
+    if(s.error) throw s.error;
+    sections = s.data || [];
+    mockLinks = l;
+    renderMock();
+    $("mockPanel").style.display = "";
+    $("mockPanel").scrollIntoView({ behavior:"smooth", block:"start" });
+  }catch(err){ fail(err); }
+}
+function linkedIn(sectionId){
+  return mockLinks.filter(l => sectionId === null ? l.section_id == null : String(l.section_id) === String(sectionId)).length;
+}
+function countsMismatch(){
+  if(!selTest) return false;
+  if(Number(selTest.total_questions) !== mockLinks.length) return true;
+  return sections.some(s => Number(s.question_count) !== linkedIn(s.id));
+}
+function renderMock(){
+  const t = selTest;
+  $("mockTitle").innerHTML = esc(t.title) + (t.is_active === false ? ' <span class="am-badge bad">inactive</span>' : "");
+  $("mockMeta").innerHTML = [
+    t.description ? esc(t.description) : "",
+    esc(t.test_type || ""),
+    (t.duration_minutes || 0) + " min",
+    "+" + (t.marks_per_question ?? "?") + " / −" + (t.negative_marks_per_question ?? "?"),
+    "says " + (t.total_questions ?? "?") + " q",
+    "linked " + mockLinks.length + " q"
+  ].filter(Boolean).join(" • ") + (countsMismatch() ? ' <span class="am-badge warn">counts differ</span>' : "");
+  $("mockActions").innerHTML =
+    `<button class="am-btn am-btn-secondary" onclick="toggleMockActive()">${t.is_active === false ? "Make active" : "Make inactive"}</button>` +
+    (countsMismatch() ? `<button class="am-btn am-btn-secondary" onclick="syncCounts()">Set counts = linked</button>` : "");
+
+  const orphan = linkedIn(null);
+  $("sectionList").innerHTML = (sections.length ? sections.map(s => {
+    const n = linkedIn(s.id);
+    const diff = Number(s.question_count) !== n;
+    const active = selSection && String(selSection.id) === String(s.id);
+    return `
+      <div class="am-section-card ${active ? "active" : ""}" onclick="openSection(${s.id})"
+           style="${active ? "border-color:var(--am-purple)" : ""}">
+        <div class="am-section-name">${esc(s.section_name || subjectName(s.subject_id))}</div>
+        <div class="am-section-meta">${esc(subjectName(s.subject_id))} • ${s.duration_minutes || 0} min •
+          linked ${n} / ${s.question_count ?? "?"}
+          ${diff ? '<span class="am-badge warn">differs</span>' : '<span class="am-badge ok">ok</span>'}</div>
+      </div>`;
+  }).join("") : '<div class="am-empty">This mock has no sections.</div>') +
+  (orphan ? `
+      <div class="am-section-card" onclick="openSection('null')">
+        <div class="am-section-name">No section</div>
+        <div class="am-section-meta">${orphan} questions are linked to this mock but to no section
+          <span class="am-badge bad">fix</span></div>
+      </div>` : "");
+}
+async function toggleMockActive(){
+  const next = selTest.is_active === false;
+  const { error } = await db.from("mock_tests").update({ is_active: next }).eq("id", selTest.id);
+  if(error) return fail(error);
+  selTest.is_active = next;
+  renderMock();
+  renderFolders();
+  toast(next ? "Mock is active" : "Mock is inactive");
+}
+async function syncCounts(){
+  if(!confirm("Set every section's question count and the mock total equal to the questions really linked?")) return;
+  try{
+    for(const s of sections){
+      const n = linkedIn(s.id);
+      if(Number(s.question_count) !== n){
+        const { error } = await db.from("mock_test_sections").update({ question_count: n }).eq("id", s.id);
+        if(error) throw error;
+        s.question_count = n;
+      }
+    }
+    if(Number(selTest.total_questions) !== mockLinks.length){
+      const { error } = await db.from("mock_tests").update({ total_questions: mockLinks.length }).eq("id", selTest.id);
+      if(error) throw error;
+      selTest.total_questions = mockLinks.length;
+    }
+    renderMock();
+    renderFolders();
+    toast("Counts updated");
+  }catch(err){ fail(err); }
 }
 
-function selectYear(year){
-  selectedYear = year;
-  renderYears();
-  renderTests();
+/* ================= 4. section -> questions ================= */
+async function openSection(id){
+  try{
+    selSection = id === "null" ? { id:null, section_name:"No section", subject_id:null } : sections.find(s => String(s.id) === String(id));
+    const secId = id === "null" ? null : selSection.id;
+    const links = mockLinks
+      .filter(l => secId === null ? l.section_id == null : String(l.section_id) === String(secId))
+      .sort((a,b) => (a.question_order||0) - (b.question_order||0) || a.id - b.id);
+    const items = links.map(l => ({ linkId:l.id, order:l.question_order, qid:l.question_id }));
+    $("questionPanel").style.display = "";
+    $("mockQList").innerHTML = '<div class="am-loading">Loading questions...</div>';
+    await hydrate(items);
+    V.mock.items = items;
+    V.mock.label = selTest.title + " › " + (selSection.section_name || subjectName(selSection.subject_id));
+    $("qpTitle").textContent = selSection.section_name || subjectName(selSection.subject_id);
+    $("qpSub").textContent = selTest.title + " • " + items.length + " questions";
+    renderMock();
+    renderTools("mock");
+    renderList("mock");
+    initBank("mock");
+    $("questionPanel").scrollIntoView({ behavior:"smooth", block:"start" });
+  }catch(err){ fail(err); }
+}
+async function reloadSection(){
+  if(!selTest) return;
+  try{
+    const l = await fetchAll(() => db.from("mock_test_questions").select("id,question_id,section_id,question_order").eq("mock_test_id", selTest.id).order("id"));
+    mockLinks = l;
+    if(selSection) await openSection(selSection.id === null ? "null" : selSection.id);
+  }catch(err){ fail(err); }
 }
 
-function renderSubjects(){
-  const list = document.getElementById("subjectList");
-
-  list.innerHTML = `
-    <button class="am-chip ${selectedSubject === "" ? "active":""}"
-      onclick="selectSubject('')">All</button>
-    ${subjects.map(subject => `
-      <button class="am-chip ${String(selectedSubject) === String(subject.id) ? "active":""}"
-        onclick="selectSubject('${subject.id}')">
-        ${escapeHTML(subject.name)}
-      </button>
-    `).join("")}
-  `;
-}
-
-function selectSubject(id){
-  selectedSubject = id;
-  renderSubjects();
-  renderTests();
-}
-
-function matchesExam(test){
-  if(!selectedExam) return false;
-
-  return String(
-    test.exam_id || test.exam || test.examId || ""
-  ) === String(selectedExam.id);
-}
-
-function isBranch(test, value){
-  const raw = String(
-    test.branch || test.mock_branch || test.type_branch || test.source || ""
-  ).toUpperCase();
-
-  if(raw) return raw.includes(value);
-
-  const title = String(test.title || test.name || "").toUpperCase();
-
-  if(value === "PYQ"){
-    return title.includes("PYQ") || /\b20\d{2}\b/.test(title);
+/* ---------- toolbar ---------- */
+function renderTools(kind){
+  const el = $(kind === "mock" ? "mockTools" : "shiftTools");
+  let h = `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" onchange="toggleAll('${kind}',this.checked)"> Select all</label>`;
+  h += `<button class="am-btn am-btn-secondary" onclick="removeSelected('${kind}')">Remove selected from ${kind === "mock" ? "this section" : "this paper"}</button>`;
+  if(kind === "mock"){
+    const others = sections.filter(s => !selSection || String(s.id) !== String(selSection.id));
+    if(others.length){
+      h += `<select id="mvTarget">${others.map(s => `<option value="${s.id}">${esc(s.section_name || subjectName(s.subject_id))}</option>`).join("")}</select>
+            <button class="am-btn am-btn-secondary" onclick="moveSelected()">Move selected</button>`;
+    }
   }
-
-  return !title.includes("PYQ") && !/\b20\d{2}\b/.test(title);
+  h += `<button class="am-btn am-btn-danger" onclick="deleteSelected('${kind}')">Delete selected forever</button>`;
+  el.innerHTML = h;
+}
+function toggleAll(kind, on){
+  document.querySelectorAll(".qsel-" + kind).forEach(c => { c.checked = on; });
+}
+function selectedItems(kind){
+  const ids = new Set([...document.querySelectorAll(".qsel-" + kind + ":checked")].map(c => Number(c.value)));
+  return V[kind].items.filter(i => ids.has(i.qid));
 }
 
-function isCategory(test, value){
-  const raw = String(
-    test.category || test.mock_category || test.test_type || test.type || ""
-  ).toUpperCase();
-
-  if(value === "SECTIONAL"){
-    return raw.includes("SECTION") ||
-      raw.includes("SUBJECT") ||
-      raw.includes("CHAPTER");
-  }
-
-  return raw.includes("FULL") || (!raw && true);
+/* ---------- question card ---------- */
+function labelsOf(opts){
+  const base = ["A","B","C","D"];
+  (opts || []).forEach(o => { const l = String(o.option_label).toUpperCase(); if(!base.includes(l)) base.push(l); });
+  return base.sort();
 }
-
-function matchesYear(test){
-  if(!selectedYear) return true;
-
-  const year = String(
-    test.year || test.pyq_year || extractYear(test.title || test.name || "")
-  );
-
-  return year === String(selectedYear);
-}
-
-function matchesSubject(test){
-  if(!selectedSubject) return true;
-
-  return String(
-    test.subject_id || test.subject || test.subjectId || ""
-  ) === String(selectedSubject);
-}
-
-function renderTests(){
-  const panel = document.getElementById("testPanel");
-  const list = document.getElementById("testList");
-
-  if(!selectedExam){
-    panel.style.display = "none";
-    return;
-  }
-
-  panel.style.display = "block";
-
-  const filtered = tests.filter(test =>
-    matchesExam(test) &&
-    isBranch(test,branch) &&
-    isCategory(test,category) &&
-    matchesYear(test) &&
-    matchesSubject(test)
-  );
-
-  document.getElementById("testCount").textContent =
-    `${filtered.length} tests`;
-
-  if(!filtered.length){
-    list.innerHTML = `
-      <div class="am-empty">
-        No mock tests found for selected filters.
+function cardHTML(kind, item, n){
+  const q = QMAP.get(item.qid);
+  if(!q) return `<div class="qc">Question ${item.qid} not found in the question bank.</div>`;
+  const opts = OMAP.get(item.qid) || [];
+  const cor = correctLabels(q, opts);
+  const badges = [
+    q.is_bonus ? '<span class="am-badge warn">BONUS</span>' : "",
+    cor.length > 1 ? '<span class="am-badge warn">MULTIPLE CORRECT</span>' : "",
+    q.solution_image_url ? '<span class="am-badge ok">solution image</span>' : "",
+    q.solution_video_url ? '<span class="am-badge ok">solution video</span>' : ""
+  ].join("");
+  const optHtml = opts.map(o => {
+    const l = String(o.option_label).toUpperCase();
+    return `
+      <div class="qc-opt ${cor.includes(l) ? "correct" : ""}">
+        <div class="lab">${esc(l)}${cor.includes(l) ? " ✓" : ""}</div>
+        <div>${rich(o.option_text)}</div>
+        <div class="hi">${rich(o.option_text_hi)}</div>
+      </div>`;
+  }).join("") || '<div class="am-small">No options saved for this question.</div>';
+  const expl = (q.explanation || q.solution_image_url || q.solution_video_url) ? `
+      <div class="qc-expl"><small>Explanation / solution</small>
+        ${rich(q.explanation)}
+        ${q.solution_image_url ? `<img class="am-img" loading="lazy" src="${esc(q.solution_image_url)}" alt="">` : ""}
+        ${q.solution_video_url ? `<div><a href="${esc(q.solution_video_url)}" target="_blank" rel="noopener">▶ Solution video</a></div>` : ""}
+      </div>` : '<div class="am-small" style="margin:6px 0">No explanation saved.</div>';
+  return `
+    <div class="qc" id="qc_${kind}_${item.qid}">
+      <div class="qc-top">
+        <input type="checkbox" class="qsel-${kind}" value="${item.qid}">
+        <span class="qc-num">Q${n}</span>
+        <span class="am-small">ID ${item.qid} • ${esc(subjectName(q.subject_id))} • ${esc(chapterName(q.chapter_id))}</span>
+        ${badges}
       </div>
-    `;
-    return;
+      <div class="qc-text">${rich(q.question_text)}</div>
+      ${q.question_text_hi ? `<div class="qc-text qc-hi">${rich(q.question_text_hi)}</div>` : ""}
+      <div class="qc-opts">${optHtml}</div>
+      ${expl}
+      <div class="qc-actions">
+        <button class="am-btn am-btn-primary" onclick="toggleEditor('${kind}',${item.qid})">✏️ Edit</button>
+        <button class="am-btn am-btn-secondary" onclick="removeOne('${kind}',${item.qid})">Remove from ${kind === "mock" ? "section" : "paper"}</button>
+      </div>
+      <div class="qe" id="qe_${kind}_${item.qid}" style="display:none"></div>
+    </div>`;
+}
+function renderList(kind){
+  const el = $(kind === "mock" ? "mockQList" : "shiftQList");
+  const items = V[kind].items;
+  el.innerHTML = items.length
+    ? items.map((it, i) => cardHTML(kind, it, i + 1)).join("")
+    : '<div class="am-empty">No questions here yet. Use "Add questions from bank" below.</div>';
+}
+function redrawCard(kind, qid){
+  const items = V[kind].items;
+  const i = items.findIndex(x => x.qid === qid);
+  const el = $("qc_" + kind + "_" + qid);
+  if(i >= 0 && el){
+    el.outerHTML = cardHTML(kind, items[i], i + 1);
   }
+}
+function redrawEverywhere(qid){
+  ["mock","shift"].forEach(k => { if(V[k].items.some(x => x.qid === qid)) redrawCard(k, qid); });
+}
 
-  list.innerHTML = filtered.map(test => `
-    <div class="am-test ${selectedTest && selectedTest.id === test.id ? "active":""}"
-      onclick='selectTest(${JSON.stringify(test).replaceAll("'","&#039;")})'>
-
-      <div>
-        <div class="am-test-name">
-          ${escapeHTML(test.title || test.name || "Untitled Mock")}
-        </div>
-
-        <div class="am-test-meta">
-          ${escapeHTML(test.description || "")}
-        </div>
-      </div>
-
-      <div class="am-test-right">
-        ${escapeHTML(String(test.duration_minutes || test.duration || 0))} min
-      </div>
+/* ---------- editor ---------- */
+function toggleEditor(kind, qid){
+  const box = $("qe_" + kind + "_" + qid);
+  if(box.style.display !== "none" && box.dataset.built){ box.style.display = "none"; return; }
+  buildEditor(kind, qid);
+  box.style.display = "";
+}
+function buildEditor(kind, qid){
+  const q = QMAP.get(qid);
+  const opts = OMAP.get(qid) || [];
+  const cor = correctLabels(q, opts);
+  const multi = cor.length > 1;
+  const labels = labelsOf(opts);
+  const rows = labels.map(l => {
+    const o = opts.find(x => String(x.option_label).toUpperCase() === l) || {};
+    return `
+      <div class="qe-opt orow" data-label="${l}" data-existing="${o.id ? 1 : 0}">
+        <b>${l}</b>
+        <input class="o-cor" type="${multi ? "checkbox" : "radio"}" name="cor_${kind}_${qid}" ${cor.includes(l) ? "checked" : ""}>
+        <input class="o-en" placeholder="Option ${l} (English)" value="${esc(o.option_text || "")}">
+        <input class="o-hi hi" placeholder="Option ${l} (Hindi)" value="${esc(o.option_text_hi || "")}">
+      </div>`;
+  }).join("");
+  const box = $("qe_" + kind + "_" + qid);
+  box.dataset.built = "1";
+  box.innerHTML = `
+    <div class="qe-note" id="used_${kind}_${qid}">Checking where this question is used...</div>
+    <label>Question (English)</label>
+    <textarea class="f-qen">${esc(q.question_text || "")}</textarea>
+    <label>Question (Hindi)</label>
+    <textarea class="f-qhi">${esc(q.question_text_hi || "")}</textarea>
+    <label>Options (tick the correct answer)</label>
+    ${rows}
+    <label>Solution / explanation</label>
+    <textarea class="f-expl" style="min-height:110px">${esc(q.explanation || "")}</textarea>
+    <label>Solution image (upload or paste a link)</label>
+    <div class="qe-img">
+      <input type="text" class="f-img" placeholder="https://... image link" value="${esc(q.solution_image_url || "")}" oninput="previewImg('${kind}',${qid})">
+      <input type="file" accept="image/*" onchange="uploadSolImg('${kind}',${qid},this)">
+      <button class="am-btn am-btn-secondary" onclick="clearSolImg('${kind}',${qid})">Remove image</button>
     </div>
-  `).join("");
+    <div class="f-prev">${q.solution_image_url ? `<img class="am-img" src="${esc(q.solution_image_url)}" alt="">` : ""}</div>
+    <label>Solution video / link</label>
+    <input type="text" class="f-vid" placeholder="https://... video or link" value="${esc(q.solution_video_url || "")}">
+    <details class="qe-adv" ${(q.is_bonus || multi) ? "open" : ""}>
+      <summary>Advanced</summary>
+      <label class="chk"><input type="checkbox" class="f-bonus" ${q.is_bonus ? "checked" : ""}> Bonus question</label>
+      <label class="chk"><input type="checkbox" class="f-multi" ${multi ? "checked" : ""} onchange="editMulti('${kind}',${qid},this.checked)"> More than one correct answer</label>
+      <div class="am-small">Bonus and multiple-correct only change this question's data. Check how the test player scores them before relying on them.</div>
+    </details>
+    <div class="qc-actions" style="margin-top:12px">
+      <button class="am-btn am-btn-primary" onclick="saveQuestion('${kind}',${qid})">💾 Save</button>
+      <button class="am-btn am-btn-secondary" onclick="toggleEditor('${kind}',${qid})">Close</button>
+      <button class="am-btn am-btn-danger" onclick="deleteForever([${qid}])">Delete question forever</button>
+    </div>`;
+  usageNote(kind, qid);
+}
+async function usageNote(kind, qid){
+  const el = $("used_" + kind + "_" + qid);
+  try{
+    const [m, s] = await Promise.all([
+      db.from("mock_test_questions").select("id", { count:"exact", head:true }).eq("question_id", qid),
+      db.from("question_shift_group_questions").select("id", { count:"exact", head:true }).eq("question_id", qid)
+    ]);
+    if(el) el.textContent = `This question is used in ${m.count ?? "?"} mock row(s) and ${s.count ?? "?"} shift paper(s). Saving changes it everywhere.`;
+  }catch(e){ if(el) el.textContent = ""; }
+}
+function editMulti(kind, qid, on){
+  const box = $("qe_" + kind + "_" + qid);
+  const inputs = [...box.querySelectorAll(".o-cor")];
+  if(on){
+    inputs.forEach(i => { i.type = "checkbox"; i.removeAttribute("name"); });
+  }else{
+    const firstOn = inputs.find(i => i.checked);
+    inputs.forEach(i => { i.type = "radio"; i.name = "cor_" + kind + "_" + qid; i.checked = (i === firstOn); });
+  }
+}
+function previewImg(kind, qid){
+  const box = $("qe_" + kind + "_" + qid);
+  const url = box.querySelector(".f-img").value.trim();
+  box.querySelector(".f-prev").innerHTML = /^https?:\/\//i.test(url) ? `<img class="am-img" src="${esc(url)}" alt="">` : "";
+}
+function clearSolImg(kind, qid){
+  const box = $("qe_" + kind + "_" + qid);
+  box.querySelector(".f-img").value = "";
+  box.querySelector(".f-prev").innerHTML = "";
+}
+async function uploadSolImg(kind, qid, input){
+  const file = input.files && input.files[0];
+  if(!file) return;
+  try{
+    const ext = ((file.name.split(".").pop() || "png").toLowerCase()).replace(/[^a-z0-9]/g, "") || "png";
+    const path = `${qid}_${Date.now()}.${ext}`;
+    const { error } = await db.storage.from("solution-images").upload(path, file, { upsert:true, contentType: file.type || undefined });
+    if(error) throw error;
+    const url = db.storage.from("solution-images").getPublicUrl(path).data.publicUrl;
+    const box = $("qe_" + kind + "_" + qid);
+    box.querySelector(".f-img").value = url;
+    previewImg(kind, qid);
+    toast("Image uploaded. Press Save to keep it.");
+  }catch(err){ fail(err); }
+  input.value = "";
+}
+async function saveQuestion(kind, qid){
+  const box = $("qe_" + kind + "_" + qid);
+  const q = QMAP.get(qid);
+  const text = box.querySelector(".f-qen").value.trim();
+  if(!text) return toast("Question text (English) cannot be empty");
+  const multi = box.querySelector(".f-multi").checked;
+  const rows = [...box.querySelectorAll(".orow")].map(r => ({
+    label: r.dataset.label,
+    existing: r.dataset.existing === "1",
+    en: r.querySelector(".o-en").value.trim(),
+    hi: r.querySelector(".o-hi").value.trim(),
+    correct: r.querySelector(".o-cor").checked
+  }));
+  const used = rows.filter(r => r.en || r.existing);
+  if(used.some(r => !r.en)) return toast("An option that already exists cannot be left empty");
+  if(used.length < 2) return toast("A question needs at least 2 options");
+  const correct = rows.filter(r => r.correct && (r.en || r.existing)).map(r => r.label);
+  if(!correct.length) return toast("Tick the correct answer");
+  if(!multi && correct.length !== 1) return toast("Select exactly one correct answer, or switch on 'More than one correct answer'");
+
+  const patch = {
+    question_text: text,
+    question_text_hi: box.querySelector(".f-qhi").value.trim() || null,
+    explanation: box.querySelector(".f-expl").value.trim() || null,
+    correct_options: correct,
+    is_bonus: box.querySelector(".f-bonus").checked,
+    solution_image_url: box.querySelector(".f-img").value.trim() || null,
+    solution_video_url: box.querySelector(".f-vid").value.trim() || null
+  };
+  try{
+    const { error } = await db.from("questions").update(patch).eq("id", qid);
+    if(error) throw error;
+    const cur = OMAP.get(qid) || [];
+    for(const r of used){
+      const hit = cur.find(o => String(o.option_label).toUpperCase() === r.label);
+      const row = { option_text: r.en, option_text_hi: r.hi || null, is_correct: correct.includes(r.label) };
+      if(hit){
+        const { error: e2 } = await db.from("question_options").update(row).eq("id", hit.id);
+        if(e2) throw e2;
+      }else{
+        const { error: e3 } = await db.from("question_options").insert({ question_id: qid, option_label: r.label, ...row });
+        if(e3) throw e3;
+      }
+    }
+    const { data: fresh, error: e4 } = await db.from("question_options").select("id,question_id,option_label,option_text,option_text_hi,is_correct").eq("question_id", qid);
+    if(e4) throw e4;
+    fresh.sort((a,b) => String(a.option_label).localeCompare(String(b.option_label)));
+    OMAP.set(qid, fresh);
+    QMAP.set(qid, { ...q, ...patch });
+    redrawEverywhere(qid);
+    toast("Saved");
+  }catch(err){ fail(err); }
 }
 
-async function selectTest(test){
-  selectedTest = test;
-  selectedSection = null;
-  selectedBankQuestionIds.clear();
-
-  document.getElementById("selectedPanel").style.display = "block";
-  document.getElementById("questionPanel").style.display = "none";
-
-  document.getElementById("selectedTestTitle").textContent =
-    test.title || test.name || "Untitled Mock";
-
-  document.getElementById("selectedTestMeta").textContent =
-    `${test.description || ""} | Duration: ${test.duration_minutes || test.duration || 0} minutes`;
-
-  renderTests();
-  await loadSections();
+/* ---------- remove / move / delete ---------- */
+async function removeLinks(kind, linkIds){
+  const table = kind === "mock" ? "mock_test_questions" : "question_shift_group_questions";
+  for(const part of chunk(linkIds, 100)){
+    const { error } = await db.from(table).delete().in("id", part);
+    if(error) throw error;
+  }
+}
+async function removeOne(kind, qid){
+  const it = V[kind].items.find(x => x.qid === qid);
+  if(!it) return;
+  if(!confirm(`Remove question ${qid} from ${V[kind].label}? The question itself stays in the bank.`)) return;
+  try{
+    await removeLinks(kind, [it.linkId]);
+    await afterChange(kind);
+    toast("Removed");
+  }catch(err){ fail(err); }
+}
+async function removeSelected(kind){
+  const sel = selectedItems(kind);
+  if(!sel.length) return toast("Select questions first");
+  if(!confirm(`Remove ${sel.length} question(s) from ${V[kind].label}? They stay in the bank.`)) return;
+  try{
+    await removeLinks(kind, sel.map(i => i.linkId));
+    await afterChange(kind);
+    toast(sel.length + " removed");
+  }catch(err){ fail(err); }
+}
+async function afterChange(kind){
+  if(kind === "mock") await reloadSection();
+  else await openShiftPaper(V.shift.group.id);
+}
+async function moveSelected(){
+  const sel = selectedItems("mock");
+  if(!sel.length) return toast("Select questions first");
+  const target = Number($("mvTarget").value);
+  if(!target) return;
+  let order = Math.max(0, ...mockLinks.filter(l => String(l.section_id) === String(target)).map(l => l.question_order || 0));
+  try{
+    for(const it of sel){
+      order += 1;
+      const { error } = await db.from("mock_test_questions").update({ section_id: target, question_order: order }).eq("id", it.linkId);
+      if(error) throw error;
+    }
+    await reloadSection();
+    toast(sel.length + " moved. Check the counts badge.");
+  }catch(err){ fail(err); }
+}
+async function deleteSelected(kind){
+  const sel = selectedItems(kind);
+  if(!sel.length) return toast("Select questions first");
+  await deleteForever(sel.map(i => i.qid));
+}
+async function deleteForever(qids){
+  try{
+    const a = await db.from("user_answers").select("id", { count:"exact", head:true }).in("question_id", qids);
+    if(a.error) throw a.error;
+    if((a.count || 0) > 0){
+      return alert(`Cannot delete: students have ${a.count} saved answer(s) for these question(s). Remove them from the mock instead.`);
+    }
+    if(qids.length === 1){
+      if(!confirm(`Delete question ${qids[0]} FOREVER? It is removed from the bank and from every mock and shift paper.`)) return;
+    }else{
+      const t = prompt(`This deletes ${qids.length} questions FOREVER from the bank and from every mock and shift paper.\nType DELETE to continue.`);
+      if(t !== "DELETE") return;
+    }
+    for(const part of chunk(qids, 100)){
+      let r = await db.from("mock_test_questions").delete().in("question_id", part); if(r.error) throw r.error;
+      r = await db.from("question_shift_group_questions").delete().in("question_id", part); if(r.error) throw r.error;
+      r = await db.from("question_options").delete().in("question_id", part); if(r.error) throw r.error;
+      r = await db.from("questions").delete().in("id", part); if(r.error) throw r.error;
+    }
+    qids.forEach(id => { QMAP.delete(id); OMAP.delete(id); });
+    if(mode === "mocks") await reloadSection(); else if(V.shift.group) await openShiftPaper(V.shift.group.id);
+    toast("Deleted");
+  }catch(err){ fail(err); }
 }
 
-async function loadSections(){
-  const list = document.getElementById("sectionList");
-  list.innerHTML = `<div class="am-loading">Loading sections...</div>`;
-
-  const {data,error} = await db
-    .from("mock_test_sections")
-    .select("*")
-    .eq("mock_test_id",selectedTest.id)
-    .order("section_order",{ascending:true});
-
-  if(error){
-    list.innerHTML =
-      `<div class="am-empty">Error: ${escapeHTML(error.message)}</div>`;
-    return;
-  }
-
-  sections = data || [];
-
-  await loadAllAssignments();
-
-  if(!sections.length){
-    list.innerHTML = `
-      <div class="am-empty">
-        No real sections found.<br>
-        Please create sections first from Practice Admin.
-      </div>
-    `;
-    return;
-  }
-
-  list.innerHTML = sections.map(section => {
-    const count = allAssignments.filter(
-      x => String(x.section_id) === String(section.id)
-    ).length;
-
-    const configured = section.question_count || section.total_questions || "-";
-
-    return `
-      <div class="am-section-card">
-        <div class="am-section-name">${escapeHTML(sectionName(section))}</div>
-
-        <div class="am-section-meta">
-          Time: ${escapeHTML(String(section.duration_minutes || section.minutes || 0))} min<br>
-          Questions: ${count}${configured !== "-" ? " / " + configured : ""}
-        </div>
-
-        <button class="am-btn am-btn-primary"
-          onclick='manageSection(${JSON.stringify(section).replaceAll("'","&#039;")})'>
-          Manage Questions
-        </button>
-      </div>
-    `;
-  }).join("");
-}
-
-async function loadAllAssignments(){
-  if(!selectedTest){
-    allAssignments = [];
-    return;
-  }
-
-  const {data,error} = await db
-    .from("mock_test_questions")
-    .select("id,question_id,section_id,question_order")
-    .eq("mock_test_id",selectedTest.id)
-    .order("question_order",{ascending:true});
-
-  if(error){
-    console.error(error);
-    allAssignments = [];
-    return;
-  }
-
-  allAssignments = data || [];
-}
-
-async function manageSection(section){
-  if(!section || !section.id){
-    toast("This is not a real section. Create it from Practice Admin.");
-    return;
-  }
-
-  selectedSection = section;
-  selectedBankQuestionIds.clear();
-
-  document.getElementById("questionPanel").style.display = "block";
-
-  document.getElementById("questionPanelTitle").textContent =
-    sectionName(section);
-
-  document.getElementById("questionPanelSubtitle").textContent =
-    `${selectedTest.title || selectedTest.name} | Section-wise question management`;
-
-  await loadAssignedQuestions();
-  await loadQuestionBank();
-
-  document.getElementById("questionPanel").scrollIntoView({
-    behavior:"smooth",
-    block:"start"
-  });
-}
-
-async function loadAssignedQuestions(){
-  const list = document.getElementById("assignedList");
-
-  list.innerHTML = `<div class="am-loading">Loading assigned questions...</div>`;
-
-  if(!selectedSection || !selectedSection.id){
-    list.innerHTML = `<div class="am-empty">Select a valid section first.</div>`;
-    return;
-  }
-
-  const mappings = allAssignments.filter(
-    x => String(x.section_id) === String(selectedSection.id)
-  );
-
-  const ids = mappings.map(x => x.question_id).filter(Boolean);
-
-  if(!ids.length){
-    assignedQuestions = [];
-    document.getElementById("assignedCount").textContent = "0 questions";
-    list.innerHTML = `<div class="am-empty">No questions assigned to this section.</div>`;
-    return;
-  }
-
-  const {data,error} = await db
-    .from("questions")
-    .select("*")
-    .in("id",ids);
-
-  if(error){
-    list.innerHTML = `<div class="am-empty">${escapeHTML(error.message)}</div>`;
-    return;
-  }
-
-  const questionMap = new Map((data || []).map(q => [String(q.id),q]));
-  const optRes = await db.from("question_options").select("*").in("question_id",ids).order("option_label");
-  window.__optMap = {};
-  (optRes.data || []).forEach(o => { (window.__optMap[o.question_id] = window.__optMap[o.question_id] || []).push(o); });
-
-  assignedQuestions = mappings
-    .map(mapping => ({
-      mapping,
-      question:questionMap.get(String(mapping.question_id))
-    }))
-    .filter(x => x.question);
-
-  document.getElementById("assignedCount").textContent =
-    `${assignedQuestions.length} questions`;
-
-  if(!assignedQuestions.length){
-    list.innerHTML = `<div class="am-empty">No questions assigned.</div>`;
-    return;
-  }
-
-  list.innerHTML = assignedQuestions.map((item,index) => {
-    const q = item.question;
-    const mapping = item.mapping;
-
-    return `
-      <div class="am-question">
-        <div class="am-question-top">
-          <div class="am-question-number">Q${index + 1}</div>
-
-          <button class="am-btn am-btn-danger"
-            onclick="removeAssignedQuestion('${mapping.id}')">
-            Remove
-          </button>
-        </div>
-
-        <div class="am-question-text">
-          ${escapeHTML(q.question_text || q.question || "")}
-        </div>
-
-        <div class="am-question-options">
-          ${(window.__optMap[q.id] || []).map(o => `<div>${escapeHTML(o.option_label)}. ${escapeHTML(o.option_text || "")}${o.is_correct ? " ✓" : ""}</div>`).join("")}
-        </div>
-
-        <div class="am-question-bottom">
-          <span class="am-small">
-            Correct: ${escapeHTML((Array.isArray(q.correct_options) ? q.correct_options.join(", ") : "") || "-")}
-          </span>
-
-          <select class="am-move-select"
-            onchange="moveQuestion('${mapping.id}',this.value)">
-            <option value="">Move to section...</option>
-            ${sections
-              .filter(s => String(s.id) !== String(selectedSection.id))
-              .map(s => `
-                <option value="${s.id}">
-                  ${escapeHTML(sectionName(s))}
-                </option>
-              `).join("")}
+/* ================= question bank (add questions) ================= */
+function initBank(kind){
+  const el = $(kind === "mock" ? "bankMock" : "bankShift");
+  BANK[kind].sel = new Set();
+  BANK[kind].rows = [];
+  el.innerHTML = `
+    <div style="border-top:1px solid var(--am-border);padding-top:14px">
+      <div class="am-section-head"><h3>Add questions from the Question Bank</h3>
+        <button class="am-btn am-btn-secondary" onclick="toggleBank('${kind}')">Show / hide</button></div>
+      <div id="bb_${kind}" style="display:none">
+        <div class="am-filter">
+          <select id="bs_${kind}" onchange="fillBankChapters('${kind}');bankLoad('${kind}')">
+            <option value="">All subjects</option>${subjects.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}
           </select>
+          <select id="bc_${kind}" onchange="bankLoad('${kind}')"><option value="">All chapters</option></select>
+          <input id="bq_${kind}" placeholder="Search question text..." oninput="bankDebounce('${kind}')">
         </div>
+        <div class="am-tools">
+          <button class="am-btn am-btn-secondary" onclick="bankAll('${kind}',true)">Select all visible</button>
+          <button class="am-btn am-btn-secondary" onclick="bankAll('${kind}',false)">Clear</button>
+          <button class="am-btn am-btn-primary" onclick="bankAdd('${kind}')">Add selected</button>
+        </div>
+        <div id="bl_${kind}"></div>
       </div>
-    `;
-  }).join("");
+    </div>`;
 }
-
-async function removeAssignedQuestion(mappingId){
-  if(!confirm("Remove this question from current mock?")) return;
-
-  const {error} = await db
-    .from("mock_test_questions")
-    .delete()
-    .eq("id",mappingId);
-
-  if(error){
-    toast(error.message);
-    return;
+function toggleBank(kind){
+  const box = $("bb_" + kind);
+  const show = box.style.display === "none";
+  box.style.display = show ? "" : "none";
+  if(show){
+    const subj = kind === "mock" ? (selSection && selSection.subject_id) : (V.shift.group && V.shift.group.subject_id);
+    if(subj && !$("bs_" + kind).value){ $("bs_" + kind).value = String(subj); fillBankChapters(kind); }
+    bankLoad(kind);
   }
-
-  toast("Question removed");
-  await refreshCurrentSection();
 }
-
-async function moveQuestion(mappingId,targetSectionId){
-  if(!targetSectionId) return;
-
-  const targetCount = allAssignments.filter(
-    x => String(x.section_id) === String(targetSectionId)
-  ).length;
-
-  const {error} = await db
-    .from("mock_test_questions")
-    .update({
-      section_id:targetSectionId,
-      question_order:targetCount + 1
-    })
-    .eq("id",mappingId);
-
-  if(error){
-    const retry = await db
-      .from("mock_test_questions")
-      .update({section_id:targetSectionId})
-      .eq("id",mappingId);
-
-    if(retry.error){
-      toast(retry.error.message);
-      return;
+function fillBankChapters(kind){
+  const s = $("bs_" + kind).value;
+  $("bc_" + kind).innerHTML = '<option value="">All chapters</option>' +
+    chapters.filter(c => !s || String(c.subject_id) === s).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+}
+let bankTimer = null;
+function bankDebounce(kind){ clearTimeout(bankTimer); bankTimer = setTimeout(() => bankLoad(kind), 350); }
+async function bankLoad(kind){
+  const list = $("bl_" + kind);
+  list.innerHTML = '<div class="am-loading">Loading...</div>';
+  try{
+    let q = db.from("questions").select("id,question_text,subject_id,chapter_id").order("id", { ascending:false }).limit(60);
+    const s = $("bs_" + kind).value, c = $("bc_" + kind).value, t = $("bq_" + kind).value.trim();
+    if(s) q = q.eq("subject_id", s);
+    if(c) q = q.eq("chapter_id", c);
+    if(t) q = q.ilike("question_text", "%" + t.replace(/[%_]/g, " ") + "%");
+    const { data, error } = await q;
+    if(error) throw error;
+    BANK[kind].rows = data || [];
+    const here = new Set(V[kind].items.map(i => i.qid));
+    list.innerHTML = BANK[kind].rows.length ? BANK[kind].rows.map(r => `
+      <label class="am-bankrow">
+        <input type="checkbox" class="bk-${kind}" value="${r.id}" ${here.has(r.id) ? "disabled" : ""}>
+        <div class="t">${esc(stripTags(r.question_text).slice(0, 160))}<br>
+          <small>ID ${r.id} • ${esc(subjectName(r.subject_id))} • ${esc(chapterName(r.chapter_id))}${here.has(r.id) ? " • already here" : ""}</small></div>
+      </label>`).join("") : '<div class="am-empty">No questions found (showing the latest 60 matches).</div>';
+  }catch(err){ list.innerHTML = ""; fail(err); }
+}
+function bankAll(kind, on){
+  document.querySelectorAll(".bk-" + kind + ":not(:disabled)").forEach(c => { c.checked = on; });
+}
+async function bankAdd(kind){
+  const ids = [...document.querySelectorAll(".bk-" + kind + ":checked")].map(c => Number(c.value));
+  if(!ids.length) return toast("Select questions first");
+  try{
+    if(kind === "mock"){
+      if(!selSection || selSection.id === null) return toast("Open a real section first");
+      const have = new Set(mockLinks.map(l => l.question_id));
+      const add = ids.filter(id => !have.has(id));
+      if(!add.length) return toast("Those questions are already in this mock");
+      let order = Math.max(0, ...mockLinks.filter(l => String(l.section_id) === String(selSection.id)).map(l => l.question_order || 0));
+      const rows = add.map(id => ({ mock_test_id: selTest.id, question_id: id, section_id: selSection.id, question_order: ++order }));
+      const { error } = await db.from("mock_test_questions").insert(rows);
+      if(error) throw error;
+      await reloadSection();
+      toast(add.length + " added. Check the counts badge.");
+    }else{
+      const g = V.shift.group;
+      const have = new Set(V.shift.items.map(i => i.qid));
+      const add = ids.filter(id => !have.has(id));
+      if(!add.length) return toast("Those questions are already in this paper");
+      let order = Math.max(0, ...V.shift.items.map(i => i.order || 0));
+      const rows = add.map(id => ({ group_id: g.id, question_id: id, question_order: ++order }));
+      const { error } = await db.from("question_shift_group_questions").insert(rows);
+      if(error) throw error;
+      await openShiftPaper(g.id);
+      toast(add.length + " added to the paper");
     }
-  }
-
-  toast("Question moved");
-  await refreshCurrentSection();
-  await loadSections();
+  }catch(err){ fail(err); }
 }
 
-async function refreshCurrentSection(){
-  await loadAllAssignments();
-  await loadAssignedQuestions();
+/* ================= shift papers ================= */
+function fillShiftFilters(){
+  $("shSubject").innerHTML = '<option value="">All subjects</option>' + subjects.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("");
 }
-
-function populateAllSubjectSelects(){
-  const bankSubject = document.getElementById("bankSubject");
-  const createSubject = document.getElementById("createSubject");
-
-  bankSubject.innerHTML = `
-    <option value="">All Subjects</option>
-    ${subjects.map(s => `
-      <option value="${s.id}">${escapeHTML(s.name)}</option>
-    `).join("")}
-  `;
-
-  createSubject.innerHTML = `
-    <option value="">Select Subject</option>
-    ${subjects.map(s => `
-      <option value="${s.id}">${escapeHTML(s.name)}</option>
-    `).join("")}
-  `;
-
-  updateCreateChapters();
-}
-
-function updateCreateChapters(){
-  const subjectId = document.getElementById("createSubject").value;
-  const chapterSelect = document.getElementById("createChapter");
-
-  const filtered = chapters.filter(c =>
-    !subjectId || String(c.subject_id) === String(subjectId)
-  );
-
-  chapterSelect.innerHTML = `
-    <option value="">Select Chapter</option>
-    ${filtered.map(c => `
-      <option value="${c.id}">${escapeHTML(c.name)}</option>
-    `).join("")}
-  `;
-}
-
-function populateBankChapters(){
-  const subjectId = document.getElementById("bankSubject").value;
-  const select = document.getElementById("bankChapter");
-
-  const filtered = chapters.filter(c =>
-    !subjectId || String(c.subject_id) === String(subjectId)
-  );
-
-  select.innerHTML = `
-    <option value="">All Chapters</option>
-    ${filtered.map(c => `
-      <option value="${c.id}">${escapeHTML(c.name)}</option>
-    `).join("")}
-  `;
-}
-
-async function loadQuestionBank(){
-  if(!selectedTest || !selectedSection){
-    document.getElementById("bankList").innerHTML =
-      `<div class="am-empty">Select a section first.</div>`;
-    return;
-  }
-
-  populateBankChapters();
-
-  const subjectId = document.getElementById("bankSubject").value;
-  const chapterId = document.getElementById("bankChapter").value;
-  const search = document.getElementById("bankSearch").value.trim();
-
-  let query = db
-    .from("questions")
-    .select("*")
-    .order("created_at",{ascending:false})
-    .limit(200);
-
-  if(subjectId) query = query.eq("subject_id",subjectId);
-  if(chapterId) query = query.eq("chapter_id",chapterId);
-  if(search) query = query.ilike("question_text",`%${search}%`);
-
-  const {data,error} = await query;
-
-  if(error){
-    document.getElementById("bankList").innerHTML =
-      `<div class="am-empty">${escapeHTML(error.message)}</div>`;
-    return;
-  }
-
-  bankQuestions = data || [];
-
-  const assignedIds = new Set(
-    allAssignments.map(x => String(x.question_id))
-  );
-
-  const visible = bankQuestions;
-
-  if(!visible.length){
-    document.getElementById("bankList").innerHTML =
-      `<div class="am-empty">No questions found.</div>`;
-    return;
-  }
-
-  document.getElementById("bankList").innerHTML = visible.map(q => {
-    const already = assignedIds.has(String(q.id));
-    const checked = selectedBankQuestionIds.has(String(q.id));
-
-    return `
-      <label class="am-bank-item ${already ? "disabled":""}">
-        <input type="checkbox"
-          value="${q.id}"
-          ${already ? "disabled":""}
-          ${checked ? "checked":""}
-          onchange="toggleBankQuestion('${q.id}',this.checked)">
-
-        <div class="am-bank-text">
-          <b>${escapeHTML(subjectName(q.subject_id))}</b>
-          ${q.chapter_id ? ` · ${escapeHTML(chapterName(q.chapter_id))}` : ""}
-          ${already ? " · Already assigned in this mock" : ""}
-          <br>
-          ${escapeHTML(q.question_text || "")}
-        </div>
-      </label>
-    `;
-  }).join("");
-}
-
-function toggleBankQuestion(id,checked){
-  id = String(id);
-
-  if(checked) selectedBankQuestionIds.add(id);
-  else selectedBankQuestionIds.delete(id);
-}
-
-function selectAllBank(){
-  const assignedIds = new Set(
-    allAssignments.map(x => String(x.question_id))
-  );
-
-  bankQuestions.forEach(q => {
-    if(!assignedIds.has(String(q.id))){
-      selectedBankQuestionIds.add(String(q.id));
+async function loadShiftPapers(){
+  const box = $("shiftList");
+  box.innerHTML = '<div class="am-loading">Loading papers...</div>';
+  try{
+    let q = db.from("question_shift_groups").select("id,subject_id,exam_date,shift_no").order("exam_date", { ascending:false }).order("shift_no").limit(120);
+    const s = $("shSubject").value, d = $("shDate").value, n = $("shShift").value;
+    if(s) q = q.eq("subject_id", s);
+    if(d) q = q.eq("exam_date", d);
+    if(n) q = q.eq("shift_no", Number(n));
+    const { data, error } = await q;
+    if(error) throw error;
+    const groups = data || [];
+    const counts = {};
+    for(const part of chunk(groups.map(g => g.id), 60)){
+      const rows = await fetchAll(() => db.from("question_shift_group_questions").select("id,group_id").in("group_id", part).order("id"));
+      rows.forEach(r => { counts[r.group_id] = (counts[r.group_id] || 0) + 1; });
     }
-  });
-
-  loadQuestionBank();
+    $("shiftCount").textContent = groups.length + " papers" + (groups.length === 120 ? " (latest 120, use filters)" : "");
+    box.innerHTML = groups.length ? groups.map(g => `
+      <div class="am-row">
+        <div class="am-grow"><b>${esc(g.exam_date)} • Shift ${g.shift_no} • ${esc(subjectName(g.subject_id))}</b>
+          <small>${counts[g.id] || 0} questions${(counts[g.id] || 0) !== 25 ? " • not 25" : ""}</small></div>
+        <button class="am-btn am-btn-primary" onclick="openShiftPaper(${g.id})">Open</button>
+      </div>`).join("") : '<div class="am-empty">No shift paper found.</div>';
+  }catch(err){ box.innerHTML = ""; fail(err); }
+}
+async function createShiftPaper(){
+  const s = $("shSubject").value, d = $("shDate").value, n = $("shShift").value;
+  if(!s || !d || !n) return toast("Choose subject, date and shift first");
+  try{
+    const found = await db.from("question_shift_groups").select("id").eq("subject_id", s).eq("exam_date", d).eq("shift_no", Number(n)).limit(1);
+    if(found.error) throw found.error;
+    if(found.data && found.data.length) return openShiftPaper(found.data[0].id);
+    const { data, error } = await db.from("question_shift_groups").insert({ subject_id: Number(s), exam_date: d, shift_no: Number(n) }).select("id").single();
+    if(error) throw error;
+    toast("Paper created");
+    await loadShiftPapers();
+    await openShiftPaper(data.id);
+  }catch(err){ fail(err); }
+}
+async function openShiftPaper(id){
+  try{
+    const g = await db.from("question_shift_groups").select("id,subject_id,exam_date,shift_no").eq("id", id).single();
+    if(g.error) throw g.error;
+    const links = await fetchAll(() => db.from("question_shift_group_questions").select("id,question_id,question_order").eq("group_id", id).order("question_order").order("id"));
+    const items = links.map(l => ({ linkId:l.id, order:l.question_order, qid:l.question_id }));
+    $("shiftQPanel").style.display = "";
+    await hydrate(items);
+    V.shift.items = items;
+    V.shift.group = g.data;
+    V.shift.label = `${g.data.exam_date} Shift ${g.data.shift_no} ${subjectName(g.data.subject_id)}`;
+    $("shTitle").textContent = `${g.data.exam_date} • Shift ${g.data.shift_no} • ${subjectName(g.data.subject_id)}`;
+    $("shSub").textContent = items.length + " questions in this paper";
+    $("shActions").innerHTML =
+      `<button class="am-btn am-btn-secondary" onclick="sendPaperToSection()">Add whole paper to the open mock section</button>
+       <button class="am-btn am-btn-danger" onclick="deletePaper()">Delete this paper</button>`;
+    renderTools("shift");
+    renderList("shift");
+    initBank("shift");
+    $("shiftQPanel").scrollIntoView({ behavior:"smooth", block:"start" });
+  }catch(err){ fail(err); }
+}
+async function sendPaperToSection(){
+  const g = V.shift.group;
+  if(!selTest || !selSection || selSection.id === null) return toast("In the Mocks tab, open a mock and a section first");
+  if(String(selSection.subject_id) !== String(g.subject_id)) return toast("The open section is a different subject than this paper");
+  const have = new Set(mockLinks.map(l => l.question_id));
+  const add = V.shift.items.filter(i => !have.has(i.qid));
+  if(!add.length) return toast("All these questions are already in the mock");
+  if(!confirm(`Add ${add.length} question(s) of this paper to "${selTest.title}" › ${selSection.section_name || subjectName(selSection.subject_id)}?`)) return;
+  try{
+    let order = Math.max(0, ...mockLinks.filter(l => String(l.section_id) === String(selSection.id)).map(l => l.question_order || 0));
+    const rows = add.map(i => ({ mock_test_id: selTest.id, question_id: i.qid, section_id: selSection.id, question_order: ++order }));
+    const { error } = await db.from("mock_test_questions").insert(rows);
+    if(error) throw error;
+    const l = await fetchAll(() => db.from("mock_test_questions").select("id,question_id,section_id,question_order").eq("mock_test_id", selTest.id).order("id"));
+    mockLinks = l;
+    renderMock();
+    toast(add.length + " added to the mock. Check the counts badge in the Mocks tab.");
+  }catch(err){ fail(err); }
+}
+async function deletePaper(){
+  const g = V.shift.group;
+  if(!g) return;
+  if(!confirm(`Delete this paper (${V.shift.label})? Only the paper and its links are deleted. The questions stay in the bank and in mocks.`)) return;
+  try{
+    let r = await db.from("question_shift_group_questions").delete().eq("group_id", g.id); if(r.error) throw r.error;
+    r = await db.from("question_shift_groups").delete().eq("id", g.id); if(r.error) throw r.error;
+    V.shift.group = null; V.shift.items = [];
+    $("shiftQPanel").style.display = "none";
+    await loadShiftPapers();
+    toast("Paper deleted");
+  }catch(err){ fail(err); }
 }
 
-function clearBankSelection(){
-  selectedBankQuestionIds.clear();
-  loadQuestionBank();
-}
+init();
 
-async function insertAssignments(rows){
-  let result = await db
-    .from("mock_test_questions")
-    .insert(rows);
-
-  if(result.error &&
-    /question_order|column|schema cache/i.test(result.error.message)){
-
-    const withoutOrder = rows.map(row => {
-      const copy = {...row};
-      delete copy.question_order;
-      return copy;
-    });
-
-    result = await db
-      .from("mock_test_questions")
-      .insert(withoutOrder);
-  }
-
-  return result;
-}
-
-async function assignSelectedQuestions(){
-  if(!selectedTest || !selectedSection || !selectedSection.id){
-    toast("Select a valid section first");
-    return;
-  }
-
-  const ids = [...selectedBankQuestionIds];
-
-  if(!ids.length){
-    toast("Select questions first");
-    return;
-  }
-
-  const existing = new Set(
-    allAssignments.map(x => String(x.question_id))
-  );
-
-  const newIds = ids.filter(id => !existing.has(String(id)));
-
-  if(!newIds.length){
-    toast("All selected questions are already assigned");
-    return;
-  }
-
-  const currentCount = allAssignments.filter(
-    x => String(x.section_id) === String(selectedSection.id)
-  ).length;
-
-  const rows = newIds.map((questionId,index) => ({
-    mock_test_id:selectedTest.id,
-    question_id:questionId,
-    section_id:selectedSection.id,
-    question_order:currentCount + index + 1
-  }));
-
-  const {error} = await insertAssignments(rows);
-
-  if(error){
-    toast(error.message);
-    console.error(error);
-    return;
-  }
-
-  selectedBankQuestionIds.clear();
-  toast(`${newIds.length} questions assigned`);
-
-  await loadAllAssignments();
-  await loadAssignedQuestions();
-  await loadQuestionBank();
-  await loadSections();
-}
-
-function openCreateModal(){
-  if(!selectedTest || !selectedSection || !selectedSection.id){
-    toast("Select a valid section first");
-    return;
-  }
-
-  document.getElementById("questionModal").classList.add("show");
-}
-
-function closeCreateModal(){
-  document.getElementById("questionModal").classList.remove("show");
-}
-
-function clearCreateForm(){
-  document.getElementById("createSubject").value = "";
-  updateCreateChapters();
-  document.getElementById("createChapter").value = "";
-  document.getElementById("createText").value = "";
-  document.getElementById("optionA").value = "";
-  document.getElementById("optionB").value = "";
-  document.getElementById("optionC").value = "";
-  document.getElementById("optionD").value = "";
-  document.getElementById("correctOption").value = "A";
-  document.getElementById("explanation").value = "";
-}
-
-async function saveCreatedQuestion(){
-  if(!selectedTest || !selectedSection || !selectedSection.id){
-    toast("Select a valid section first");
-    return;
-  }
-
-  const subjectId = document.getElementById("createSubject").value;
-  const chapterId = document.getElementById("createChapter").value;
-  const questionText = document.getElementById("createText").value.trim();
-  const optionA = document.getElementById("optionA").value.trim();
-  const optionB = document.getElementById("optionB").value.trim();
-  const optionC = document.getElementById("optionC").value.trim();
-  const optionD = document.getElementById("optionD").value.trim();
-  const correctOption = document.getElementById("correctOption").value;
-  const explanation = document.getElementById("explanation").value.trim();
-
-  if(!subjectId || !questionText || !optionA || !optionB || !optionC || !optionD){
-    toast("Please fill all required fields");
-    return;
-  }
-
-  const {data,error} = await db
-    .from("questions")
-    .insert({
-      subject_id:subjectId,
-      chapter_id:chapterId || null,
-      question_text:questionText,
-      correct_options:[correctOption],
-      explanation:explanation || null,
-      mock_test_id:null
-    })
-    .select()
-    .single();
-
-  if(error){
-    toast(error.message);
-    console.error(error);
-    return;
-  }
-
-  const optRows = [["A",optionA],["B",optionB],["C",optionC],["D",optionD]].map(([l,t]) => ({
-    question_id:data.id,option_label:l,option_text:t,is_correct:l === correctOption
-  }));
-  const {error:optErr} = await db.from("question_options").insert(optRows);
-  if(optErr){
-    await db.from("questions").delete().eq("id",data.id);
-    toast(optErr.message);
-    return;
-  }
-
-  const currentCount = allAssignments.filter(
-    x => String(x.section_id) === String(selectedSection.id)
-  ).length;
-
-  const {error:assignError} = await insertAssignments([{
-    mock_test_id:selectedTest.id,
-    question_id:data.id,
-    section_id:selectedSection.id,
-    question_order:currentCount + 1
-  }]);
-
-  if(assignError){
-    toast(assignError.message);
-    console.error(assignError);
-    return;
-  }
-
-  toast("Question created and assigned");
-  clearCreateForm();
-  closeCreateModal();
-
-  await loadAllAssignments();
-  await loadAssignedQuestions();
-  await loadQuestionBank();
-  await loadSections();
-}
-
-document.getElementById("bankSubject").addEventListener("change",() => {
-  populateBankChapters();
-  loadQuestionBank();
-});
-
-document.getElementById("questionModal").addEventListener("click",event => {
-  if(event.target.id === "questionModal"){
-    closeCreateModal();
-  }
-});
-
-loadData();
 </script>
-
 </body>
 </html>
