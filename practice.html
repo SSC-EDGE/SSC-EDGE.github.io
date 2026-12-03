@@ -2527,6 +2527,13 @@ function sortMocks(list){
     }))
     .sort((a,b)=>{
 
+      /* Order set in Practice Admin comes first */
+      const so=Number(a.test.sort_order)||Infinity;
+      const to=Number(b.test.sort_order)||Infinity;
+      if(so!==to){
+        return so-to;
+      }
+
       if(a.date && b.date){
 
         if(a.date!==b.date){

@@ -571,7 +571,7 @@ gap:6px;
 margin-bottom:8px;
 }
 
-.ap-section-row input{
+.ap-section-row input,.ap-section-row select{
 width:100%;
 min-width:0;
 padding:9px;
@@ -752,6 +752,7 @@ Manage exams, branches, custom folders, categories, years, subjects and mock tes
 </div>
 
 <div class="ap-selected-actions">
+<button class="ap-primary-btn" id="examPatternBtn" type="button">Exam Pattern</button>
 <button class="ap-secondary-btn" id="syncStructureBtn" type="button">Sync Structure</button>
 <button class="ap-secondary-btn" id="changeExamBtn" type="button">Change</button>
 </div>
@@ -897,31 +898,6 @@ Manage exams, branches, custom folders, categories, years, subjects and mock tes
 </div>
 
 <div class="ap-form-group">
-<label class="ap-form-label">Duration Minutes</label>
-<input class="ap-form-input" id="mockDurationInput" type="number" min="1" value="60">
-</div>
-
-<div class="ap-form-group">
-<label class="ap-form-label">Total Questions</label>
-<input class="ap-form-input" id="mockQuestionsInput" type="number" min="1" value="100">
-</div>
-
-<div class="ap-form-group">
-<label class="ap-form-label">Marks per Correct Answer</label>
-<input class="ap-form-input" id="mockMarksInput" type="number" min="0" step="0.25" value="2">
-</div>
-
-<div class="ap-form-group">
-<label class="ap-form-label">Negative Marks per Wrong Answer</label>
-<input class="ap-form-input" id="mockNegativeMarksInput" type="number" min="0" step="0.25" value="0.5">
-</div>
-
-<div class="ap-form-group">
-<label class="ap-form-label">Marks per Unattempted Question</label>
-<input class="ap-form-input" id="mockUnattemptedMarksInput" type="number" step="0.25" value="0">
-</div>
-
-<div class="ap-form-group">
 <label class="ap-form-label">Status</label>
 <select class="ap-form-select" id="mockActiveInput">
 <option value="true">Active</option>
@@ -931,21 +907,7 @@ Manage exams, branches, custom folders, categories, years, subjects and mock tes
 
 </div>
 
-<div class="ap-check-row">
-<input id="sectionalTimingInput" type="checkbox">
-<label for="sectionalTimingInput">Enable sectional timing</label>
-</div>
-
-<div class="ap-section-config">
-
-<div class="ap-section-config-head">
-<div class="ap-section-config-title">Test Sections</div>
-<button class="ap-secondary-btn" id="addSectionBtn" type="button">+ Section</button>
-</div>
-
-<div id="sectionRows"></div>
-
-</div>
+<div class="ap-bulk-help" id="mockPatternInfo" style="margin:14px 0 0"></div>
 </div>
 
 <div class="ap-modal-footer">
@@ -953,6 +915,52 @@ Manage exams, branches, custom folders, categories, years, subjects and mock tes
 <button class="ap-primary-btn" id="saveMockBtn" type="button">Save Mock</button>
 </div>
 
+</div>
+</div>
+
+<!-- EXAM PATTERN MODAL -->
+<div class="ap-modal-overlay" id="patternModal">
+<div class="ap-modal">
+<div class="ap-modal-head">
+<div class="ap-modal-title" id="patternModalTitle">Exam Pattern</div>
+<button class="ap-modal-close" data-close-modal="patternModal" type="button">×</button>
+</div>
+<div class="ap-modal-body">
+<div class="ap-bulk-help">Ye pattern is exam ke saare Full aur Sectional mocks par lagega.</div>
+<div class="ap-form-grid">
+<div class="ap-form-group">
+<label class="ap-form-label">Full Mock Total Minutes</label>
+<input class="ap-form-input" id="patternDurationInput" type="number" min="1">
+</div>
+<div class="ap-form-group">
+<label class="ap-form-label">Marks per Correct Answer</label>
+<input class="ap-form-input" id="patternMarksInput" type="number" min="0" step="0.01">
+</div>
+<div class="ap-form-group">
+<label class="ap-form-label">Negative Marks per Wrong Answer</label>
+<input class="ap-form-input" id="patternNegativeInput" type="number" min="0" step="0.01">
+</div>
+<div class="ap-form-group">
+<label class="ap-form-label">Marks per Unattempted Question</label>
+<input class="ap-form-input" id="patternUnattemptedInput" type="number" step="0.01">
+</div>
+</div>
+<div class="ap-check-row">
+<input id="sectionalTimingInput" type="checkbox">
+<label for="sectionalTimingInput">Enable sectional timing</label>
+</div>
+<div class="ap-section-config">
+<div class="ap-section-config-head">
+<div class="ap-section-config-title">Sections (Subject · Minutes · Questions)</div>
+<button class="ap-secondary-btn" id="addSectionBtn" type="button">+ Section</button>
+</div>
+<div id="sectionRows"></div>
+</div>
+</div>
+<div class="ap-modal-footer">
+<button class="ap-secondary-btn" data-close-modal="patternModal" type="button">Cancel</button>
+<button class="ap-primary-btn" id="savePatternBtn" type="button">Save Pattern</button>
+</div>
 </div>
 </div>
 
@@ -1712,21 +1720,9 @@ result.push(subject);
 
 });
 
-return result.sort((a,b)=>{
-
-const subjectOrder=
-sectionalSubjectOrder(a)-sectionalSubjectOrder(b);
-
-if(subjectOrder!==0)return subjectOrder;
-
-const order=
-Number(a.sort_order||0)-
-Number(b.sort_order||0);
-
-return order||
-folderName(a).localeCompare(folderName(b));
-
-});
+return result.sort((a,b)=>
+Number(a.sort_order||0)-Number(b.sort_order||0)||
+folderName(a).localeCompare(folderName(b)));
 
 }
 
@@ -3008,7 +3004,8 @@ getBranchChildren(
 Collect years from every equivalent FULL folder.
 */
 
-const years=getBranchYearFolders("PYQ");
+const years=getBranchYearFolders("PYQ")
+.sort((a,b)=>Number(folderName(b))-Number(folderName(a)));
 
 /*
 If selected year belongs to an old folder,
@@ -3070,24 +3067,6 @@ data-edit-year="${escapeHTML(year.id)}"
 type="button"
 >
 ✎
-</button>
-
-<button
-class="ap-chip-mini move"
-data-year-up="${escapeHTML(year.id)}"
-type="button"
-${index===0?"disabled":""}
->
-↑
-</button>
-
-<button
-class="ap-chip-mini move"
-data-year-down="${escapeHTML(year.id)}"
-type="button"
-${index===years.length-1?"disabled":""}
->
-↓
 </button>
 
 <button
@@ -3462,12 +3441,9 @@ unique.push(clip);
 
 });
 
-clips=unique.sort((a,b)=>{
-const subjectOrder=sectionalSubjectOrder(a)-sectionalSubjectOrder(b);
-if(subjectOrder!==0)return subjectOrder;
-const order=Number(a.sort_order||0)-Number(b.sort_order||0);
-return order||folderName(a).localeCompare(folderName(b));
-});
+clips=unique.sort((a,b)=>
+Number(a.sort_order||0)-Number(b.sort_order||0)||
+folderName(a).localeCompare(folderName(b)));
 
 const selectedStillExists=
 selectedFolder&&
@@ -3803,6 +3779,149 @@ function practiceShiftNumber(value){
  return m?Number(m[1]):0;
 }
 
+/* Same ordering code as practice.html */
+function mockDateValue(test){
+
+  const text =
+    String(
+      test?.description ||
+      test?.title ||
+      ""
+    );
+
+  const months = {
+    jan:0,feb:1,mar:2,apr:3,may:4,jun:5,
+    jul:6,aug:7,sep:8,oct:9,nov:10,dec:11
+  };
+
+  let m =
+    text.match(
+      /(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,})\.?,?\s*(20\d{2})?/
+    );
+
+  if(m){
+
+    const mon =
+      months[m[2].slice(0,3).toLowerCase()];
+
+    if(mon!==undefined){
+      return Date.UTC(
+        Number(m[3] || new Date().getFullYear()),
+        mon,
+        Number(m[1])
+      );
+    }
+
+  }
+
+  m = text.match(/(20\d{2})[-\/.](\d{1,2})[-\/.](\d{1,2})/);
+
+  if(m){
+    return Date.UTC(
+      Number(m[1]),
+      Number(m[2])-1,
+      Number(m[3])
+    );
+  }
+
+  m = text.match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](20\d{2})/);
+
+  if(m){
+    return Date.UTC(
+      Number(m[3]),
+      Number(m[2])-1,
+      Number(m[1])
+    );
+  }
+
+  return 0;
+
+}
+
+function mockShiftValue(test){
+
+  const m =
+    String(
+      test?.description ||
+      test?.title ||
+      ""
+    ).match(/shift\s*(\d+)/i);
+
+  return m ? Number(m[1]) : 0;
+
+}
+
+function mockNumberValue(test){
+
+  const m =
+    String(test?.title || "")
+      .match(/(\d+)\s*$/);
+
+  return m ? Number(m[1]) : null;
+
+}
+
+/*
+  Oldest date first, then Shift 1, 2, 3, then Mock 01, 02...
+  Mocks without a date (e.g. older phase mocks) keep their
+  existing order and stay above the dated ones.
+*/
+function sortMocks(list){
+
+  return list
+    .map((test,index)=>({
+      test,
+      index,
+      date:mockDateValue(test),
+      shift:mockShiftValue(test),
+      no:mockNumberValue(test)
+    }))
+    .sort((a,b)=>{
+
+      /* Order set in Practice Admin comes first */
+      const so=Number(a.test.sort_order)||Infinity;
+      const to=Number(b.test.sort_order)||Infinity;
+      if(so!==to){
+        return so-to;
+      }
+
+      if(a.date && b.date){
+
+        if(a.date!==b.date){
+          return a.date-b.date;
+        }
+
+        if(a.shift!==b.shift){
+          return a.shift-b.shift;
+        }
+
+        if(
+          a.no!==null &&
+          b.no!==null &&
+          a.no!==b.no
+        ){
+          return a.no-b.no;
+        }
+
+        return a.index-b.index;
+
+      }
+
+      if(a.date && !b.date){
+        return 1;
+      }
+
+      if(!a.date && b.date){
+        return -1;
+      }
+
+      return a.index-b.index;
+
+    })
+    .map(x=>x.test);
+
+}
+
 /* =========================================================
    TEST LIST
 ========================================================= */
@@ -3813,24 +3932,9 @@ const el=$("managementTestList");
 
 if(!el)return;
 
-list=[...list].sort((a,b)=>{
- const aFull=isFull(a), bFull=isFull(b);
- if(aFull&&bFull){
-  const an=Number((String(a.title||"").match(/(\d+)\s*$/)||[])[1]);
-  const bn=Number((String(b.title||"").match(/(\d+)\s*$/)||[])[1]);
-  if(Number.isFinite(an)&&Number.isFinite(bn)&&an!==bn)return an-bn;
- }
- const av=a.description||a.title, bv=b.description||b.title;
- const ad=practiceDateKey(av), bd=practiceDateKey(bv);
- if(ad&&bd&&ad!==bd)return ad-bd;
- if(ad&&!bd)return -1;
- if(!ad&&bd)return 1;
- const as=practiceShiftNumber(av), bs=practiceShiftNumber(bv);
- if(as!==bs)return as-bs;
- const ao=Number(a.sort_order),bo=Number(b.sort_order);
- if(Number.isFinite(ao)&&Number.isFinite(bo)&&ao!==bo)return ao-bo;
- return Number(a.id||0)-Number(b.id||0);
-});
+/* tie order = practice.html query: newest created first */
+list=sortMocks([...list].sort((a,b)=>
+ String(b.created_at||"").localeCompare(String(a.created_at||""))));
 
 if(!list.length){
 
@@ -4049,67 +4153,160 @@ btn.dataset.downTest,
 }
 
 /* =========================================================
-   LOAD EXISTING SECTIONS
+   EXAM PATTERN (one setting for every mock of the exam)
 ========================================================= */
 
-async function loadExistingSections(testId){
+const normName=v=>String(v||"").trim().toLowerCase().replace(/[^a-z0-9]+/g,"");
 
-const response=await db
-.from("mock_test_sections")
-.select("*")
-.eq("mock_test_id",testId)
-.order(
-"section_order",
-{ascending:true}
-);
-
-if(response.error){
-
-console.warn(
-"Sections load warning:",
-response.error.message
-);
-
-return[];
-
+function getPattern(){
+const p=selectedExam?.exam_pattern;
+return p&&Array.isArray(p.sections)&&p.sections.length?p:null;
 }
 
-return(response.data||[])
-.map((section,index)=>{
+function requirePattern(){
+const p=getPattern();
+if(!p){toast("Pehle Exam Pattern save karo");openPatternModal();}
+return p;
+}
 
-const subject=
-subjects.find(item=>
-String(item.id)===
-String(section.subject_id)
-);
+function patternSectionFor(pattern,subjectId,name){
+return pattern.sections.find(x=>subjectId&&String(x.subject_id)===String(subjectId))
+||pattern.sections.find(x=>normName(x.name)===normName(name))
+||null;
+}
 
-const savedName=
-section.section_name||
-section.name||
-(
-subject
-?nameOfSubject(subject)
-:""
-)||
-`Section ${index+1}`;
-
+/* Values stored on each mock, taken from the exam pattern */
+function mockValues(pattern,type,section){
+const sectional=type==="SECTIONAL";
 return{
-
-name:savedName,
-
-subject_id:
-section.subject_id||null,
-
-duration:
-Number(section.duration_minutes||0),
-
-questions:
-Number(section.question_count||0)
-
+duration_minutes:sectional?section.duration:pattern.duration,
+total_questions:sectional?section.questions:pattern.sections.reduce((n,x)=>n+x.questions,0),
+marks_per_question:pattern.marks,
+negative_marks_per_question:pattern.negative,
+unattempted_marks_per_question:pattern.unattempted,
+subject_wise_timing:pattern.timing
 };
+}
 
+function folderSection(pattern,folder){
+return folder?patternSectionFor(pattern,folder.subject_id,folderName(folder)):null;
+}
+
+function addSectionRow(data={}){
+const row=document.createElement("div");
+row.className="ap-section-row";
+const list=getExamSubjects();
+const chosen=list.find(x=>String(x.id)===String(data.subject_id))
+||list.find(x=>normName(nameOfSubject(x))===normName(data.name));
+row.innerHTML=`
+<select class="section-name">
+<option value="">Subject</option>
+${list.map(x=>`<option value="${escapeHTML(x.id)}" ${chosen===x?"selected":""}>${escapeHTML(nameOfSubject(x))}</option>`).join("")}
+</select>
+<input class="section-time" type="number" min="0" placeholder="Min" value="${escapeHTML(data.duration??"")}">
+<input class="section-questions" type="number" min="0" placeholder="Ques" value="${escapeHTML(data.questions??"")}">
+<button class="ap-remove-section" type="button">×</button>`;
+row.querySelector(".ap-remove-section").onclick=()=>row.remove();
+$("sectionRows").appendChild(row);
+}
+
+function openPatternModal(){
+if(!selectedExam){toast("Select an exam first");return;}
+const p=getPattern();
+$("patternModalTitle").textContent=examName(selectedExam)+" - Exam Pattern";
+$("patternDurationInput").value=p?.duration??60;
+$("patternMarksInput").value=p?.marks??2;
+$("patternNegativeInput").value=p?.negative??0.5;
+$("patternUnattemptedInput").value=p?.unattempted??0;
+$("sectionalTimingInput").checked=p?p.timing:true;
+$("sectionRows").innerHTML="";
+(p?.sections||["Reasoning","General Awareness","Quantitative Aptitude","English"]
+.map(name=>({name,duration:15,questions:25}))).forEach(addSectionRow);
+openModal("patternModal");
+}
+
+async function savePattern(){
+const sections=[...document.querySelectorAll(".ap-section-row")].map(row=>{
+const select=row.querySelector(".section-name");
+return{
+subject_id:select.value?subjects.find(x=>String(x.id)===select.value).id:null,
+name:select.value?select.options[select.selectedIndex].textContent.trim():"",
+duration:Number(row.querySelector(".section-time").value)||0,
+questions:Number(row.querySelector(".section-questions").value)||0
+};
 });
+if(!sections.length||sections.some(x=>!x.subject_id)){toast("Har section me subject select karo");return;}
+if(new Set(sections.map(x=>String(x.subject_id))).size!==sections.length){toast("Same subject do baar hai");return;}
+if(sections.some(x=>x.questions<1)){toast("Har section me questions bharo");return;}
 
+const pattern={
+timing:$("sectionalTimingInput").checked,
+duration:Number($("patternDurationInput").value),
+marks:Number($("patternMarksInput").value),
+negative:Number($("patternNegativeInput").value),
+unattempted:Number($("patternUnattemptedInput").value),
+sections
+};
+if(pattern.timing){
+if(sections.some(x=>x.duration<1)){toast("Sectional timing ON hai, har section ka time bharo");return;}
+pattern.duration=sections.reduce((n,x)=>n+x.duration,0);
+}
+if(!(pattern.duration>0)||!(pattern.marks>=0)||!(pattern.negative>=0)||!Number.isFinite(pattern.unattempted)){toast("Enter valid values");return;}
+
+const button=$("savePatternBtn");
+button.disabled=true;
+try{
+const response=await db.from("exams").update({exam_pattern:pattern}).eq("id",selectedExam.id).select("id");
+if(response.error)throw response.error;
+if(!response.data.length)throw new Error("Update blocked. Check Supabase UPDATE policy on exams.");
+selectedExam.exam_pattern=pattern;
+
+const mocks=tests.filter(t=>String(t.exam_id)===String(selectedExam.id));
+const failed=[];
+if(mocks.length&&confirm(`Pattern saved. ${mocks.length} purane mocks par bhi lagana hai?`)){
+for(const mock of mocks){
+try{await applyPattern(pattern,mock);}
+catch(error){console.error(mock.title,error);failed.push(`${mock.title}: ${error.message}`);}
+}
+}
+closeModal("patternModal");
+await loadAllData();
+refreshManagement();
+if(failed.length)alert(`${failed.length} mocks update nahi hue:\n\n`+failed.slice(0,10).join("\n"));
+else toast("Exam pattern saved");
+}catch(error){
+console.error(error);
+toast(/exam_pattern|schema cache/i.test(error.message)
+?"Pehle Supabase me exam_pattern column wala SQL chalao"
+:error.message);
+}finally{
+button.disabled=false;
+}
+}
+
+async function applyPattern(pattern,mock){
+const type=testType(mock);
+if(type!=="FULL"&&type!=="SECTIONAL")return;
+let section=null;
+if(type==="SECTIONAL"){
+const folder=getFolder(mock.folder_id);
+section=folderSection(pattern,folder)||patternSectionFor(pattern,mock.subject_id,"");
+if(!section)throw new Error("subject pattern me nahi hai");
+}
+/* Sections first: if they fail, the mock itself stays unchanged */
+if(type==="FULL"){
+await saveMockSections(mock.id,pattern.sections);
+}else{
+await saveMockSections(mock.id,[section]);
+}
+const response=await db.from("mock_tests").update(mockValues(pattern,type,section)).eq("id",mock.id);
+if(response.error)throw response.error;
+}
+
+function refreshManagement(){
+if(!selectedExam||!selectedCategory)return;
+if(selectedCategory==="FULL")renderFullManagement();
+else renderSectionalManagement();
 }
 
 /* =========================================================
@@ -4118,209 +4315,39 @@ Number(section.question_count||0)
 
 async function openMockEditor(type,test=null){
 
-editorType=
-test
-?testType(test)
-:type;
+editorType=test?testType(test):type;
+editingMockId=test?test.id:null;
 
-editingMockId=
-test
-?test.id
-:null;
+if(!test&&!requirePattern())return;
 
 try{
-
 if(test){
-
-editorFolderId=
-test.folder_id||null;
-
+editorFolderId=test.folder_id||null;
 }else if(type==="SECTIONAL"){
-
-editorFolderId=
-selectedFolder?.id||null;
-
+editorFolderId=selectedFolder?.id||null;
 }else{
-
-const full=
-await getFullFolder();
-
-if(
-selectedBranch==="PYQ"&&
-selectedYear
-){
-
-editorFolderId=
-selectedYear.id;
-
-}else{
-
-editorFolderId=
-full.id;
-
+const full=await getFullFolder();
+editorFolderId=selectedBranch==="PYQ"&&selectedYear?selectedYear.id:full.id;
 }
-
-}
-
 }catch(error){
-
 toast(error.message);
-
 return;
-
 }
 
-if(!editorFolderId){
-
-toast(
-"Mock folder missing. Sync structure first."
-);
-
+if(!test&&!editorFolderId){
+toast("Mock folder missing. Sync structure first.");
 return;
-
 }
 
-$("mockModalTitle").textContent=
-test
-?"Edit Mock"
-:"Add Mock";
-
-$("mockTitleInput").value=
-test?.title||"";
-
-$("mockDescriptionInput").value=
-test?.description||"";
-
-$("mockDurationInput").value=
-test?.duration_minutes||(type==="SECTIONAL"?15:60);
-
-$("mockQuestionsInput").value=
-test?.total_questions||(type==="SECTIONAL"?25:100);
-
-$("mockMarksInput").value=
-test?.marks_per_question ?? 2;
-
-$("mockNegativeMarksInput").value=
-test?.negative_marks_per_question ?? 0.5;
-
-$("mockUnattemptedMarksInput").value=
-test?.unattempted_marks_per_question ?? 0;
-
-$("mockActiveInput").value=
-test&&test.is_active===false
-?"false"
-:"true";
-
-$("sectionalTimingInput").checked=
-test
-?Boolean(
-test.subject_wise_timing||
-test.sectional_timing
-)
-:true;
-
-let sections=test
-?await loadExistingSections(test.id)
-:[];
-
-if(!sections.length){
-
-sections=[
-
-{
-name:"Reasoning",
-duration:15,
-questions:25
-},
-
-{
-name:"General Awareness",
-duration:15,
-questions:25
-},
-
-{
-name:"Quantitative Aptitude",
-duration:15,
-questions:25
-},
-
-{
-name:"English",
-duration:15,
-questions:25
-}
-
-];
-
-}
-
-$("sectionRows").innerHTML="";
-
-sections.forEach(addSectionRow);
+$("mockModalTitle").textContent=test?"Edit Mock":"Add Mock";
+$("mockTitleInput").value=test?.title||"";
+$("mockDescriptionInput").value=test?.description||"";
+$("mockActiveInput").value=test&&test.is_active===false?"false":"true";
+$("mockPatternInfo").textContent="Timer, questions, marks aur sections \"Exam Pattern\" se aate hain.";
 
 openModal("mockModal");
 
 }
-
-/* =========================================================
-   ADD SECTION ROW
-========================================================= */
-
-function addSectionRow(data={}){
-
-const rows=$("sectionRows");
-
-if(!rows)return;
-
-const row=
-document.createElement("div");
-
-row.className="ap-section-row";
-
-row.innerHTML=`
-
-<input
-class="section-name"
-placeholder="Section"
-value="${escapeHTML(data.name||"")}"
->
-
-<input
-class="section-time"
-type="number"
-min="0"
-placeholder="Min"
-value="${escapeHTML(data.duration??"")}"
->
-
-<input
-class="section-questions"
-type="number"
-min="0"
-placeholder="Ques"
-value="${escapeHTML(data.questions??"")}"
->
-
-<button
-class="ap-remove-section"
-type="button"
->
-×
-</button>
-
-`;
-
-row
-.querySelector(".ap-remove-section")
-.onclick=()=>{
-row.remove();
-};
-
-rows.appendChild(row);
-
-}
-
 
 /* =========================================================
    BULK CREATE PYQ MOCKS
@@ -4329,6 +4356,7 @@ let bulkMockType = null;
 
 function openBulkMockModal(type){
  if(!selectedExam){toast("Select exam first");return;}
+ if(!requirePattern())return;
  bulkMockType=type;
  $("bulkModalTitle").textContent=type==="FULL"?"Bulk Add Full Mocks":"Bulk Add Sectional Mocks";
  $("bulkModalHelp").textContent="Paste one Date and Shift per line. Format: 22 Oct 2026, Shift 1 (also accepts Date | Shift).";
@@ -4367,15 +4395,7 @@ async function createBulkMocks(){
  button.textContent="Creating...";
  let created=0;
  try{
-  const defaultSections=[
-   {name:"Reasoning",duration:15,questions:25},
-   {name:"General Awareness",duration:15,questions:25},
-   {name:"Quantitative Aptitude",duration:15,questions:25},
-   {name:"English",duration:15,questions:25}
-  ].map(x=>{
-   const sub=subjects.find(y=>nameOfSubject(y).trim().toLowerCase()===x.name.toLowerCase());
-   return {...x,subject_id:sub?.id||null};
-  });
+  const pattern=getPattern();
 
   let sectionalFolders=[];
   if(bulkMockType==="SECTIONAL"){
@@ -4386,6 +4406,8 @@ async function createBulkMocks(){
    sectionalFolders.forEach(f=>unique.set(String(f.subject_id||folderName(f)).toLowerCase(),f));
    sectionalFolders=[...unique.values()];
    if(!sectionalFolders.length)throw new Error("No subject folders found. Add subject clips first.");
+   sectionalFolders=sectionalFolders.filter(f=>folderSection(pattern,f));
+   if(!sectionalFolders.length)throw new Error("Subject clips Exam Pattern ke sections se match nahi hote.");
   }
 
   let fullFolder=null;
@@ -4435,36 +4457,22 @@ async function createBulkMocks(){
    }
 
    for(const target of targets){
+    const section=bulkMockType==="SECTIONAL"
+     ?folderSection(pattern,getFolder(target.folderId))
+     :null;
     const payload={
      exam_id:selectedExam.id,
      folder_id:target.folderId,
      title,
      description,
-     duration_minutes:bulkMockType==="SECTIONAL"?15:60,
-     total_questions:bulkMockType==="SECTIONAL"?25:100,
-     marks_per_question:2,
-     negative_marks_per_question:0.5,
-     unattempted_marks_per_question:0,
      is_active:true,
      test_type:bulkMockType,
-     subject_wise_timing:true
+     ...mockValues(pattern,bulkMockType,section)
     };
-    if(bulkMockType==="SECTIONAL")payload.subject_id=target.subjectId;
+    if(section)payload.subject_id=section.subject_id;
     const response=await db.from("mock_tests").insert(payload).select().single();
     if(response.error)throw response.error;
-    if(bulkMockType==="FULL"){
-     await saveMockSections(response.data.id,defaultSections);
-    }else{
-     const folder=sectionalFolders.find(f=>String(f.id)===String(target.folderId));
-     const subject=subjects.find(sub=>String(sub.id)===String(target.subjectId));
-     const sectionName=subject?nameOfSubject(subject):folderName(folder);
-     const sectionSubjectId=target.subjectId||subject?.id;
-     if(sectionSubjectId){
-      await saveMockSections(response.data.id,[{
-       name:sectionName,subject_id:sectionSubjectId,duration:15,questions:25
-      }]);
-     }
-    }
+    await saveMockSections(response.data.id,section?[section]:pattern.sections);
     created++;
    }
   }
@@ -4491,242 +4499,65 @@ bindClick("createBulkMocksBtn",createBulkMocks);
 
 async function saveMock(){
 
-if(!selectedExam){
+if(!selectedExam){toast("Select exam first");return;}
 
-toast("Select exam first");
-
-return;
-
-}
-
-const title=
-$("mockTitleInput")
-.value
-.trim();
-
-if(!title){
-
-toast("Enter mock title");
-
-return;
-
-}
-
-if(!editorFolderId){
-
-toast("Mock folder missing");
-
-return;
-
-}
-
-const marksPerQuestion = Number($("mockMarksInput").value);
-const negativeMarksPerQuestion = Number($("mockNegativeMarksInput").value);
-const unattemptedMarksPerQuestion = Number($("mockUnattemptedMarksInput").value);
-
-if(
-  $("mockMarksInput").value.trim()==="" ||
-  $("mockNegativeMarksInput").value.trim()==="" ||
-  $("mockUnattemptedMarksInput").value.trim()==="" ||
-  !Number.isFinite(marksPerQuestion) ||
-  !Number.isFinite(negativeMarksPerQuestion) ||
-  !Number.isFinite(unattemptedMarksPerQuestion) ||
-  marksPerQuestion < 0 ||
-  negativeMarksPerQuestion < 0
-){
-
-toast("Enter valid marks values");
-
-return;
-
-}
-
-const sections=[
-...document.querySelectorAll(
-".ap-section-row"
-)
-]
-.map(row=>{
-
-const name=
-row.querySelector(
-".section-name"
-).value.trim();
-
-const duration=
-Number(
-row.querySelector(
-".section-time"
-).value
-)||0;
-
-const questions=
-Number(
-row.querySelector(
-".section-questions"
-).value
-)||0;
-
-const normalized=
-name.toLowerCase();
-
-const subject=
-subjects.find(item=>
-nameOfSubject(item)
-.trim()
-.toLowerCase()===
-normalized
-);
-
-return{
-
-name,
-
-subject_id:
-subject
-?subject.id
-:null,
-
-duration,
-
-questions
-
-};
-
-})
-.filter(section=>section.name);
-
-if(!sections.length){
-
-toast("Add at least one section");
-
-return;
-
-}
+const title=$("mockTitleInput").value.trim();
+if(!title){toast("Enter mock title");return;}
 
 const payload={
-
-exam_id:selectedExam.id,
-
-folder_id:editorFolderId,
-
 title,
-
-description:
-$("mockDescriptionInput")
-.value
-.trim(),
-
-duration_minutes:
-Number(
-$("mockDurationInput").value
-)||0,
-
-total_questions:
-Number(
-$("mockQuestionsInput").value
-)||0,
-
-marks_per_question:
-marksPerQuestion,
-
-negative_marks_per_question:
-negativeMarksPerQuestion,
-
-unattempted_marks_per_question:
-unattemptedMarksPerQuestion,
-
-is_active:
-$("mockActiveInput").value==="true",
-
-test_type:
-editorType==="SECTIONAL"
-?"SECTIONAL"
-:"FULL",
-
-subject_wise_timing:
-$("sectionalTimingInput").checked
-
+description:$("mockDescriptionInput").value.trim(),
+is_active:$("mockActiveInput").value==="true"
 };
 
-if(
-editorType==="SECTIONAL"&&
-selectedFolder
-){
-
-payload.subject_id=
-selectedFolder.subject_id||null;
-
-}
+const button=$("saveMockBtn");
+button.disabled=true;
 
 try{
 
-let saved;
-
 if(editingMockId){
 
-const response=
-await db
-.from("mock_tests")
-.update(payload)
-.eq("id",editingMockId)
-.select()
-.single();
-
-if(response.error)
-throw response.error;
-
-saved=response.data;
+/* Edit changes only these fields; sections and questions stay untouched */
+const response=await db.from("mock_tests").update(payload).eq("id",editingMockId).select("id");
+if(response.error)throw response.error;
+if(!response.data.length)throw new Error("Update blocked. Check Supabase UPDATE policy on mock_tests.");
 
 }else{
 
-const response=
-await db
-.from("mock_tests")
-.insert(payload)
-.select()
-.single();
-
-if(response.error)
-throw response.error;
-
-saved=response.data;
+const pattern=getPattern();
+if(!pattern)throw new Error("Exam Pattern missing");
+if(!editorFolderId)throw new Error("Mock folder missing");
+let section=null;
+if(editorType==="SECTIONAL"){
+section=folderSection(pattern,selectedFolder);
+if(!section)throw new Error("Ye subject Exam Pattern ke sections me nahi hai");
+payload.subject_id=section.subject_id;
+}
+Object.assign(payload,mockValues(pattern,editorType,section),{
+exam_id:selectedExam.id,
+folder_id:editorFolderId,
+test_type:editorType==="SECTIONAL"?"SECTIONAL":"FULL"
+});
+const response=await db.from("mock_tests").insert(payload).select().single();
+if(response.error)throw response.error;
+await saveMockSections(response.data.id,section?[section]:pattern.sections);
 
 }
 
-await saveMockSections(
-saved.id,
-sections
-);
-
 closeModal("mockModal");
-
-toast(
-editingMockId
-?"Mock updated successfully"
-:"Mock created successfully"
-);
-
+toast(editingMockId?"Mock updated successfully":"Mock created successfully");
 editingMockId=null;
-
 await loadAllData();
-
-if(selectedCategory==="FULL")
-renderFullManagement();
-else
-renderSectionalManagement();
+refreshManagement();
 
 }catch(error){
 
-console.error(
-"Mock save error:",
-error
-);
+console.error("Mock save error:",error);
+toast("Mock save failed: "+error.message);
 
-toast(
-"Mock save failed: "+
-error.message
-);
+}finally{
+
+button.disabled=false;
 
 }
 
@@ -4789,6 +4620,16 @@ throw new Error("Sections not changed: a removed section still has questions.");
 }
 }
 
+if(removeIds.length){
+check(await table().delete().in("id",removeIds));
+}
+
+/* Park old rows first so new section_order values cannot clash */
+let temp=1000;
+for(const p of plan){
+if(p.id)check(await table().update({section_order:temp++}).eq("id",p.id));
+}
+
 for(const p of plan){
 if(p.id){
 const r=check(await table().update(p.row).eq("id",p.id).select("id"));
@@ -4798,10 +4639,6 @@ throw new Error("Section update blocked. Check Supabase UPDATE policy.");
 }else{
 check(await table().insert(p.row));
 }
-}
-
-if(removeIds.length){
-check(await table().delete().in("id",removeIds));
 }
 
 return true;
@@ -6240,6 +6077,9 @@ bindClick(
 "saveExamBtn",
 saveExam
 );
+
+bindClick("examPatternBtn",openPatternModal);
+bindClick("savePatternBtn",savePattern);
 
 bindClick(
 "saveMockBtn",
