@@ -6597,45 +6597,51 @@ async function setHeaderUsername(){
 
 
 <style>
-/* Final mobile image and table layout refinements */
-.question-text .pipe-data-table,.option-text .pipe-data-table{
-  width:fit-content;
-  max-width:78%;
-  table-layout:auto;
-  border-collapse:collapse;
-  display:table;
-  margin:6px 0 10px;
+/* Final responsive question image and compact table sizing */
+#questionCard .question-text table,
+#questionCard .option-text table,
+.question-text table,
+.option-text table{
+  display:inline-table !important;
+  width:auto !important;
+  max-width:64% !important;
+  table-layout:auto !important;
+  border-collapse:collapse !important;
+  vertical-align:top;
+  margin:6px 0 10px !important;
 }
-.question-text .pipe-data-table td,.question-text .pipe-data-table th,
-.option-text .pipe-data-table td,.option-text .pipe-data-table th{
-  padding:2px 3px;
-  text-align:center;
-  white-space:normal;
-  overflow-wrap:anywhere;
-  font-size:10px;
-  line-height:1.1;
+#questionCard .question-text table th,
+#questionCard .question-text table td,
+#questionCard .option-text table th,
+#questionCard .option-text table td,
+.question-text table th,
+.question-text table td,
+.option-text table th,
+.option-text table td{
+  padding:2px 4px !important;
+  font-size:10px !important;
+  line-height:1.15 !important;
+  white-space:normal !important;
+  overflow-wrap:anywhere !important;
 }
 @media(max-width:600px){
-  .question-content-image{
-    display:block;
-    width:100%;
-    max-width:100%;
-    height:auto;
-    max-height:none;
-    object-fit:contain;
-    margin:10px 0 14px;
+  #questionCard .question-text table,
+  #questionCard .option-text table,
+  .question-text table,
+  .option-text table{
+    max-width:96% !important;
   }
-  .option-text .question-content-image{
-    width:100%;
-    max-width:100%;
-    max-height:none;
-  }
-  .question-text .pipe-data-table td,.question-text .pipe-data-table th,
-  .option-text .pipe-data-table td,.option-text .pipe-data-table th{
-    padding:1px 2px;
-    font-size:9px;
-    line-height:1.05;
+  #questionCard .question-text table th,
+  #questionCard .question-text table td,
+  #questionCard .option-text table th,
+  #questionCard .option-text table td,
+  .question-text table th,
+  .question-text table td,
+  .option-text table th,
+  .option-text table td{
+    padding:2px 4px !important;
+    font-size:10px !important;
+    line-height:1.15 !important;
   }
 }
-
 </style>
