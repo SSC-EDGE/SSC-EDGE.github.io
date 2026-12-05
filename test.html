@@ -6596,12 +6596,15 @@ async function setHeaderUsername(){
 
 
 
+<style>
 /* Final mobile image and table layout refinements */
 .question-text .pipe-data-table,.option-text .pipe-data-table{
-  width:100%;
+  width:fit-content;
   max-width:100%;
-  table-layout:fixed;
+  table-layout:auto;
   border-collapse:collapse;
+  display:table;
+  margin:6px 0 10px;
 }
 .question-text .pipe-data-table td,.question-text .pipe-data-table th,
 .option-text .pipe-data-table td,.option-text .pipe-data-table th{
@@ -6632,3 +6635,5 @@ async function setHeaderUsername(){
     font-size:10px;
   }
 }
+
+</style>
