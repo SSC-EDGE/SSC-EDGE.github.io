@@ -2513,42 +2513,47 @@ function renderQuestionContent(value){
     (m, alt, url) => `<img src="${url}" alt="${alt.replace(/"/g, "")}">`
   );
 
-  // Convert plain-text pipe grids into semantic HTML tables.
-  // Some imported questions use HTML <br> tags instead of real newline characters.
-  // Normalize those breaks first so pipe-delimited grids are detected consistently.
+  // Convert Markdown / imported pipe-delimited grids into semantic HTML tables.
+  // Accept rows with or without leading/trailing pipes and tolerate <br> separators.
   raw = raw.replace(/<br\s*\/?\s*>/gi, "\n");
   const lines = raw.split(/\r?\n/);
   const convertedLines = [];
+  const splitPipeRow = line => {
+    let t = line.trim();
+    if((t.match(/\|/g) || []).length < 2) return null;
+    if(t.startsWith("|")) t = t.slice(1);
+    if(t.endsWith("|")) t = t.slice(0, -1);
+    const cells = t.split("|").map(cell => cell.trim());
+    return cells.length >= 3 ? cells : null;
+  };
+  const isMarkdownDivider = cells => cells && cells.every(cell => /^:?-{2,}:?$/.test(cell.replace(/\s/g, "")));
+
   for(let i = 0; i < lines.length;){
-    const isPipeRow = line => {
-      const t = line.trim();
-      return t.startsWith("|") && t.endsWith("|") && (t.match(/\|/g) || []).length >= 4;
-    };
-    if(!isPipeRow(lines[i])){
+    const firstCells = splitPipeRow(lines[i]);
+    if(!firstCells){ convertedLines.push(lines[i++]); continue; }
+
+    let j = i;
+    const block = [];
+    while(j < lines.length){
+      const cells = splitPipeRow(lines[j]);
+      if(!cells) break;
+      block.push(cells);
+      j++;
+    }
+
+    // A real grid needs at least two rows (header + data, or multiple data rows).
+    // Single pipe-containing question sentences are left untouched.
+    const dataRows = block.filter(cells => !isMarkdownDivider(cells));
+    const sameColumnCount = dataRows.length >= 2 && dataRows.every(cells => cells.length === dataRows[0].length);
+    if(!sameColumnCount){
       convertedLines.push(lines[i++]);
       continue;
     }
-    let j = i;
-    while(j < lines.length && isPipeRow(lines[j])) j++;
-    const block = lines.slice(i,j);
-    if(block.length < 2){
-      convertedLines.push(...block);
-      i = j;
-      continue;
-    }
-    const rows = block.map(line => line.trim().replace(/^\|/, "").replace(/\|$/, "")
-      .split("|").map(cell => cell.trim()));
-    const maxCols = Math.max(...rows.map(row => row.length));
-    // Numbered column-heading rows often omit the blank first cell.
-    if(rows.length > 1 && rows[0].length === maxCols - 1) rows[0].unshift("");
-    if(maxCols < 3 || rows.some(row => row.length !== maxCols)){
-      convertedLines.push(...block);
-      i = j;
-      continue;
-    }
-    const tableRows = rows.map((row, ri) =>
-      `<tr>${row.map(cell => `<${ri === 0 ? "th" : "td"}>${escapeHtml(cell)}</${ri === 0 ? "th" : "td"}>`).join("")}</tr>`
-    ).join("");
+
+    const tableRows = dataRows.map((row, ri) => {
+      const tag = ri === 0 ? "th" : "td";
+      return `<tr>${row.map(cell => `<${tag}>${escapeHtml(cell)}</${tag}>`).join("")}</tr>`;
+    }).join("");
     convertedLines.push(`<table class="pipe-data-table"><tbody>${tableRows}</tbody></table>`);
     i = j;
   }
@@ -6603,8 +6608,8 @@ async function setHeaderUsername(){
 .question-text table,
 .option-text table{
   display:inline-table !important;
-  width:auto !important;
-  max-width:82% !important;
+  width:max-content !important;
+  max-width:78% !important;
   table-layout:auto !important;
   border-collapse:collapse !important;
   vertical-align:top;
@@ -6629,7 +6634,7 @@ async function setHeaderUsername(){
   #questionCard .option-text table,
   .question-text table,
   .option-text table{
-    max-width:98% !important;
+    max-width:96% !important;
   }
   #questionCard .question-text table th,
   #questionCard .question-text table td,
