@@ -670,12 +670,13 @@ body{
 /* Question and option images: responsive, contained, and mobile-safe */
 .question-content-image{
   display:block;
-  max-width:100%;
+  max-width:88%;
   width:auto;
   height:auto;
-  max-height: min(55vh, 520px);
+  max-height:340px;
   object-fit:contain;
-  margin:10px 0;
+  object-position:left center;
+  margin:9px auto 12px 0;
   border-radius:8px;
 }
 .option-text .question-content-image{
@@ -2511,6 +2512,45 @@ function renderQuestionContent(value){
     /!\[([^\]]*)\]\(\s*((?:https?:|data:image\/)[^)\s]+)\s*\)/gi,
     (m, alt, url) => `<img src="${url}" alt="${alt.replace(/"/g, "")}">`
   );
+
+  // Convert plain-text pipe grids into semantic HTML tables.
+  // Supports rows such as: | 1 | 2 | 3 | and 1 | A | B | C
+  const lines = raw.split(/\r?\n/);
+  const convertedLines = [];
+  for(let i = 0; i < lines.length;){
+    const isPipeRow = line => {
+      const t = line.trim();
+      return (t.match(/\|/g) || []).length >= 2;
+    };
+    if(!isPipeRow(lines[i])){
+      convertedLines.push(lines[i++]);
+      continue;
+    }
+    let j = i;
+    while(j < lines.length && isPipeRow(lines[j])) j++;
+    const block = lines.slice(i,j);
+    if(block.length < 2){
+      convertedLines.push(...block);
+      i = j;
+      continue;
+    }
+    const rows = block.map(line => line.trim().replace(/^\|/, "").replace(/\|$/, "")
+      .split("|").map(cell => cell.trim()));
+    const maxCols = Math.max(...rows.map(row => row.length));
+    // Numbered column-heading rows often omit the blank first cell.
+    if(rows.length > 1 && rows[0].length === maxCols - 1) rows[0].unshift("");
+    if(maxCols < 3 || rows.some(row => row.length !== maxCols)){
+      convertedLines.push(...block);
+      i = j;
+      continue;
+    }
+    const tableRows = rows.map((row, ri) =>
+      `<tr>${row.map(cell => `<${ri === 0 ? "th" : "td"}>${escapeHtml(cell)}</${ri === 0 ? "th" : "td"}>`).join("")}</tr>`
+    ).join("");
+    convertedLines.push(`<table class="pipe-data-table"><tbody>${tableRows}</tbody></table>`);
+    i = j;
+  }
+  raw = convertedLines.join("\n");
 
   // A line that is only an image URL  ->  <img>
   raw = raw.split(/\r?\n/).map(line => {
@@ -6552,3 +6592,41 @@ async function setHeaderUsername(){
 })();
 </script>
 
+
+
+/* Final mobile image and table layout refinements */
+.question-text .pipe-data-table,.option-text .pipe-data-table{
+  width:100%;
+  max-width:100%;
+  table-layout:fixed;
+  border-collapse:collapse;
+}
+.question-text .pipe-data-table td,.question-text .pipe-data-table th,
+.option-text .pipe-data-table td,.option-text .pipe-data-table th{
+  padding:5px 3px;
+  text-align:center;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  font-size:13px;
+}
+@media(max-width:600px){
+  .question-content-image{
+    display:block;
+    width:100%;
+    max-width:100%;
+    height:auto;
+    max-height:none;
+    object-fit:contain;
+    margin:10px 0 14px;
+  }
+  .option-text .question-content-image{
+    width:100%;
+    max-width:100%;
+    max-height:none;
+  }
+  .question-text .pipe-data-table td,.question-text .pipe-data-table th,
+  .option-text .pipe-data-table td,.option-text .pipe-data-table th{
+    padding:4px 2px;
+    font-size:12px;
+  }
+}
