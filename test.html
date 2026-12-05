@@ -1249,7 +1249,7 @@ body{
   .test-name-type{display:none!important;}
   .test-info{min-height:42px!important; padding:6px 8px!important;}
   .test-number{min-height:26px!important; padding:4px 7px!important; font-size:10px!important;}
-  .question-text table,.option-text table{width:fit-content; max-width:88%; font-size:9px; line-height:1.08; margin:5px 0;}
+  /* Table sizing is controlled by the final responsive table rules below. */
   .question-text th,.question-text td,
   .option-text th,.option-text td{padding:2px 3px; line-height:1.08;}
 }
@@ -2522,7 +2522,7 @@ function renderQuestionContent(value){
   for(let i = 0; i < lines.length;){
     const isPipeRow = line => {
       const t = line.trim();
-      return (t.match(/\|/g) || []).length >= 2;
+      return t.startsWith("|") && t.endsWith("|") && (t.match(/\|/g) || []).length >= 4;
     };
     if(!isPipeRow(lines[i])){
       convertedLines.push(lines[i++]);
@@ -6604,7 +6604,7 @@ async function setHeaderUsername(){
 .option-text table{
   display:inline-table !important;
   width:auto !important;
-  max-width:64% !important;
+  max-width:82% !important;
   table-layout:auto !important;
   border-collapse:collapse !important;
   vertical-align:top;
@@ -6629,7 +6629,7 @@ async function setHeaderUsername(){
   #questionCard .option-text table,
   .question-text table,
   .option-text table{
-    max-width:96% !important;
+    max-width:98% !important;
   }
   #questionCard .question-text table th,
   #questionCard .question-text table td,
