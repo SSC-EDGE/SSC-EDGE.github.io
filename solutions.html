@@ -498,9 +498,10 @@ Loading solutions...
 
 <div class="question-top">
 
-<span id="questionCount" class="question-count">
-Question 1
-</span>
+<div class="question-left">
+<span id="questionCount" class="question-count">Question 1</span>
+<label class="reattempt">Reattempt<input id="reattemptToggle" type="checkbox" role="switch"><span class="slider"></span></label>
+</div>
 
 <div class="question-tools">
 
@@ -578,6 +579,12 @@ const params=new URLSearchParams(location.search),
 testId=params.get("test_id")||params.get("id"),
 requestedAttemptId=params.get("attempt_id");
 
+function preferredLanguage(){
+try{
+return localStorage.getItem("ssc-edge-test-language")==="hindi"?"hi":"default";
+}catch(e){return"default"}
+}
+
 let test=null,
 sections=[],
 questions=[],
@@ -590,7 +597,9 @@ correctRates={},
 subjectNames={},
 currentSectionIndex=0,
 currentIndex=0,
-language="default";
+language=preferredLanguage(),
+reattempt=false,
+retry={};
 
 const $=id=>document.getElementById(id);
 
@@ -601,6 +610,173 @@ return String(v??"")
 .replace(/>/g,"&gt;")
 .replace(/"/g,"&quot;")
 .replace(/'/g,"&#039;");
+}
+
+function escapeHtml(value){
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+// Safely render question/option content containing <img> markup.
+// Supports: <img src="..."> tags, markdown ![alt](url), and bare image URLs
+// (.png/.jpg/.jpeg/.gif/.webp/.svg). Only a small formatting allow-list and
+// safe image URLs (http, https, data:image raster) are permitted.
+const IMAGE_URL_RE = /^https?:\/\/\S+\.(?:png|jpe?g|gif|webp|svg)(?:\?\S*)?$/i;
+const SAFE_DATA_IMAGE_RE = /^data:image\/(?:png|jpe?g|gif|webp);base64,[a-z0-9+\/=\s]+$/i;
+
+function isSafeImageSrc(src){
+  src = String(src || "").trim();
+  if(!src) return null;
+  if(SAFE_DATA_IMAGE_RE.test(src)) return src.replace(/\s+/g, "");
+  try{
+    const url = new URL(src, window.location.href);
+    if(!["http:","https:"].includes(url.protocol)) return null;
+    return url.href;
+  }catch(e){
+    return null;
+  }
+}
+
+function renderQuestionContent(value){
+  let raw = String(value ?? "");
+
+  // ![alt](url)  ->  <img>
+  raw = raw.replace(
+    /!\[([^\]]*)\]\(\s*((?:https?:|data:image\/)[^)\s]+)\s*\)/gi,
+    (m, alt, url) => `<img src="${url}" alt="${alt.replace(/"/g, "")}">`
+  );
+
+  // Convert Markdown / imported pipe-delimited grids into semantic HTML tables.
+  // Accept rows with or without leading/trailing pipes and tolerate <br> separators.
+  raw = raw.replace(/<br\s*\/?\s*>/gi, "\n");
+  const lines = raw.split(/\r?\n/);
+  const convertedLines = [];
+  const splitPipeRow = line => {
+    let t = line.trim();
+    if((t.match(/\|/g) || []).length < 2) return null;
+    if(t.startsWith("|")) t = t.slice(1);
+    if(t.endsWith("|")) t = t.slice(0, -1);
+    const cells = t.split("|").map(cell => cell.trim());
+    const piped = line.trim().startsWith("|") && line.trim().endsWith("|");
+    return cells.length >= 3 || (piped && cells.length === 2) ? cells : null;
+  };
+  const isMarkdownDivider = cells => cells && cells.every(cell => /^:?-{2,}:?$/.test(cell.replace(/\s/g, "")));
+
+  for(let i = 0; i < lines.length;){
+    const firstCells = splitPipeRow(lines[i]);
+    if(!firstCells){ convertedLines.push(lines[i++]); continue; }
+
+    let j = i;
+    const block = [];
+    while(j < lines.length){
+      const cells = splitPipeRow(lines[j]);
+      if(!cells) break;
+      block.push(cells);
+      j++;
+    }
+
+    // A real grid needs at least two rows (header + data, or multiple data rows).
+    // Single pipe-containing question sentences are left untouched.
+    const dataRows = block.filter(cells => !isMarkdownDivider(cells));
+    const columns = Math.max(0, ...dataRows.map(cells => cells.length));
+    if(dataRows.length < 2){
+      convertedLines.push(lines[i++]);
+      continue;
+    }
+
+    const tableRows = dataRows.map((row, ri) => {
+      const tag = ri === 0 ? "th" : "td";
+      const full = row.concat(Array(columns - row.length).fill(""));
+      return `<tr>${full.map(cell => `<${tag}>${escapeHtml(cell)}</${tag}>`).join("")}</tr>`;
+    }).join("");
+    convertedLines.push(`<table class="pipe-data-table"><tbody>${tableRows}</tbody></table>`);
+    i = j;
+  }
+  const isTableLine = line => line.startsWith('<table class="pipe-data-table">');
+  if(convertedLines.some(isTableLine) && !/<\/?(img|br|p|div|span|strong|b|em|i|u|ins|s|del|sub|sup|table|thead|tbody|tfoot|tr|th|td)\b/i.test(String(value ?? "").replace(/<br\s*\/?\s*>/gi, ""))){
+    raw = convertedLines.reduce((out, line, n) => {
+      if(isTableLine(line)) return out + line;
+      const gap = n && !isTableLine(convertedLines[n - 1]) ? "<br>" : "";
+      return out + gap + escapeHtml(line);
+    }, "");
+  }else{
+    raw = convertedLines.join("\n");
+  }
+
+  // A line that is only an image URL  ->  <img>
+  raw = raw.split(/\r?\n/).map(line => {
+    const t = line.trim();
+    return IMAGE_URL_RE.test(t) ? `<img src="${t}">` : line;
+  }).join("\n");
+
+  // Keep ordinary text escaped, but allow common formatting and real HTML tables.
+  const hasMarkup = /<\s*(img|br|p|div|span|strong|b|em|i|u|ins|s|del|sub|sup|table|thead|tbody|tfoot|tr|th|td)\b/i.test(raw);
+  if(!hasMarkup){
+    return escapeHtml(raw).replace(/\r?\n/g, "<br>");
+  }
+
+  const parsed = new DOMParser().parseFromString(raw, "text/html");
+  const allowedTags = new Set([
+    "IMG","BR","P","DIV","SPAN","STRONG","B","EM","I","U","INS","S","DEL",
+    "SUB","SUP","TABLE","THEAD","TBODY","TFOOT","TR","TH","TD"
+  ]);
+
+  function cleanNode(node){
+    if(node.nodeType === Node.TEXT_NODE) return escapeHtml(node.nodeValue);
+    if(node.nodeType !== Node.ELEMENT_NODE) return "";
+
+    const tag = node.tagName;
+    if(tag === "SCRIPT" || tag === "STYLE") return "";
+    if(!allowedTags.has(tag)){
+      return Array.from(node.childNodes).map(cleanNode).join("");
+    }
+
+    if(tag === "IMG"){
+      const src = isSafeImageSrc(
+        node.getAttribute("src") || node.getAttribute("data-src")
+      );
+      if(!src) return "";
+      const alt = escapeHtml(node.getAttribute("alt") || "Question image");
+      return `<img class="question-content-image" src="${escapeHtml(src)}" alt="${alt}" loading="lazy" decoding="async" onerror="this.outerHTML='<span class=&quot;image-missing&quot;>[Image not available]</span>'">`;
+    }
+
+    if(tag === "BR") return "<br>";
+
+    const content = Array.from(node.childNodes).map(cleanNode).join("");
+    if(tag === "TABLE") return `<div class="q-table-wrap"><table>${content}</table></div>`;
+    let span = "";
+    if(tag === "TD" || tag === "TH"){
+      ["colspan","rowspan"].forEach(name => {
+        const n = parseInt(node.getAttribute(name), 10);
+        if(n > 1) span += ` ${name}="${n}"`;
+      });
+    }
+    return `<${tag.toLowerCase()}${span}>${content}</${tag.toLowerCase()}>`;
+  }
+
+  return Array.from(parsed.body.childNodes).map(cleanNode).join("");
+}
+
+function cleanDisplayText(value, isQuestion = false){
+  let text = String(value ?? "")
+    // Convert NBSP and other invisible/Unicode spacing characters to normal spaces.
+    .replace(/[\u00a0\u1680\u2000-\u200b\u202f\u205f\u3000\ufeff]/g, " ")
+    // Remove indentation at the start of every line and collapse repeated spaces.
+    .split(/\r?\n/)
+    .map(line => line.replace(/^[\s\u200b\ufeff]+/, "").replace(/[\t\f\v ]+/g, " ").trimEnd())
+    .join("\n")
+    .trim();
+
+  // Keep the question number and question text on the same normal left alignment.
+  if(isQuestion){
+    text = text.replace(/^(Q\s*\d+\s*[).:]?)\s*/i, "$1 ");
+  }
+
+  return text;
 }
 
 function fmtTime(v){
@@ -753,9 +929,9 @@ return firstText(o,["option_text_en","option_en","english_option_text","option_t
 
 function getExplanationText(q,lang){
 if(lang==="hi"){
-return firstText(q,["explanation_hindi","explanation_hi","hindi_explanation","solution_hindi","solution_hi"],q.explanation||q.explanation_en||"");
+return firstText(q,["explanation_hindi","explanation_hi","hindi_explanation","solution_hindi","solution_hi"],firstText(q,["explanation_en","explanation_english","english_explanation","explanation","solution_en"],""));
 }
-return firstText(q,["explanation_en","explanation_english","english_explanation","explanation","solution_en"],q.explanation_hindi||q.explanation_hi||"");
+return firstText(q,["explanation_en","explanation_english","english_explanation","explanation","solution_en"],"");
 }
 
 function hasHindi(q){
@@ -774,6 +950,8 @@ const q=questions[currentIndex];
 if(!q||!hasHindi(q))return;
 
 language=language==="hi"?"default":"hi";
+
+try{localStorage.setItem("ssc-edge-test-language",language==="hi"?"hindi":"english")}catch(e){}
 
 render();
 
@@ -794,7 +972,7 @@ b.className="grid-question";
 b.textContent=pos+1;
 if(item.i===currentIndex)b.classList.add("current");
 
-const selected=answers[String(item.q.id)];
+const selected=reattempt?retry[String(item.q.id)]:answers[String(item.q.id)];
 const answered=selected!==null&&selected!==undefined&&String(selected)!=="";
 const correctOption=(item.q.options||[]).find(isCorrectOption);
 if(!answered){
@@ -878,8 +1056,8 @@ const text=document.createElement("div");
 
 text.className="question-text";
 
-text.textContent=
-getLangText(q,language);
+text.innerHTML=
+renderQuestionContent(cleanDisplayText(getLangText(q,language),true));
 
 card.appendChild(text);
 
@@ -915,10 +1093,14 @@ const options=document.createElement("div");
 
 options.className="options";
 
+const picks=reattempt?retry:answers;
+
 const selectedId=
-answers[String(q.id)]==null
+picks[String(q.id)]==null
 ?null
-:String(answers[String(q.id)]);
+:String(picks[String(q.id)]);
+
+const hidden=reattempt&&selectedId===null;
 
 (q.options||[]).forEach((o,i)=>{
 
@@ -926,7 +1108,7 @@ const row=document.createElement("div");
 
 row.className="option solution-option";
 
-const isCorrect=isCorrectOption(o);
+const isCorrect=!hidden&&isCorrectOption(o);
 
 const isYour=
 selectedId!==null&&
@@ -955,9 +1137,18 @@ row.innerHTML=
 esc(lab)+
 '</span>'+
 '<span class="option-text">'+
-esc(getOptionText(o,language))+
+renderQuestionContent(cleanDisplayText(getOptionText(o,language)))+
 tag+
 '</span>';
+
+if(hidden){
+row.classList.add("tappable");
+row.setAttribute("role","button");
+row.tabIndex=0;
+const pick=()=>{retry[String(q.id)]=o.id;render();};
+row.onclick=pick;
+row.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick();}};
+}
 
 options.appendChild(row);
 
@@ -977,13 +1168,12 @@ ans.innerHTML=
 (
 correct
 ?esc(
-"("+(correct.option_label||"A")+") "+
-getOptionText(correct,language)
-)
+"("+(correct.option_label||"A")+") "
+)+renderQuestionContent(cleanDisplayText(getOptionText(correct,language)))
 :"Not available"
 );
 
-card.appendChild(ans);
+if(!hidden)card.appendChild(ans);
 
 const ex=document.createElement("div");
 
@@ -999,13 +1189,13 @@ are preserved on the Solutions page.
 ex.innerHTML=
 '<div class="solution-explanation-title">Explanation</div>'+
 '<div class="solution-text">'+
-esc(
+renderQuestionContent(
 getExplanationText(q,language)||
 "No explanation has been added for this question yet."
 )+
 '</div>';
 
-card.appendChild(ex);
+if(!hidden)card.appendChild(ex);
 
 const nav=$("navigation");
 
@@ -1162,7 +1352,9 @@ attempt=a;
 
 await loadAnswerData();
 
-language="default";
+retry={};
+
+language=preferredLanguage();
 
 const first=
 sections.findIndex(
@@ -1545,6 +1737,12 @@ sync();
 
 $("languageBtn").onclick=toggleLanguage;
 
+$("reattemptToggle").onchange=e=>{
+reattempt=e.target.checked;
+retry={};
+render();
+};
+
 $("savedTopBtn").onclick=()=>{
 
 const q=questions[currentIndex];
@@ -1567,5 +1765,113 @@ run();
 
 </script>
 
+<style>
+/* Question tables: full content visible, same look on mobile and desktop */
+#questionCard .q-table-wrap{
+  display:block; width:100%; max-width:100%;
+  overflow-x:auto; -webkit-overflow-scrolling:touch;
+  margin:8px 0 12px;
+}
+#questionCard .q-table-wrap table{
+  display:table; width:auto; max-width:100%; min-width:0;
+  margin:0; border-collapse:collapse; table-layout:auto;
+}
+#questionCard .q-table-wrap th,
+#questionCard .q-table-wrap td{
+  padding:6px 10px; border:1px solid var(--border);
+  font-size:14px; line-height:1.35; text-align:center; vertical-align:middle;
+  white-space:normal; overflow-wrap:normal; word-break:normal;
+}
+@media(max-width:600px){
+  #questionCard .q-table-wrap th,
+  #questionCard .q-table-wrap td{ padding:4px 5px; font-size:12px; line-height:1.25; }
+}
+</style>
+
+<style>
+/* Question images: full width, no height cap, tap to zoom */
+#questionCard :is(.question-text,.solution-text) img.question-content-image{
+  width:100%; max-width:640px; height:auto; max-height:none; margin:8px 0 12px; cursor:zoom-in;
+}
+#questionCard .img-cut{ display:block; max-width:640px; overflow:hidden; margin:8px 0 12px; }
+#questionCard :is(.question-text,.solution-text) .img-cut img.question-content-image{ display:block; margin-bottom:0; }
+.img-zoom{ position:fixed; inset:0; z-index:500; overflow:auto; background:#fff; touch-action:pan-x pan-y pinch-zoom; }
+.img-zoom img{ display:block; width:220%; max-width:none; height:auto; }
+.img-zoom button{ position:fixed; right:12px; top:12px; border:0; border-radius:10px; padding:10px 16px; background:#6d3fd1; color:#fff; font-weight:900; }
+@media(min-width:901px){ .img-zoom img{ width:100%; max-width:1200px; margin:auto; } }
+</style>
+<script>
+/* add #cut=30 at the end of an image URL to hide its top 30% */
+(function(){
+  function cut(img){
+    const m = /#cut=(\d{1,2})\b/.exec(img.getAttribute("src") || "");
+    if(!m || !img.naturalWidth || img.closest(".img-cut,.img-zoom")) return;
+    const box = document.createElement("span");
+    box.className = "img-cut";
+    img.replaceWith(box);
+    box.appendChild(img);
+    img.style.setProperty("margin-top", "-" + (m[1] * img.naturalHeight / img.naturalWidth) + "%", "important");
+  }
+  document.addEventListener("load", e => {
+    if(e.target.matches && e.target.matches("#questionCard :is(.question-text,.solution-text) img")) cut(e.target);
+  }, true);
+  document.addEventListener("click", e => {
+    const img = e.target.closest && e.target.closest("#questionCard :is(.question-text,.solution-text) img");
+    if(!img) return;
+    const view = document.createElement("div");
+    view.className = "img-zoom";
+    const big = document.createElement("img");
+    big.src = img.src;
+    big.alt = img.alt;
+    const close = document.createElement("button");
+    close.type = "button";
+    close.textContent = "Close";
+    close.onclick = () => view.remove();
+    view.append(big, close);
+    document.body.appendChild(view);
+  });
+})();
+</script>
+
+<style>
+/* images in options and answer box */
+#questionCard .question-content-image{ display:block; max-width:100%; height:auto; border-radius:8px; }
+#questionCard .option-text, #questionCard .option{ min-width:0; }
+#questionCard .option-text{ flex:1; overflow-x:auto; }
+#questionCard .option-text img, #questionCard .solution-answer img{ max-height:220px; width:auto; margin:6px 0; }
+#questionCard .image-missing{ color:var(--muted); font-size:12px; font-style:italic; }
+
+/* smaller test name bar */
+.test-header{ padding:8px 12px; }
+.test-info{ margin-top:6px; padding:5px 8px; border-radius:11px; }
+.test-name{ font-size:12px; }
+.test-number{ margin-top:0; font-size:9px; }
+.header-grid-btn{ width:30px; height:30px; font-size:18px; border-radius:9px; }
+.test-info .submit-section{ padding:6px 9px; font-size:10px; border-radius:9px; }
+.section-bar{ margin-top:7px; }
+.section-btn{ padding:6px 11px; }
+
+/* reattempt switch */
+.question-top{ gap:8px; flex-wrap:wrap; }
+.question-left{ display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.reattempt{ position:relative; display:inline-flex; align-items:center; gap:6px; color:var(--purple2); font-size:11px; font-weight:900; cursor:pointer; }
+.reattempt input{ position:absolute; opacity:0; width:1px; height:1px; }
+.reattempt .slider{ position:relative; width:34px; height:19px; border-radius:20px; background:#b9b1c6; transition:.2s; }
+.reattempt .slider::after{ content:""; position:absolute; top:2px; left:2px; width:15px; height:15px; border-radius:50%; background:#fff; transition:.2s; }
+.reattempt input:checked + .slider{ background:#6d3fd1; }
+.reattempt input:checked + .slider::after{ transform:translateX(15px); }
+.reattempt input:focus-visible + .slider{ outline:2px solid #6d3fd1; outline-offset:2px; }
+.solution-page .solution-option.tappable{ cursor:pointer!important; }
+
+/* bottom buttons, same colours as the test page */
+@media(max-width:900px){
+  .navigation{ background:var(--header); }
+  .navigation .navigation-row .nav-btn{ border:1px solid var(--border); }
+  .navigation .navigation-row .previous-btn{ background:var(--card2); color:var(--text); }
+  .navigation .navigation-row .save-question-btn{ width:auto; height:auto; background:var(--card2); color:var(--purple2); }
+  .navigation .navigation-row .save-question-btn.saved{ background:var(--purple); border-color:var(--purple); color:#fff; }
+  .navigation .navigation-row .save-next-btn{ background:var(--purple); border-color:var(--purple); color:#fff; }
+}
+</style>
 </body>
 </html>
