@@ -2514,7 +2514,9 @@ function renderQuestionContent(value){
   );
 
   // Convert plain-text pipe grids into semantic HTML tables.
-  // Supports rows such as: | 1 | 2 | 3 | and 1 | A | B | C
+  // Some imported questions use HTML <br> tags instead of real newline characters.
+  // Normalize those breaks first so pipe-delimited grids are detected consistently.
+  raw = raw.replace(/<br\s*\/?\s*>/gi, "\n");
   const lines = raw.split(/\r?\n/);
   const convertedLines = [];
   for(let i = 0; i < lines.length;){
@@ -6603,11 +6605,11 @@ async function setHeaderUsername(){
 }
 .question-text .pipe-data-table td,.question-text .pipe-data-table th,
 .option-text .pipe-data-table td,.option-text .pipe-data-table th{
-  padding:5px 3px;
+  padding:3px 2px;
   text-align:center;
   white-space:normal;
   overflow-wrap:anywhere;
-  font-size:13px;
+  font-size:11px;
 }
 @media(max-width:600px){
   .question-content-image{
@@ -6626,7 +6628,7 @@ async function setHeaderUsername(){
   }
   .question-text .pipe-data-table td,.question-text .pipe-data-table th,
   .option-text .pipe-data-table td,.option-text .pipe-data-table th{
-    padding:4px 2px;
-    font-size:12px;
+    padding:2px 2px;
+    font-size:10px;
   }
 }
