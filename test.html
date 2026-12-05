@@ -1226,6 +1226,33 @@ body{
   color:var(--text);
 }
 
+/* Rendered question formatting (HTML imported from the question bank) */
+.question-text u,.option-text u,
+.question-text ins,.option-text ins{ text-decoration:underline; text-underline-offset:2px; }
+.question-text strong,.question-text b,
+.option-text strong,.option-text b{ font-weight:800; }
+.question-text table,.option-text table{
+  width:100%; max-width:100%; border-collapse:collapse; margin:10px 0;
+  table-layout:auto; font-size:inherit; line-height:1.35;
+}
+.question-text th,.question-text td,
+.option-text th,.option-text td{
+  border:1px solid var(--border); padding:7px 8px; text-align:left;
+  vertical-align:top; overflow-wrap:anywhere; white-space:normal;
+}
+.question-text th,.option-text th{ background:var(--card2); font-weight:900; }
+.question-text{ overflow-x:auto; }
+.option-text{ overflow-x:auto; }
+@media(max-width:500px){
+  .test-name-main{font-size:12px!important; line-height:1.2!important;}
+  .test-name-type{display:none!important;}
+  .test-info{min-height:42px!important; padding:6px 8px!important;}
+  .test-number{min-height:26px!important; padding:4px 7px!important; font-size:10px!important;}
+  .question-text table,.option-text table{font-size:12px;}
+  .question-text th,.question-text td,
+  .option-text th,.option-text td{padding:5px 6px;}
+}
+
 /* ==================================================
    STATES
    ================================================== */
@@ -2491,12 +2518,17 @@ function renderQuestionContent(value){
     return IMAGE_URL_RE.test(t) ? `<img src="${t}">` : line;
   }).join("\n");
 
-  if(!/<\s*(img|br|p|div|strong|b|em|i|sub|sup)\b/i.test(raw)){
+  // Keep ordinary text escaped, but allow common formatting and real HTML tables.
+  const hasMarkup = /<\s*(img|br|p|div|span|strong|b|em|i|u|ins|s|del|sub|sup|table|thead|tbody|tfoot|tr|th|td)\b/i.test(raw);
+  if(!hasMarkup){
     return escapeHtml(raw).replace(/\r?\n/g, "<br>");
   }
 
   const parsed = new DOMParser().parseFromString(raw, "text/html");
-  const allowedTags = new Set(["IMG","BR","P","DIV","STRONG","B","EM","I","SUB","SUP"]);
+  const allowedTags = new Set([
+    "IMG","BR","P","DIV","SPAN","STRONG","B","EM","I","U","INS","S","DEL",
+    "SUB","SUP","TABLE","THEAD","TBODY","TFOOT","TR","TH","TD"
+  ]);
 
   function cleanNode(node){
     if(node.nodeType === Node.TEXT_NODE) return escapeHtml(node.nodeValue);
