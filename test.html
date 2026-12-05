@@ -2524,7 +2524,8 @@ function renderQuestionContent(value){
     if(t.startsWith("|")) t = t.slice(1);
     if(t.endsWith("|")) t = t.slice(0, -1);
     const cells = t.split("|").map(cell => cell.trim());
-    return cells.length >= 3 ? cells : null;
+    const piped = line.trim().startsWith("|") && line.trim().endsWith("|");
+    return cells.length >= 3 || (piped && cells.length === 2) ? cells : null;
   };
   const isMarkdownDivider = cells => cells && cells.every(cell => /^:?-{2,}:?$/.test(cell.replace(/\s/g, "")));
 
@@ -2544,20 +2545,30 @@ function renderQuestionContent(value){
     // A real grid needs at least two rows (header + data, or multiple data rows).
     // Single pipe-containing question sentences are left untouched.
     const dataRows = block.filter(cells => !isMarkdownDivider(cells));
-    const sameColumnCount = dataRows.length >= 2 && dataRows.every(cells => cells.length === dataRows[0].length);
-    if(!sameColumnCount){
+    const columns = Math.max(0, ...dataRows.map(cells => cells.length));
+    if(dataRows.length < 2){
       convertedLines.push(lines[i++]);
       continue;
     }
 
     const tableRows = dataRows.map((row, ri) => {
       const tag = ri === 0 ? "th" : "td";
-      return `<tr>${row.map(cell => `<${tag}>${escapeHtml(cell)}</${tag}>`).join("")}</tr>`;
+      const full = row.concat(Array(columns - row.length).fill(""));
+      return `<tr>${full.map(cell => `<${tag}>${escapeHtml(cell)}</${tag}>`).join("")}</tr>`;
     }).join("");
     convertedLines.push(`<table class="pipe-data-table"><tbody>${tableRows}</tbody></table>`);
     i = j;
   }
-  raw = convertedLines.join("\n");
+  const isTableLine = line => line.startsWith('<table class="pipe-data-table">');
+  if(convertedLines.some(isTableLine) && !/<\/?(img|br|p|div|span|strong|b|em|i|u|ins|s|del|sub|sup|table|thead|tbody|tfoot|tr|th|td)\b/i.test(String(value ?? "").replace(/<br\s*\/?\s*>/gi, ""))){
+    raw = convertedLines.reduce((out, line, n) => {
+      if(isTableLine(line)) return out + line;
+      const gap = n && !isTableLine(convertedLines[n - 1]) ? "<br>" : "";
+      return out + gap + escapeHtml(line);
+    }, "");
+  }else{
+    raw = convertedLines.join("\n");
+  }
 
   // A line that is only an image URL  ->  <img>
   raw = raw.split(/\r?\n/).map(line => {
@@ -2599,7 +2610,15 @@ function renderQuestionContent(value){
     if(tag === "BR") return "<br>";
 
     const content = Array.from(node.childNodes).map(cleanNode).join("");
-    return `<${tag.toLowerCase()}>${content}</${tag.toLowerCase()}>`;
+    if(tag === "TABLE") return `<div class="q-table-wrap"><table>${content}</table></div>`;
+    let span = "";
+    if(tag === "TD" || tag === "TH"){
+      ["colspan","rowspan"].forEach(name => {
+        const n = parseInt(node.getAttribute(name), 10);
+        if(n > 1) span += ` ${name}="${n}"`;
+      });
+    }
+    return `<${tag.toLowerCase()}${span}>${content}</${tag.toLowerCase()}>`;
   }
 
   return Array.from(parsed.body.childNodes).map(cleanNode).join("");
@@ -6602,51 +6621,70 @@ async function setHeaderUsername(){
 
 
 <style>
-/* Final responsive question image and compact table sizing */
-#questionCard .question-text table,
-#questionCard .option-text table,
-.question-text table,
-.option-text table{
-  display:inline-table !important;
-  width:max-content !important;
-  max-width:78% !important;
-  table-layout:auto !important;
-  border-collapse:collapse !important;
-  vertical-align:top;
-  margin:6px 0 10px !important;
+/* Question tables: full content visible, same look on mobile and desktop */
+.question-text .q-table-wrap,
+.option-text .q-table-wrap{
+  display:block; width:100%; max-width:100%;
+  overflow-x:auto; -webkit-overflow-scrolling:touch;
+  margin:8px 0 12px;
 }
-#questionCard .question-text table th,
-#questionCard .question-text table td,
-#questionCard .option-text table th,
-#questionCard .option-text table td,
-.question-text table th,
-.question-text table td,
-.option-text table th,
-.option-text table td{
-  padding:2px 4px !important;
-  font-size:10px !important;
-  line-height:1.15 !important;
-  white-space:normal !important;
-  overflow-wrap:anywhere !important;
+#questionCard .q-table-wrap table{
+  display:table; width:auto; max-width:100%; min-width:0;
+  margin:0; border-collapse:collapse; table-layout:auto;
+}
+#questionCard .q-table-wrap th,
+#questionCard .q-table-wrap td{
+  padding:6px 10px; border:1px solid var(--border);
+  font-size:14px; line-height:1.35; text-align:center; vertical-align:middle;
+  white-space:normal; overflow-wrap:normal; word-break:normal;
 }
 @media(max-width:600px){
-  #questionCard .question-text table,
-  #questionCard .option-text table,
-  .question-text table,
-  .option-text table{
-    max-width:96% !important;
-  }
-  #questionCard .question-text table th,
-  #questionCard .question-text table td,
-  #questionCard .option-text table th,
-  #questionCard .option-text table td,
-  .question-text table th,
-  .question-text table td,
-  .option-text table th,
-  .option-text table td{
-    padding:2px 4px !important;
-    font-size:10px !important;
-    line-height:1.15 !important;
-  }
+  #questionCard .q-table-wrap th,
+  #questionCard .q-table-wrap td{ padding:4px 5px; font-size:12px; line-height:1.25; }
 }
 </style>
+
+<style>
+/* Question images: full width, no height cap, tap to zoom */
+#questionCard .question-text img.question-content-image{
+  width:100%; max-width:640px; height:auto; max-height:none; margin:8px 0 12px; cursor:zoom-in;
+}
+#questionCard .img-cut{ display:block; max-width:640px; overflow:hidden; margin:8px 0 12px; }
+#questionCard .question-text .img-cut img.question-content-image{ display:block; margin-bottom:0; }
+.img-zoom{ position:fixed; inset:0; z-index:500; overflow:auto; background:#fff; touch-action:pan-x pan-y pinch-zoom; }
+.img-zoom img{ display:block; width:220%; max-width:none; height:auto; }
+.img-zoom button{ position:fixed; right:12px; top:12px; border:0; border-radius:10px; padding:10px 16px; background:#6d3fd1; color:#fff; font-weight:900; }
+@media(min-width:901px){ .img-zoom img{ width:100%; max-width:1200px; margin:auto; } }
+</style>
+<script>
+/* add #cut=30 at the end of an image URL to hide its top 30% */
+(function(){
+  function cut(img){
+    const m = /#cut=(\d{1,2})\b/.exec(img.getAttribute("src") || "");
+    if(!m || !img.naturalWidth || img.closest(".img-cut,.img-zoom")) return;
+    const box = document.createElement("span");
+    box.className = "img-cut";
+    img.replaceWith(box);
+    box.appendChild(img);
+    img.style.setProperty("margin-top", "-" + (m[1] * img.naturalHeight / img.naturalWidth) + "%", "important");
+  }
+  document.addEventListener("load", e => {
+    if(e.target.matches && e.target.matches("#questionCard .question-text img")) cut(e.target);
+  }, true);
+  document.addEventListener("click", e => {
+    const img = e.target.closest && e.target.closest("#questionCard .question-text img");
+    if(!img) return;
+    const view = document.createElement("div");
+    view.className = "img-zoom";
+    const big = document.createElement("img");
+    big.src = img.src;
+    big.alt = img.alt;
+    const close = document.createElement("button");
+    close.type = "button";
+    close.textContent = "Close";
+    close.onclick = () => view.remove();
+    view.append(big, close);
+    document.body.appendChild(view);
+  });
+})();
+</script>
