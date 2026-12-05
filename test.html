@@ -1238,8 +1238,8 @@ body{
 }
 .question-text th,.question-text td,
 .option-text th,.option-text td{
-  border:1px solid var(--border); padding:7px 8px; text-align:left;
-  vertical-align:top; overflow-wrap:anywhere; white-space:normal;
+  border:1px solid var(--border); padding:2px 4px; text-align:left;
+  vertical-align:top; overflow-wrap:anywhere; white-space:normal; line-height:1.12;
 }
 .question-text th,.option-text th{ background:var(--card2); font-weight:900; }
 .question-text{ overflow-x:auto; }
@@ -1249,9 +1249,9 @@ body{
   .test-name-type{display:none!important;}
   .test-info{min-height:42px!important; padding:6px 8px!important;}
   .test-number{min-height:26px!important; padding:4px 7px!important; font-size:10px!important;}
-  .question-text table,.option-text table{font-size:12px;}
+  .question-text table,.option-text table{width:fit-content; max-width:88%; font-size:9px; line-height:1.08; margin:5px 0;}
   .question-text th,.question-text td,
-  .option-text th,.option-text td{padding:5px 6px;}
+  .option-text th,.option-text td{padding:2px 3px; line-height:1.08;}
 }
 
 /* ==================================================
@@ -6600,7 +6600,7 @@ async function setHeaderUsername(){
 /* Final mobile image and table layout refinements */
 .question-text .pipe-data-table,.option-text .pipe-data-table{
   width:fit-content;
-  max-width:100%;
+  max-width:78%;
   table-layout:auto;
   border-collapse:collapse;
   display:table;
@@ -6608,11 +6608,12 @@ async function setHeaderUsername(){
 }
 .question-text .pipe-data-table td,.question-text .pipe-data-table th,
 .option-text .pipe-data-table td,.option-text .pipe-data-table th{
-  padding:3px 2px;
+  padding:2px 3px;
   text-align:center;
   white-space:normal;
   overflow-wrap:anywhere;
-  font-size:11px;
+  font-size:10px;
+  line-height:1.1;
 }
 @media(max-width:600px){
   .question-content-image{
@@ -6631,8 +6632,9 @@ async function setHeaderUsername(){
   }
   .question-text .pipe-data-table td,.question-text .pipe-data-table th,
   .option-text .pipe-data-table td,.option-text .pipe-data-table th{
-    padding:2px 2px;
-    font-size:10px;
+    padding:1px 2px;
+    font-size:9px;
+    line-height:1.05;
   }
 }
 
