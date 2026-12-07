@@ -546,7 +546,7 @@ body.tool-bank #manualCard,body.tool-bank #bulkCard{display:none!important}
           <b>Two ways to import:</b><br>
           <b>Shift-wise:</b> fill Date and Shift (goes to Subject → Date → Shift folder).<br>
           <b>Both:</b> fill Date, Shift <u>and</u> Chapter — the question goes to its shift folder <u>and</u> into chapter mocks.<br>
-          <b>Chapter-wise:</b> fill <b>Chapter</b> (Date/Shift can be blank) (chapter must already exist). The questions are saved to that Subject → Chapter and also split automatically into mocks of 25; the extra questions go into the last mock (up to 30) or form a 20+ mock (e.g. 52 → 25 + 27, 49 → 25 + 24, 45 → 25 + 20, 41 → 20 + 21, 62 → 25 + 30 and 7 stay free). A chapter with fewer than 20 new questions gets no mock. Time is 0.8 min per question. The mock goes straight into its own folder: <b>Maths</b> → Arithmetic Maths / Advance Maths / Number System (e.g. Time &amp; Distance → Arithmetic Maths), <b>English</b> → Grammar / Vocabulary / Reading Comprehension, <b>Reasoning</b> → Verbal / Non Verbal / Statement Based Questions.<br><br>
+          <b>Chapter-wise:</b> fill <b>Chapter</b> (Date/Shift can be blank). The chapter is created automatically if it does not exist, and the questions are saved to that Subject → Chapter. <b>No mock is made here</b>: make the chapter mocks later in <b>Practice Drill → Chapter Mock Generator</b>.<br><br>
 
           <b>Required columns:</b><br>
 
@@ -1344,7 +1344,7 @@ function renderBulkPreview(
           ${r.shiftWise
             ? `<b>Date:</b> ${escapeHtml(r.examDate || r.dateValue || "")} &nbsp; • &nbsp; <b>Shift:</b> ${escapeHtml(r.shiftNo || "")}`
             : `<b>Type:</b> Chapter-wise`}
-          ${r.shiftWise && r.chapterWise ? "&nbsp; • &nbsp;<b>+ Chapter mocks</b>" : ""}
+          ${r.shiftWise && r.chapterWise ? "&nbsp; • &nbsp;<b>+ Chapter</b>" : ""}
           ${r.chapterName ? `&nbsp; • &nbsp;<b>Chapter:</b> ${escapeHtml(r.chapterName)}` : ""}
         </div>
 
@@ -1916,11 +1916,7 @@ async function importAllQuestions(){
       await assignToExistingMocks(validRows, mockSummary, assignExamId);
       if (mockSummary.failures.length) throw new Error(mockSummary.failures.join(" | "));
     }
-    if (validRows.some(r => r.chapterWise)) {
-      resultBox.innerHTML = `<div class="status">Creating chapter-wise mocks...</div>`;
-      await createChapterWiseMocks(validRows, mockSummary);
-      if (mockSummary.failures.length) throw new Error(mockSummary.failures.join(" | "));
-    }
+    /* Chapter mocks are NOT made here any more: use the Practice Drill page (Chapter Mock Generator) for that. */
     await finishBatch(batchId, "done", UNDO, { exam_id: assignExamId || null, file: importFileName });
     const mockHtml = (mockSummary.assigned.length ? `<div class="import-success" style="margin-top:8px;">✓ Added to existing mocks:<br><span style="font-weight:normal;color:var(--text)">${escapeHtml(mockSummary.assigned.join("\n"))}</span></div>` : "")
       + (mockSummary.mocks.length ? `<div class="import-success" style="margin-top:8px;">✓ ${mockSummary.mocks.length} chapter-wise mocks created:<br><span style="font-weight:normal;color:var(--text)">${escapeHtml(mockSummary.mocks.join("\n"))}</span></div>` : "")

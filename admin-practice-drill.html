@@ -1827,6 +1827,16 @@ const DRILL_GROUP_SETS=[
   {subject:/math|quant/i,groups:["Arithmetic Maths","Advance Maths","Number System"],fallback:"Arithmetic Maths",rules:[
     ["Number System",/number system|hcf|lcm|divisib|remainder|unit digit|surd|indices|square root|cube root|simplification|bodmas|decimal|fraction|prime|factor|number theory|approximation|digit/],
     ["Advance Maths",/algebra|geometr|trigonometr|mensuration|coordinate|height|quadratic|polynomial|triangle|circle|quadrilateral|statistic|probability|permutation|combination|inequalit|progression|logarithm|linear equation|identit|maxima|minima|\b[23]d\b/]]},
+  {subject:/\bgk\b|\bgs\b|general (knowledge|awareness|studies)|\bga\b/i,groups:["History","Polity","Economics","Environment & Ecology","Current Affairs","Geography","Physics","Chemistry","Biology","Static GK"],fallback:"Static GK",rules:[
+    ["History",/history|ancient|medieval|modern india|vedic|harappa|indus valley|maurya|gupta|mughal|sultanate|british|freedom|national movement|revolt|buddhis|jainis/],
+    ["Polity",/polity|constitution|parliament|fundamental|preamble|president|governor|amendment|judiciary|supreme court|election|panchayat|civics|article/],
+    ["Economics",/econom|bank|budget|tax|gdp|inflation|fiscal|monetary|rbi|poverty|planning|trade/],
+    ["Environment & Ecology",/environment|ecology|ecosystem|pollution|biodiversity|wildlife|national park|sanctuary|climate change|forest/],
+    ["Current Affairs",/current|affairs|\bca\b|award|appointment|sports|summit|monthly|news/],
+    ["Geography",/geograph|river|mountain|climate|soil|ocean|continent|plateau|lake|map|desert|island/],
+    ["Physics",/physics|motion|force|energy|work and power|light|optics|sound|heat|thermo|electric|magnet|gravitation|pressure|lens|mirror|unit and measurement|nuclear|wave/],
+    ["Chemistry",/chemistry|chemical|acid|base|salt|metal|non metal|carbon|periodic|element|atom|molecule|mixture|alloy|polymer|fuel|reaction/],
+    ["Biology",/biology|human body|disease|vitamin|nutrition|cell|plant|animal|blood|digest|genetic|heredity|photosynthesis|organ|bacteria|virus|science/]]},
   {subject:/reasoning/i,groups:["Verbal Reasoning","Non Verbal Reasoning","Statement Based Questions"],fallback:"Verbal Reasoning",rules:[
     ["Statement Based Questions",/syllogism|statement|assumption|argument|conclusion|course of action|inference|assertion|cause and effect|decision making/],
     ["Non Verbal Reasoning",/non ?verbal|figure|image|mirror|water|paper fold|paper cut|embedded|hidden|dice|cube|pattern|visual|shape|dot situation|rotation/]]}
@@ -2375,22 +2385,21 @@ const norm=s=>String(s||"").trim().toLowerCase().replace(/\s+/g," ");
 const MIN_Q_PER_MOCK=20,MAX_Q_PER_MOCK=30;
 const MIN_PER_Q=0.6,MAX_PER_Q=0.8;
 const clampPerQ=v=>{const n=parseFloat(v);return Math.min(MAX_PER_Q,Math.max(MIN_PER_Q,Number.isFinite(n)?n:0.8))};
-/* Mocks are made in sets of `size` (default 25). What is left over goes into the last mock (up to 30),
-   or becomes its own mock when it has 20+, or (leftover 15-19) the last 25 becomes 20 and the rest forms a 20+ mock.
-   Whatever still does not fit stays free (blank) for later. Examples: 52 = 25+27, 49 = 25+24, 45 = 25+20,
-   41 = 20+21, 62 = 25+30 (7 free). Returns the size of each mock ([] = no mock). */
+/* Mock plan for the NEW (free) questions of a chapter. Returns the size of each mock ([] = no mock).
+   Under 20: skip.  20-30: 1 mock.  31-39: 1 mock of 30 (rest stays free).  40-50: 2 mocks (e.g. 40=20+20, 45=25+20, 50=25+25).
+   Over 50: mocks of `size` (25) each; the left-over goes only into the LAST mock (up to 30) or, with 20+, becomes its own mock;
+   anything that still does not fit stays free for later.  Examples: 51=25+26, 69=25+30 (14 free), 70=25+25+20, 95=25+25+25+20. */
 function planSets(total,size){
   const S=Math.min(MAX_Q_PER_MOCK,Math.max(MIN_Q_PER_MOCK,parseInt(size)||25));
   if(total<MIN_Q_PER_MOCK)return [];
+  if(total<=MAX_Q_PER_MOCK)return [total];
+  if(total<2*MIN_Q_PER_MOCK)return [MAX_Q_PER_MOCK];
+  if(total<=50){const first=Math.min(S,total-MIN_Q_PER_MOCK);return [first,total-first]}
   const k=Math.floor(total/S);
-  if(k===0)return [total];
   const L=total-k*S;
   const sizes=Array(k).fill(S);
-  if(L===0)return sizes;
   if(L>=MIN_Q_PER_MOCK){sizes.push(L);return sizes}
-  if(L<=MAX_Q_PER_MOCK-S){sizes[k-1]+=L;return sizes}
-  if(L>=2*MIN_Q_PER_MOCK-S){sizes[k-1]=MIN_Q_PER_MOCK;sizes.push(S+L-MIN_Q_PER_MOCK);return sizes}
-  sizes[k-1]=MAX_Q_PER_MOCK;
+  if(L>0)sizes[k-1]=Math.min(MAX_Q_PER_MOCK,S+L);
   return sizes;
 }
 
