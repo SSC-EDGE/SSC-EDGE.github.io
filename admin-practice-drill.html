@@ -525,6 +525,7 @@ button{
     <h3 style="margin:0">Chapters</h3>
     <label class="muted"><input type="checkbox" id="all" onchange="toggleAll(this.checked)"> Select all with 20+ new questions</label>
   </div>
+  <div id="subjSummary" class="msg" style="display:none"></div>
   <table>
     <thead><tr><th></th><th>Chapter</th><th>Folder</th><th class="n">Questions</th><th class="n">Already in mocks</th><th class="n">New mocks</th></tr></thead>
     <tbody id="rows"></tbody>
@@ -535,7 +536,7 @@ button{
 
 <section class="panel" id="fixPanel">
   <h3 style="margin:0 0 6px">Fix existing chapter mocks</h3>
-  <p class="muted">Scans mocks already inside Practice Drill chapter folders. <b>1)</b> Time is set to <b>0.8 min per question</b> (uses the field above) and total questions / section counts are corrected. <b>2)</b> Every mock must have <b>20 to 30 questions</b>. If a chapter has a mock outside that range, its questions are re-balanced across that chapter's mocks (sets of 25, extra questions into the last mock up to 30): extra mocks are created when a mock is too big, and mocks that are no longer needed are turned <b>inactive</b> (not deleted, so student attempts stay). Mocks already within 20–30 are left alone. Questions that do not fit are taken out of the mocks and stay free in the question bank (Chapter Mock Generator picks them up later). A chapter with fewer than 20 questions in total is turned inactive. Nothing is changed until you press Apply.</p>
+  <p class="muted">Scans mocks already inside Practice Drill chapter folders. <b>1)</b> Time is set to <b>0.8 min per question</b> (uses the field above) and total questions / section counts are corrected. <b>2)</b> In every chapter, <b>all mocks must have 25 questions, only the last mock can have 20 to 30</b> (e.g. 70 → 25 + 25 + 20, 69 → 25 + 30 with 14 left free, 45 → 25 + 20, 40 → 20 + 20). Mocks keep their order (Set 1, Set 2 …). If a chapter does not match, questions are moved between its mocks; extra mocks are created when needed and mocks that are no longer needed are turned <b>inactive</b> (not deleted, so student attempts stay). Questions that do not fit are taken out of the mocks and stay free in the question bank (Chapter Mock Generator picks them up later). A chapter with fewer than 20 questions in total is turned inactive. Nothing is changed until you press Apply.</p>
   <div class="grid">
     <div class="field"><label>Subject</label><select id="fixSubject"><option value="">All subjects</option></select></div>
   </div>
@@ -2432,7 +2433,7 @@ async function loadSubject(keepMsg){
   const sid=$("subject").value;
   $("chapPanel").style.display=sid?"block":"none";
   stats.clear();if(!keepMsg)say("",false);
-  if(!sid){return}
+  if(!sid){const sb=$("subjSummary");if(sb)sb.style.display="none";return}
   $("rows").innerHTML='<tr><td colspan="6" class="muted">Loading…</td></tr>';
   try{
     chapters=await fetchAll(()=>db.from("chapters").select("id,name").eq("subject_id",sid).order("id"));
@@ -2465,6 +2466,20 @@ async function loadSubject(keepMsg){
       const group=parent?nameOf(parent):(drillGroupFor(subjName,ch.name)||"Chapter Wise");
       stats.set(String(ch.id),{ch,total:ids.length,assigned:ids.length-free.length,freeIds:free,checked:false,group});
     });
+    {
+      const isPh=c=>/^(shift import|unassigned)$/i.test(String(c.name||"").trim());
+      const phIds=new Set(chapters.filter(isPh).map(c=>String(c.id)));
+      const noCh=qs.filter(q=>q.chapter_id==null||phIds.has(String(q.chapter_id))).length;
+      const withCh=qs.length-noCh;
+      const real=[...stats.values()].filter(x=>x.total>0);
+      const inMocks=real.reduce((a,x)=>a+x.assigned,0);
+      const freeQ=real.reduce((a,x)=>a+x.freeIds.length,0);
+      const box=$("subjSummary");box.style.display="block";
+      box.innerHTML=`📚 <b>${esc(subjName)}</b>: <b>${qs.length}</b> questions in total\n`
+        +`✅ Chapter added: <b>${withCh}</b> questions (in <b>${real.length}</b> chapters)\n`
+        +`⏳ Chapter not added yet (Shift Import): <b>${noCh}</b> questions\n`
+        +`🧩 Already in chapter mocks: <b>${inMocks}</b> · Not in any mock yet: <b>${freeQ}</b>`;
+    }
     renderTable();
   }catch(e){$("rows").innerHTML="";say(`<span class="err">Could not load data: ${esc(e.message)}</span>`)}
 }
@@ -2620,7 +2635,9 @@ async function scanFix(){
       plan.scanned+=live0.length;
       const label=`${subjOf(f.subject_id)} › ${nameOf(f)}`;
       const T=live0.reduce((a,x)=>a+x.rows.length,0);
-      const bad=live0.some(x=>x.rows.length<MIN_Q_PER_MOCK||x.rows.length>MAX_Q_PER_MOCK);
+      const want=planSets(T,size());   /* target: every mock = 25, only the LAST one 20-30 */
+      const smallOk=T<=50&&want.length>0&&live0.length===want.length&&live0.every(x=>x.rows.length>=MIN_Q_PER_MOCK&&x.rows.length<=MAX_Q_PER_MOCK);   /* 20-50 questions: already the right number of valid mocks */
+      const bad=!want.length||(!smallOk&&live0.map(x=>x.rows.length).join()!==want.join());
       const fp={label,f,template:live0[0].m,allCount:all.length,maxSort:Math.max(0,...all.map(m=>Number(m.sort_order)||0)),containers:[],moves:[],dropped:[],remove:[],hide:false};
 
       if(bad&&T<MIN_Q_PER_MOCK){
@@ -2631,12 +2648,11 @@ async function scanFix(){
 
       let conts=live0.map(x=>({m:x.m,secs:x.secs,rows:x.rows,keep:[...x.rows],isNew:false}));
       if(bad){
-        let sizes=planSets(T,size());
-        const n=sizes.length,szDesc=[...sizes].sort((a,b)=>b-a);
-        const sorted=[...live0].sort((a,b)=>b.rows.length-a.rows.length);
-        const keepC=sorted.slice(0,n),dropC=sorted.slice(n);
-        const c2=keepC.map((x,i)=>({m:x.m,secs:x.secs,rows:x.rows,size:szDesc[i],isNew:false}));
-        while(c2.length<n)c2.push({m:null,secs:[],rows:[],size:szDesc[c2.length],isNew:true});
+        const sizes=want;
+        const n=sizes.length;
+        const keepC=live0.slice(0,n),dropC=live0.slice(n);   /* mocks keep their order (Set 1, Set 2 ...) */
+        const c2=keepC.map((x,i)=>({m:x.m,secs:x.secs,rows:x.rows,size:sizes[i],isNew:false}));
+        while(c2.length<n)c2.push({m:null,secs:[],rows:[],size:sizes[c2.length],isNew:true});
         const free=[];
         dropC.forEach(x=>free.push(...x.rows));
         c2.forEach(c=>{if(c.rows.length>c.size){free.push(...c.rows.slice(c.size));c.keep=c.rows.slice(0,c.size)}else c.keep=[...c.rows]});
@@ -2652,7 +2668,7 @@ async function scanFix(){
           plan.rebalanced++;plan.created+=c2.filter(c=>c.isNew).length;plan.dropped+=dropC.length;
           lines.push(`↦ ${label}: ${live0.map(x=>x.rows.length).join(" + ")} → ${c2.map(c=>c.size).join(" + ")} questions${c2.some(c=>c.isNew)?" (new mock(s) created)":""}${leftoverRows.length?` (${leftoverRows.length} left free)`:""}`);
         }else{
-          lines.push(`ℹ ${label}: ${T} questions cannot be split into 20–30 mocks, kept as is`);
+          lines.push(`ℹ ${label}: ${T} questions cannot be re-balanced, kept as is`);
         }
       }
       conts.forEach((c,idx)=>{
@@ -2670,7 +2686,7 @@ async function scanFix(){
     }
     fixPlan={...plan,perQ};
     const shown=lines.slice(0,300);
-    fmsg(`<b>${plan.scanned} active chapter mock(s) scanned.</b>\n⏱ ${plan.timer} timer fix(es) · ↦ ${plan.rebalanced} chapter(s) re-balanced to 20–30 · + ${plan.created} new mock(s) · ${plan.dropped} mock(s) no longer needed (inactive) · ${plan.freed} question(s) left free · ✕ ${plan.hidden} chapter(s) under 20 questions hidden\n\n${esc(shown.join("\n")||"Everything is already correct.")}${lines.length>shown.length?"\n… and "+(lines.length-shown.length)+" more":""}`);
+    fmsg(`<b>${plan.scanned} active chapter mock(s) scanned.</b>\n⏱ ${plan.timer} timer fix(es) · ↦ ${plan.rebalanced} chapter(s) re-balanced to 25 per mock (last 20–30) · + ${plan.created} new mock(s) · ${plan.dropped} mock(s) no longer needed (inactive) · ${plan.freed} question(s) left free · ✕ ${plan.hidden} chapter(s) under 20 questions hidden\n\n${esc(shown.join("\n")||"Everything is already correct.")}${lines.length>shown.length?"\n… and "+(lines.length-shown.length)+" more":""}`);
     applyBtn.disabled=!plan.folders.length;
   }catch(e){fmsg(`<span class="err">Scan failed: ${esc(e.message)}</span>`)}
   finally{scanBtn.disabled=false}
