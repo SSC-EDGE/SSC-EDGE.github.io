@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 
-<title>SSC EDGE Bulk Import — SSC EDGE Question Bank</title>
+<title>SSC EDGE Bulk Hub</title>
 
 <script>
 document.documentElement.dataset.theme =
@@ -426,6 +426,20 @@ button.import-btn{
     font-size:21px;
   }
 }
+
+.hub-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.hub-tab{padding:10px 16px;border-radius:12px;border:1px solid rgba(139,92,246,.4);background:transparent;color:inherit;font-weight:700;cursor:pointer}
+.hub-tab.active{background:#7c3aed;color:#fff;border-color:#7c3aed}
+.hub-checks{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0}
+.hub-checks label{display:flex;gap:6px;align-items:center;font-size:14px}
+.hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:12px 0}
+.hub-grid label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700}
+.hub-grid select{padding:9px;border-radius:10px}
+.hist-row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid rgba(139,92,246,.3);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.hist-badge{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;border:1px solid rgba(139,92,246,.5);margin-left:6px}
+.hist-badge.ok{border-color:#22c55e;color:#22c55e}.hist-badge.warn{border-color:#f59e0b;color:#f59e0b}
+button.danger{background:#dc2626;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
+code{font-size:12px;word-break:break-all}
 </style>
 
 <style>
@@ -447,14 +461,67 @@ body.tool-bank #manualCard,body.tool-bank #bulkCard{display:none!important}
     <a class="back" href="admin.html">← Admin</a>
   </div>
 
-  <div class="tool-top"><a href="questions.html">← Question Bank</a><a href="bulk-import.html">Bulk Import</a><a href="create-questions.html">Create Questions</a><a href="question-manager.html">Question Manager</a><a href="mock-manager.html">Mock Manager</a><a href="chapter-mock-manager.html">Chapter-wise Mocks</a><a href="question-shift-manager.html">Shift Manager</a></div>
+  <div class="tool-top"><a href="admin-mock.html">Mock Manager</a><a href="admin-practice-drill.html">Practice Drill</a><a href="chapter-mock-generator.html">Chapter Mock Generator</a><a href="bulk-import.html">Bulk Import</a></div>
 <div id="status" class="status">
     Checking admin access...
   </div>
 
   <div id="app" style="display:none;">
 
-    <!-- BULK IMPORT -->
+    
+    <div class="hub-tabs">
+      <button class="hub-tab active" id="tab_import" onclick="setHubTab('import')">📥 Import</button>
+      <button class="hub-tab" id="tab_update" onclick="setHubTab('update')">✏️ Update existing</button>
+      <button class="hub-tab" id="tab_export" onclick="setHubTab('export')">📤 Export</button>
+      <button class="hub-tab" id="tab_history" onclick="setHubTab('history')">🕘 History</button>
+    </div>
+
+    <div class="card" id="updateCard" style="display:none">
+      <h2>✏️ Update existing questions</h2>
+      <div class="small-note">Download the sheet from the <b>Export</b> tab, change it in Excel, upload it here. Questions are found by <b>Question ID</b>, so no new question and no mock is created. Empty cells are ignored.<br>You can change: <b>Chapter</b> (new chapters are created), <b>Explanation</b>, <b>Correct</b> (A, B, C, D or A,C for more than one), <b>Bonus</b> (Yes/No), <b>Solution Image URL</b>, <b>Solution Video Link</b>.</div>
+      <div style="margin-top:12px"><input type="file" id="updFile" accept=".xlsx,.xls,.csv"></div>
+      <div class="hub-checks">
+        <label><input type="checkbox" id="updChapter" checked> Chapter</label>
+        <label><input type="checkbox" id="updExpl" checked> Explanation</label>
+        <label><input type="checkbox" id="updCorrect" checked> Correct answer(s)</label>
+        <label><input type="checkbox" id="updBonus" checked> Bonus</label>
+        <label><input type="checkbox" id="updImg" checked> Solution image</label>
+        <label><input type="checkbox" id="updVideo" checked> Solution video</label>
+        <label><input type="checkbox" id="updKeep"> Do not overwrite an explanation that already exists</label>
+      </div>
+      <div class="actions">
+        <button class="secondary" onclick="updateCheck()">1. Check file</button>
+        <button class="import-btn" id="updApplyBtn" onclick="updateApply()" disabled>2. Apply changes</button>
+      </div>
+      <div id="updResult" class="status" style="margin-top:12px;display:none"></div>
+    </div>
+
+    <div class="card" id="exportCard" style="display:none">
+      <h2>📤 Export all questions</h2>
+      <div class="small-note">One Excel file with every question: subject, chapter, exam, shift, question and options in both languages, correct answer, bonus, explanation, solution links and image links. Use the same file in <b>Update existing</b> to add chapters, explanations and more.</div>
+      <div class="hub-grid">
+        <label>Subject <select id="exSubject"></select></label>
+        <label>Chapter <select id="exChapter"><option value="">All</option><option value="needs">Only without a real chapter (Shift Import)</option><option value="real">Only with a real chapter</option></select></label>
+        <label>Explanation <select id="exExpl"><option value="">All</option><option value="missing">Only missing</option><option value="present">Only present</option></select></label>
+        <label>Exam <select id="exExam"></select></label>
+      </div>
+      <div class="hub-checks">
+        <label><input type="checkbox" id="exInfo" checked> Include exam and shift columns (a little slower)</label>
+        <label><input type="checkbox" id="exEmbed"> Put the pictures inside the sheet (slower; links are always included)</label>
+      </div>
+      <div class="actions"><button class="import-btn" id="exportBtn" onclick="exportQuestions()">Download Excel</button></div>
+      <div id="exportMsg" style="margin-top:12px;display:none"></div>
+    </div>
+
+    <div class="card" id="historyCard" style="display:none">
+      <h2>🕘 Import history</h2>
+      <div class="small-note">Latest imports and updates. If an import was wrong, use <b>Delete from database</b>. An import that stops halfway is removed automatically.</div>
+      <div id="historyNote" style="margin-top:10px"></div>
+      <div class="actions"><button class="secondary" onclick="loadHistory()">Refresh</button></div>
+      <div id="historyList" style="margin-top:10px"></div>
+    </div>
+
+<!-- BULK IMPORT -->
 
     <div class="card" id="bulkCard">
 
@@ -1384,6 +1451,7 @@ async function getOrCreateShiftFolder(subjectId,examDate,shiftNo){
     if(!retry.error&&retry.data?.length)return retry.data[0].id;
     throw insertError;
   }
+  if(UNDO)UNDO.groups.push(data.id);
   return data.id;
 }
 async function getOrCreateShiftImportChapter(subjectId){
@@ -1394,6 +1462,7 @@ async function getOrCreateShiftImportChapter(subjectId){
   const {data:created,error:createError}=await db.from("chapters").insert({subject_id:subjectId,name}).select("id").single();
   if(createError)throw createError;
   chapters.push({id:created.id,subject_id:subjectId,name});
+  if(UNDO)UNDO.chapters.push(created.id);
   return created.id;
 }
 async function nextFolderOrder(folderId){
@@ -1427,7 +1496,7 @@ function mockDateShiftKey(m){
 async function assignToExistingMocks(rows,summary,examId){
   const rs=rows.filter(r=>r.shiftWise&&r._qid).sort((a,b)=>a.rowNumber-b.rowNumber);
   if(!rs.length||!examId)return;
-  const mocks=await pageAll(()=>db.from("mock_tests").select("id,title,description,subject_id,test_type").eq("exam_id",examId).order("id"));
+  const mocks=await pageAll(()=>db.from("mock_tests").select("id,title,description,subject_id,test_type,total_questions").eq("exam_id",examId).order("id"));
   const byKey=new Map();
   mocks.forEach(m=>{const k=mockDateShiftKey(m);if(!k)return;if(!byKey.has(k))byKey.set(k,[]);byKey.get(k).push(m)});
 
@@ -1442,7 +1511,7 @@ async function assignToExistingMocks(rows,summary,examId){
   let sections=[],existing=[];
   for(let i=0;i<ids.length;i+=100){
     const part=ids.slice(i,i+100);
-    sections=sections.concat(await pageAll(()=>db.from("mock_test_sections").select("id,mock_test_id,subject_id,section_name").in("mock_test_id",part).order("id")));
+    sections=sections.concat(await pageAll(()=>db.from("mock_test_sections").select("id,mock_test_id,subject_id,section_name,question_count").in("mock_test_id",part).order("id")));
     existing=existing.concat(await pageAll(()=>db.from("mock_test_questions").select("mock_test_id,question_id,section_id,question_order").in("mock_test_id",part).order("id")));
   }
   const have=new Set(existing.map(e=>`${e.mock_test_id}|${e.question_id}`));
@@ -1475,8 +1544,8 @@ async function assignToExistingMocks(rows,summary,examId){
     const {error}=await db.from("mock_test_questions").insert(inserts.slice(i,i+200));
     if(error)throw error;
   }
-  for(const sid of touchedSec)await db.from("mock_test_sections").update({question_count:secCount.get(sid)}).eq("id",sid);
-  for(const mid of touchedMock)await db.from("mock_tests").update({total_questions:mockTotal.get(mid)}).eq("id",mid);
+  for(const sid of touchedSec){if(UNDO)UNDO.sectionCounts.push({id:sid,old:(sections.find(x=>String(x.id)===sid)||{}).question_count});await db.from("mock_test_sections").update({question_count:secCount.get(sid)}).eq("id",sid);}
+  for(const mid of touchedMock){if(UNDO)UNDO.mockTotals.push({id:mid,old:(mocks.find(x=>String(x.id)===mid)||{}).total_questions});await db.from("mock_tests").update({total_questions:mockTotal.get(mid)}).eq("id",mid);}
   added.forEach((n,label)=>summary.assigned.push(`${label}: +${n} questions`));
   rs.length&&!inserts.length&&summary.warnings.push("Matching mocks were found, but they have no section for these subjects (or the questions were already in them).");
 }
@@ -1566,11 +1635,13 @@ async function getChapterFolder(subjectId,subjectName,chapterName,warnings,examI
     const rname=gname||"Chapter Wise";
     const {data:created,error:e1}=await db.from("mock_folders").insert({exam_id:examId,subject_id:subjectId,name:rname,display_name:rname,folder_type:"CHAPTER",parent_id:null,is_active:true,sort_order:all.filter(f=>!f.parent_id).length+1}).select("id").single();
     if(e1)throw e1;
+    if(UNDO)UNDO.folders.push(created.id);
     root={id:created.id};
   }
   const sibs=all.filter(f=>String(f.parent_id||"")===String(root.id)).length;
   const {data:created2,error:e2}=await db.from("mock_folders").insert({exam_id:examId,subject_id:subjectId,name:chapterName,display_name:chapterName,folder_type:"CHAPTER",parent_id:root.id,is_active:true,sort_order:sibs+1}).select("id").single();
   if(e2)throw e2;
+  if(UNDO)UNDO.folders.push(created2.id);
   return created2.id;
 }
 /* Splits each chapter's imported questions into mocks (20+ questions each) and puts them in the chapter's folder. */
@@ -1616,6 +1687,7 @@ async function createChapterWiseMocks(rows,summary){
           }).select("id").single();
           if(mErr)throw mErr;
           mockId=mock.id;
+          if(UNDO)UNDO.mocks.push(mockId);
           const {data:sec,error:sErr}=await db.from("mock_test_sections").insert({
             mock_test_id:mockId,subject_id:g.subjectId,section_name:"Chapter Questions",
             duration_minutes:duration,question_count:chunk.length,section_order:1
@@ -1657,12 +1729,17 @@ async function importAllQuestions(){
   let imported = 0;
   let failed = 0;
   const failures = [];
+  UNDO = newUndo(); importCancel = false;
+  let batchId = null;
+  const importFileEl = document.querySelector('#bulkCard input[type="file"]');
+  const importFileName = (importFileEl && importFileEl.files && importFileEl.files[0] && importFileEl.files[0].name) || "import";
   const BATCH_SIZE = 25;
   const folderCache = new Map();
   const chapterCache = new Map();
   const orderCache = new Map();
 
   try {
+    batchId = await startBatch("import", importFileName, validRows.length, { exam_id: document.getElementById("assignExam").value || null });
     // Create any chapters that do not exist yet (once per subject + name).
     const newChapterMap = new Map();
     for (const r of validRows) {
@@ -1676,6 +1753,7 @@ async function importAllQuestions(){
             .insert({ subject_id: r.subjectId, name: r.chapterName.trim() }).select("id,name,subject_id").single();
           if (chErr) throw new Error(`Could not create chapter "${r.chapterName}": ${chErr.message}`);
           chapters.push(created);
+          UNDO.chapters.push(created.id);
           newChapterMap.set(key, created.id);
         }
       }
@@ -1713,7 +1791,8 @@ async function importAllQuestions(){
 
     for (let offset = 0; offset < validRows.length; offset += BATCH_SIZE) {
       const batch = validRows.slice(offset, offset + BATCH_SIZE);
-      resultBox.innerHTML = `<div class="status">Importing questions ${offset + 1}–${Math.min(offset + batch.length, validRows.length)} of ${validRows.length}...</div>`;
+      if (importCancel) throw new Error("Import cancelled by admin");
+      resultBox.innerHTML = `<div class="status">Importing questions ${offset + 1}–${Math.min(offset + batch.length, validRows.length)} of ${validRows.length}... <button class="secondary" style="margin-left:10px" onclick="cancelImportNow()">Cancel and undo</button></div>`;
 
       let insertedQuestions = [];
       try {
@@ -1734,6 +1813,7 @@ async function importAllQuestions(){
         if (qError) throw qError;
         if (!qData || qData.length !== batch.length) throw new Error("Database returned an unexpected number of inserted questions.");
         insertedQuestions = qData;
+        UNDO.questions.push(...qData.map(q => q.id));
 
         // Supabase returns inserted rows in insert order for this bulk insert.
         const optionPayload = [];
@@ -1761,6 +1841,7 @@ async function importAllQuestions(){
         }
         batch.forEach((r, index) => { r._qid = insertedQuestions[index].id; });
         imported += batch.length;
+        await touchBatch(batchId, UNDO);
       } catch (error) {
         // Clean up this batch if a later step fails, preventing orphaned questions.
         if (insertedQuestions.length) {
@@ -1769,8 +1850,7 @@ async function importAllQuestions(){
           await db.from("question_options").delete().in("question_id", ids);
           await db.from("questions").delete().in("id", ids);
         }
-        failed += batch.length;
-        failures.push(`Rows ${batch[0].rowNumber}–${batch[batch.length-1].rowNumber}: ${error.message || "Unknown database error"}`);
+        throw new Error(`Rows ${batch[0].rowNumber}–${batch[batch.length-1].rowNumber}: ${error.message || "Unknown database error"}`);
       }
     }
 
@@ -1778,14 +1858,15 @@ async function importAllQuestions(){
     const assignExamId = document.getElementById("assignExam").value;
     if (assignExamId && validRows.some(r => r.shiftWise)) {
       resultBox.innerHTML = `<div class="status">Adding questions to existing mocks...</div>`;
-      try { await assignToExistingMocks(validRows, mockSummary, assignExamId); }
-      catch (err) { mockSummary.failures.push("Adding to mocks: " + (err.message || "Unknown error")); }
+      await assignToExistingMocks(validRows, mockSummary, assignExamId);
+      if (mockSummary.failures.length) throw new Error(mockSummary.failures.join(" | "));
     }
     if (validRows.some(r => r.chapterWise)) {
       resultBox.innerHTML = `<div class="status">Creating chapter-wise mocks...</div>`;
-      try { await createChapterWiseMocks(validRows, mockSummary); }
-      catch (err) { mockSummary.failures.push(err.message || "Unknown error"); }
+      await createChapterWiseMocks(validRows, mockSummary);
+      if (mockSummary.failures.length) throw new Error(mockSummary.failures.join(" | "));
     }
+    await finishBatch(batchId, "done", UNDO, { exam_id: assignExamId || null, file: importFileName });
     const mockHtml = (mockSummary.assigned.length ? `<div class="import-success" style="margin-top:8px;">✓ Added to existing mocks:<br><span style="font-weight:normal;color:var(--text)">${escapeHtml(mockSummary.assigned.join("\n"))}</span></div>` : "")
       + (mockSummary.mocks.length ? `<div class="import-success" style="margin-top:8px;">✓ ${mockSummary.mocks.length} chapter-wise mocks created:<br><span style="font-weight:normal;color:var(--text)">${escapeHtml(mockSummary.mocks.join("\n"))}</span></div>` : "")
       + (mockSummary.warnings.length ? `<div class="import-warning" style="margin-top:8px;">${escapeHtml([...new Set(mockSummary.warnings)].join("\n"))}</div>` : "")
@@ -1796,8 +1877,17 @@ async function importAllQuestions(){
     </div>`;
   } catch(error) {
     console.error(error);
-    resultBox.innerHTML = `<div class="status"><div class="import-error">Import failed: ${escapeHtml(error.message || "Unknown error")}</div></div>`;
+    const why = error.message || "Unknown error";
+    resultBox.innerHTML = `<div class="status"><div class="import-error">Import stopped: ${escapeHtml(why)}<br>Removing everything this import added...</div></div>`;
+    let rbErrors = [];
+    try { rbErrors = await rollbackUndo(UNDO, false); } catch (e) { rbErrors.push(e.message || String(e)); }
+    await finishBatch(batchId, rbErrors.length ? "rollback_incomplete" : "rolled_back", UNDO, { error: why, rollback_errors: rbErrors });
+    imported = 0;
+    resultBox.innerHTML = `<div class="status"><div class="import-error">Import stopped: ${escapeHtml(why)}</div>`
+      + (rbErrors.length ? `<div class="import-warning" style="margin-top:8px;">Some data could not be removed automatically. Open the History tab and use Delete from database:<br>${escapeHtml(rbErrors.slice(0, 8).join("\n"))}</div>`
+                         : `<div class="import-success" style="margin-top:8px;">✓ Nothing was saved. Every change of this import was removed.</div>`) + `</div>`;
   } finally {
+    UNDO = null; importCancel = false;
     button.disabled = false;
     button.textContent = imported ? "Import Completed" : "Import All Valid Questions";
   }
@@ -1973,6 +2063,640 @@ function escapeHtml(value){
   if(!admin) return;
   await loadLookups();
 })();
+
+/* ======================================================================
+   BULK HUB: undo log, import history, update existing, export
+   ====================================================================== */
+let UNDO = null, importCancel = false;
+let EXT = false;                       // bulk_import_batches has status / kind / details columns
+let UPD = null, updCancel = false;
+function newUndo(){ return { questions:[], chapters:[], groups:[], folders:[], mocks:[], sectionCounts:[], mockTotals:[] }; }
+function cancelImportNow(){ importCancel = true; }
+function cancelUpdateNow(){ updCancel = true; }
+const $h = id => document.getElementById(id);
+function chunkArr(a, n){ const o = []; for(let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; }
+async function pg(build){
+  const out = [];
+  for(let from = 0; ; from += 1000){
+    const { data, error } = await build().range(from, from + 999);
+    if(error) throw error;
+    out.push(...(data || []));
+    if(!data || data.length < 1000) break;
+  }
+  return out;
+}
+async function delIn(table, col, ids, size = 100){
+  for(const part of chunkArr(ids, size)){
+    const { error } = await db.from(table).delete().in(col, part);
+    if(error) throw error;
+  }
+}
+async function headCount(table, col, val){
+  const { count, error } = await db.from(table).select("id", { count:"exact", head:true }).eq(col, val);
+  if(error) throw error;
+  return count || 0;
+}
+
+/* ---------- history rows ---------- */
+async function detectExt(){
+  const r = await db.from("bulk_import_batches").select("id,status,kind,details").limit(1);
+  EXT = !r.error;
+  return EXT;
+}
+async function startBatch(kind, fileName, count, details){
+  try{
+    const row = { file_name: fileName, question_count: count, question_ids: [] };
+    if(EXT){ row.status = "running"; row.kind = kind; row.details = { ...(details || {}), heartbeat: Date.now() }; }
+    const { data, error } = await db.from("bulk_import_batches").insert(row).select("id").single();
+    if(error){ console.warn("history not saved:", error.message); return null; }
+    return data.id;
+  }catch(e){ console.warn(e); return null; }
+}
+function undoSnapshot(U){
+  return { chapters:U.chapters, groups:U.groups, folders:U.folders, mocks:U.mocks, sectionCounts:U.sectionCounts, mockTotals:U.mockTotals };
+}
+async function touchBatch(id, U){
+  if(!id) return;
+  try{
+    const patch = { question_ids: [...new Set(U.questions)] };
+    if(EXT) patch.details = { ...undoSnapshot(U), heartbeat: Date.now() };
+    await db.from("bulk_import_batches").update(patch).eq("id", id);
+  }catch(e){ console.warn(e); }
+}
+async function finishBatch(id, status, U, extra){
+  if(!id) return;
+  try{
+    const ids = [...new Set(U.questions)];
+    if(!EXT){
+      if(status !== "done") await db.from("bulk_import_batches").delete().eq("id", id);
+      else await db.from("bulk_import_batches").update({ question_ids: ids, question_count: ids.length }).eq("id", id);
+      return;
+    }
+    await db.from("bulk_import_batches").update({
+      status, question_ids: ids, question_count: ids.length,
+      details: { ...undoSnapshot(U), ...(extra || {}), finished: Date.now() }
+    }).eq("id", id);
+  }catch(e){ console.warn(e); }
+}
+
+/* ---------- remove everything an import created ---------- */
+async function rollbackUndo(U, recount){
+  const errs = [];
+  const step = async (label, fn) => { try{ await fn(); }catch(e){ errs.push(label + ": " + (e.message || e)); } };
+  const qids = [...new Set(U.questions || [])];
+  const mocks = U.mocks || [];
+  if(mocks.length){
+    await step("mock links", () => delIn("mock_test_questions", "mock_test_id", mocks));
+    await step("mock sections", () => delIn("mock_test_sections", "mock_test_id", mocks));
+    await step("mocks", () => delIn("mock_tests", "id", mocks));
+  }
+  if(qids.length){
+    await step("mock links of questions", () => delIn("mock_test_questions", "question_id", qids));
+    await step("shift links", () => delIn("question_shift_group_questions", "question_id", qids));
+    await step("options", () => delIn("question_options", "question_id", qids));
+    await step("questions", () => delIn("questions", "id", qids));
+  }
+  for(const s of (U.sectionCounts || [])){
+    await step("section count", async () => {
+      const n = recount ? await headCount("mock_test_questions", "section_id", s.id) : s.old;
+      if(n === undefined || n === null) return;
+      const { error } = await db.from("mock_test_sections").update({ question_count: n }).eq("id", s.id);
+      if(error) throw error;
+    });
+  }
+  for(const m of (U.mockTotals || [])){
+    await step("mock total", async () => {
+      const n = recount ? await headCount("mock_test_questions", "mock_test_id", m.id) : m.old;
+      if(n === undefined || n === null) return;
+      const { error } = await db.from("mock_tests").update({ total_questions: n }).eq("id", m.id);
+      if(error) throw error;
+    });
+  }
+  for(const g of (U.groups || [])){
+    await step("shift paper", async () => {
+      if(await headCount("question_shift_group_questions", "group_id", g) === 0){
+        const { error } = await db.from("question_shift_groups").delete().eq("id", g);
+        if(error) throw error;
+      }
+    });
+  }
+  for(const f of (U.folders || [])){
+    await step("folder", async () => {
+      if(await headCount("mock_tests", "folder_id", f) === 0 && await headCount("mock_folders", "parent_id", f) === 0){
+        const { error } = await db.from("mock_folders").delete().eq("id", f);
+        if(error) throw error;
+      }
+    });
+  }
+  for(const c of (U.chapters || [])){
+    await step("chapter", async () => {
+      if(await headCount("questions", "chapter_id", c) === 0){
+        const { error } = await db.from("chapters").delete().eq("id", c);
+        if(error) throw error;
+        const i = chapters.findIndex(x => String(x.id) === String(c));
+        if(i >= 0) chapters.splice(i, 1);
+      }
+    });
+  }
+  return errs;
+}
+async function undoUpdateRows(oldRows, createdChapters){
+  const errs = [];
+  for(const o of oldRows || []){
+    try{
+      if(o.f && Object.keys(o.f).length){
+        const { error } = await db.from("questions").update(o.f).eq("id", o.id);
+        if(error) throw error;
+      }
+      for(const op of (o.o || [])){
+        const { error } = await db.from("question_options").update({ is_correct: op.c }).eq("id", op.id);
+        if(error) throw error;
+      }
+    }catch(e){ errs.push("question " + o.id + ": " + (e.message || e)); }
+  }
+  for(const c of createdChapters || []){
+    try{
+      if(await headCount("questions", "chapter_id", c) === 0){
+        await db.from("chapters").delete().eq("id", c);
+        const i = chapters.findIndex(x => String(x.id) === String(c));
+        if(i >= 0) chapters.splice(i, 1);
+      }
+    }catch(e){ errs.push("chapter " + c + ": " + (e.message || e)); }
+  }
+  return errs;
+}
+
+/* ---------- tabs ---------- */
+function setHubTab(t){
+  const map = { import:"bulkCard", update:"updateCard", export:"exportCard", history:"historyCard" };
+  Object.keys(map).forEach(k => {
+    $h(map[k]).style.display = k === t ? "" : "none";
+    $h("tab_" + k).classList.toggle("active", k === t);
+  });
+  if(t === "export") fillExportFilters();
+  if(t === "history") loadHistory();
+}
+
+/* ---------- history tab ---------- */
+function fmtDate(v){ try{ return new Date(v).toLocaleString(); }catch(e){ return v || ""; } }
+async function loadHistory(){
+  const box = $h("historyList");
+  box.innerHTML = '<div class="small-note">Loading...</div>';
+  try{
+    const recovered = await recoverStale();
+    const { data, error } = await db.from("bulk_import_batches").select("*").order("created_at", { ascending:false }).limit(60);
+    if(error) throw error;
+    $h("historyNote").innerHTML =
+      (EXT ? "" : `<div class="import-warning">History works in basic mode. For crash-safe imports, undo of chapter/mock changes and update history, run this once in Supabase SQL editor:<br><code>alter table bulk_import_batches add column if not exists status text default 'done', add column if not exists kind text default 'import', add column if not exists details jsonb;</code></div>`) +
+      (recovered.length ? `<div class="import-success">${recovered.length} unfinished import(s) were found and removed automatically.</div>` : "");
+    const rows = data || [];
+    box.innerHTML = rows.length ? rows.map(r => {
+      const kind = (EXT && r.kind) || "import";
+      const status = (EXT && r.status) || "done";
+      const d = (EXT && r.details) || {};
+      const info = [
+        d.chapters && d.chapters.length ? "chapters +" + d.chapters.length : "",
+        d.groups && d.groups.length ? "shift papers +" + d.groups.length : "",
+        d.mocks && d.mocks.length ? "mocks +" + d.mocks.length : "",
+        d.fields ? Object.entries(d.fields).filter(e => e[1]).map(e => e[0] + " " + e[1]).join(", ") : ""
+      ].filter(Boolean).join(" • ");
+      const canDelete = status === "done" || status === "rollback_incomplete" || (status === "running");
+      const bad = status === "rolled_back" || status === "deleted" || status === "rollback_incomplete";
+      return `
+        <div class="hist-row" style="${bad ? "opacity:.65" : ""}">
+          <div style="flex:1;min-width:220px">
+            <b>${escapeHtml(r.file_name || "(no file name)")}</b>
+            <span class="hist-badge">${kind === "update" ? "UPDATE" : "IMPORT"}</span>
+            <span class="hist-badge ${status === "done" ? "ok" : "warn"}">${escapeHtml(status.replace("_", " "))}</span><br>
+            <small>${escapeHtml(fmtDate(r.created_at))} • ${(r.question_ids || []).length || r.question_count || 0} questions${info ? " • " + escapeHtml(info) : ""}</small>
+            ${d.error ? `<br><small style="color:#f87171">${escapeHtml(d.error)}</small>` : ""}
+          </div>
+          <div class="actions" style="margin:0">
+            <button class="secondary" onclick="viewBatch('${r.id}')">View</button>
+            ${canDelete ? `<button class="danger" onclick="deleteBatch('${r.id}')">${kind === "update" ? "Undo changes" : "Delete from database"}</button>` : ""}
+          </div>
+        </div>`;
+    }).join("") : '<div class="small-note">No imports yet.</div>';
+  }catch(e){ box.innerHTML = `<div class="import-error">${escapeHtml(e.message || e)}</div>`; }
+}
+async function viewBatch(id){
+  try{
+    const { data, error } = await db.from("bulk_import_batches").select("*").eq("id", id).single();
+    if(error) throw error;
+    const ids = (data.question_ids || []).slice(0, 15);
+    let lines = [];
+    if(ids.length){
+      const q = await db.from("questions").select("id,question_text").in("id", ids);
+      lines = (q.data || []).map(x => "#" + x.id + "  " + String(x.question_text || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").slice(0, 110));
+    }
+    alert(`${data.file_name || "(no file)"}\n${fmtDate(data.created_at)}\n${(data.question_ids || []).length} questions\n\nFirst questions:\n${lines.join("\n") || "none left"}`);
+  }catch(e){ alert(e.message || e); }
+}
+async function deleteBatch(id){
+  try{
+    const { data: row, error } = await db.from("bulk_import_batches").select("*").eq("id", id).single();
+    if(error) throw error;
+    const kind = (EXT && row.kind) || "import";
+    const d = (EXT && row.details) || {};
+    if(kind === "update"){
+      if(!(d.old && d.old.length)) return alert("This update has no saved old values, so it cannot be undone.");
+      if(!confirm(`Undo this update? ${d.old.length} questions will go back to their old values.`)) return;
+      const errs = await undoUpdateRows(d.old, d.chapters || []);
+      if(errs.length) alert("Some questions could not be restored:\n" + errs.slice(0, 10).join("\n"));
+      await db.from("bulk_import_batches").update({ status: errs.length ? "rollback_incomplete" : "deleted" }).eq("id", id);
+      return loadHistory();
+    }
+    const qids = (row.question_ids || []).map(Number).filter(Boolean);
+    let answers = 0;
+    for(const part of chunkArr(qids, 100)){
+      const r = await db.from("user_answers").select("id", { count:"exact", head:true }).in("question_id", part);
+      if(r.error) throw r.error;
+      answers += r.count || 0;
+    }
+    if(answers > 0) return alert(`Cannot delete: students have already answered these questions (${answers} saved answers).`);
+    let links = 0;
+    for(const part of chunkArr(qids, 100)){
+      const r = await db.from("mock_test_questions").select("id", { count:"exact", head:true }).in("question_id", part);
+      links += r.count || 0;
+    }
+    const txt = `Delete this import from the database?\n\n${qids.length} questions\n${links} mock links\n${(d.mocks || []).length} mocks created by it\n${(d.chapters || []).length} new chapters (removed only if empty)\n${(d.groups || []).length} new shift papers (removed only if empty)\n\nThis cannot be undone.`;
+    if(!confirm(txt)) return;
+    const errs = await rollbackUndo({ questions: qids, chapters: d.chapters || [], groups: d.groups || [], folders: d.folders || [], mocks: d.mocks || [], sectionCounts: d.sectionCounts || [], mockTotals: d.mockTotals || [] }, true);
+    if(EXT) await db.from("bulk_import_batches").update({ status: errs.length ? "rollback_incomplete" : "deleted" }).eq("id", id);
+    else if(!errs.length) await db.from("bulk_import_batches").delete().eq("id", id);
+    if(errs.length) alert("Some data could not be removed:\n" + errs.slice(0, 10).join("\n"));
+    loadHistory();
+  }catch(e){ alert(e.message || e); }
+}
+/* an import / update that was left running (browser closed, power cut) is removed automatically */
+async function recoverStale(){
+  if(!EXT) return [];
+  const done = [];
+  try{
+    const { data } = await db.from("bulk_import_batches").select("*").eq("status", "running");
+    for(const row of data || []){
+      const d = row.details || {};
+      if(Date.now() - Number(d.heartbeat || 0) < 3 * 60 * 1000) continue;
+      let errs = [];
+      if((row.kind || "import") === "update") errs = await undoUpdateRows(d.old || [], d.chapters || []);
+      else errs = await rollbackUndo({ questions: (row.question_ids || []).map(Number), chapters: d.chapters || [], groups: d.groups || [], folders: d.folders || [], mocks: d.mocks || [], sectionCounts: d.sectionCounts || [], mockTotals: d.mockTotals || [] }, false);
+      await db.from("bulk_import_batches").update({ status: errs.length ? "rollback_incomplete" : "rolled_back", details: { ...d, error: "Stopped before it finished. Removed automatically.", rollback_errors: errs } }).eq("id", row.id);
+      done.push(row.id);
+    }
+  }catch(e){ console.warn(e); }
+  return done;
+}
+
+/* ---------- UPDATE EXISTING QUESTIONS ---------- */
+const hk = h => String(h || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+function pick(row, names){ for(const k of Object.keys(row)){ if(names.includes(hk(k))) return row[k]; } return undefined; }
+function parseBoolCell(v){
+  const s = String(v ?? "").trim().toLowerCase();
+  if(!s) return null;
+  if(["yes","y","true","1","bonus"].includes(s)) return true;
+  if(["no","n","false","0"].includes(s)) return false;
+  return undefined;
+}
+function parseCorrectCell(v){
+  const s = String(v ?? "").toUpperCase();
+  if(!s.trim()) return null;
+  const letters = [...new Set(s.match(/[A-E]/g) || [])];
+  return letters.length ? letters.sort() : undefined;
+}
+function labelsFromQuestion(q, opts){
+  if(Array.isArray(q.correct_options) && q.correct_options.length) return q.correct_options.map(x => String(x).toUpperCase()).sort();
+  return (opts || []).filter(o => o.is_correct).map(o => String(o.option_label).toUpperCase()).sort();
+}
+function updResult(html){ const b = $h("updResult"); b.style.display = ""; b.innerHTML = html; }
+async function updateCheck(){
+  UPD = null; $h("updApplyBtn").disabled = true;
+  const file = $h("updFile").files[0];
+  if(!file) return alert("Choose the Excel file first (the one downloaded from the Export tab).");
+  try{
+    updResult("Reading file...");
+    const wb = XLSX.read(await file.arrayBuffer(), { type:"array" });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval:"" });
+    if(!rows.length) return updResult('<div class="import-error">The file is empty.</div>');
+    const useChapter = $h("updChapter").checked, useExpl = $h("updExpl").checked, useCorrect = $h("updCorrect").checked,
+          useBonus = $h("updBonus").checked, useImg = $h("updImg").checked, useVid = $h("updVideo").checked, keep = $h("updKeep").checked;
+    const problems = [];
+    const items = [];
+    const idRows = [];
+    rows.forEach((r, i) => {
+      const id = Number(pick(r, ["questionid", "id"]));
+      if(!id){ problems.push(`Row ${i + 2}: no Question ID`); return; }
+      idRows.push({ id, r, rowNo: i + 2 });
+    });
+    const ids = [...new Set(idRows.map(x => x.id))];
+    const qmap = new Map(), omap = new Map();
+    for(const part of chunkArr(ids, 100)){
+      const [q, o] = await Promise.all([
+        db.from("questions").select("id,subject_id,chapter_id,explanation,correct_options,is_bonus,solution_image_url,solution_video_url").in("id", part),
+        useCorrect ? db.from("question_options").select("id,question_id,option_label,is_correct").in("question_id", part) : Promise.resolve({ data: [] })
+      ]);
+      if(q.error) throw q.error;
+      if(o.error) throw o.error;
+      (q.data || []).forEach(x => qmap.set(x.id, x));
+      (o.data || []).forEach(x => { if(!omap.has(x.question_id)) omap.set(x.question_id, []); omap.get(x.question_id).push(x); });
+    }
+    const newCh = new Map();
+    const counts = { chapter:0, explanation:0, correct:0, bonus:0, "solution image":0, "solution video":0 };
+    let same = 0;
+    const seen = new Set();
+    for(const { id, r, rowNo } of idRows){
+      const q = qmap.get(id);
+      if(!q){ problems.push(`Row ${rowNo}: question ${id} not found in the database`); continue; }
+      if(seen.has(id)){ problems.push(`Row ${rowNo}: question ${id} appears twice in the file (first one used)`); continue; }
+      seen.add(id);
+      const patch = {}, old = {};
+      let newChapter = null, optFlags = null;
+      if(useChapter){
+        const name = String(pick(r, ["chapter"]) ?? "").trim();
+        if(name){
+          const ch = findChapter(name, q.subject_id);
+          if(ch){ if(String(ch.id) !== String(q.chapter_id)){ patch.chapter_id = ch.id; old.chapter_id = q.chapter_id; } }
+          else{
+            const key = q.subject_id + "|" + normalizeHeader(name);
+            if(!newCh.has(key)) newCh.set(key, { subject_id: q.subject_id, name });
+            newChapter = key; old.chapter_id = q.chapter_id;
+          }
+        }
+      }
+      if(useExpl){
+        const t = String(pick(r, ["explanation", "solution"]) ?? "").trim();
+        if(t && t !== String(q.explanation || "").trim() && !(keep && String(q.explanation || "").trim())){ patch.explanation = t; old.explanation = q.explanation; }
+      }
+      if(useCorrect){
+        const c = parseCorrectCell(pick(r, ["correct", "correctanswer", "correctoptions", "answer"]));
+        if(c === undefined) problems.push(`Row ${rowNo}: correct answer "${pick(r, ["correct", "correctanswer", "correctoptions", "answer"])}" is not valid (use A, B, C, D or A,C)`);
+        else if(c){
+          const opts = omap.get(id) || [];
+          const have = opts.map(o => String(o.option_label).toUpperCase());
+          if(c.some(l => !have.includes(l))) problems.push(`Row ${rowNo}: question ${id} has no option ${c.filter(l => !have.includes(l)).join(",")}`);
+          else if(c.join() !== labelsFromQuestion(q, opts).join()){
+            patch.correct_options = c; old.correct_options = q.correct_options;
+            optFlags = opts.filter(o => (c.includes(String(o.option_label).toUpperCase())) !== !!o.is_correct)
+              .map(o => ({ id: o.id, to: c.includes(String(o.option_label).toUpperCase()), was: !!o.is_correct }));
+          }
+        }
+      }
+      if(useBonus){
+        const b = parseBoolCell(pick(r, ["bonus", "isbonus"]));
+        if(b === undefined) problems.push(`Row ${rowNo}: Bonus must be Yes or No`);
+        else if(b !== null && b !== !!q.is_bonus){ patch.is_bonus = b; old.is_bonus = q.is_bonus; }
+      }
+      if(useImg){
+        const u = String(pick(r, ["solutionimageurl", "solutionimage", "solutionimagelink"]) ?? "").trim();
+        if(u && u !== String(q.solution_image_url || "")){ patch.solution_image_url = u; old.solution_image_url = q.solution_image_url; }
+      }
+      if(useVid){
+        const u = String(pick(r, ["solutionvideolink", "videolink", "solutionvideourl", "solutionvideo"]) ?? "").trim();
+        if(u && u !== String(q.solution_video_url || "")){ patch.solution_video_url = u; old.solution_video_url = q.solution_video_url; }
+      }
+      const changed = Object.keys(patch).length || newChapter;
+      if(!changed){ same++; continue; }
+      if(patch.chapter_id !== undefined || newChapter) counts.chapter++;
+      if(patch.explanation !== undefined) counts.explanation++;
+      if(patch.correct_options !== undefined) counts.correct++;
+      if(patch.is_bonus !== undefined) counts.bonus++;
+      if(patch.solution_image_url !== undefined) counts["solution image"]++;
+      if(patch.solution_video_url !== undefined) counts["solution video"]++;
+      items.push({ id, rowNo, patch, old, newChapter, optFlags });
+    }
+    UPD = { items, newCh: [...newCh.entries()], counts, fileName: file.name };
+    const lines = Object.entries(counts).filter(e => e[1]).map(e => `${e[0]}: ${e[1]} questions`);
+    updResult(`
+      <div class="${items.length ? "import-success" : "import-warning"}">${items.length ? "✓" : "!"} ${rows.length} rows read • ${items.length} questions will change • ${same} already up to date</div>
+      ${lines.length ? `<div class="small-note" style="margin-top:8px">${lines.map(escapeHtml).join("<br>")}</div>` : ""}
+      ${newCh.size ? `<div class="small-note" style="margin-top:8px">New chapters to create: ${[...newCh.values()].map(c => escapeHtml(c.name)).join(", ")}</div>` : ""}
+      ${problems.length ? `<div class="import-warning" style="margin-top:8px">${problems.length} row(s) skipped:<br>${problems.slice(0, 30).map(escapeHtml).join("<br>")}${problems.length > 30 ? "<br>..." : ""}</div>` : ""}`);
+    $h("updApplyBtn").disabled = !items.length;
+  }catch(e){ updResult(`<div class="import-error">${escapeHtml(e.message || e)}</div>`); }
+}
+async function updateApply(){
+  if(!UPD || !UPD.items.length) return;
+  if(!confirm(`Apply changes to ${UPD.items.length} existing questions? No new questions and no mocks are created. If anything fails, everything is put back automatically.`)) return;
+  const btn = $h("updApplyBtn"); btn.disabled = true;
+  updCancel = false;
+  const U = { oldRows: [], created: [] };
+  const items = UPD.items;
+  const show = m => updResult(`<div class="status">${m} <button class="secondary" style="margin-left:10px" onclick="cancelUpdateNow()">Cancel and undo</button></div>`);
+  let batchId = null;
+  try{
+    show("Saving a copy of the old values...");
+    items.forEach(it => U.oldRows.push({ id: it.id, f: it.old, o: (it.optFlags || []).map(x => ({ id: x.id, c: x.was })) }));
+    batchId = await startBatch("update", UPD.fileName, items.length, { old: U.oldRows, chapters: [] });
+    const chIds = new Map();
+    for(const [key, c] of UPD.newCh){
+      const { data, error } = await db.from("chapters").insert({ subject_id: c.subject_id, name: c.name }).select("id,name,subject_id").single();
+      if(error) throw new Error(`Could not create chapter "${c.name}": ${error.message}`);
+      chapters.push(data); chIds.set(key, data.id); U.created.push(data.id);
+    }
+    if(batchId && EXT) await db.from("bulk_import_batches").update({ details: { old: U.oldRows, chapters: U.created, heartbeat: Date.now() } }).eq("id", batchId);
+    let idx = 0, doneN = 0, stop = null;
+    const worker = async () => {
+      while(idx < items.length && !stop){
+        if(updCancel){ stop = new Error("Cancelled by admin"); return; }
+        const it = items[idx++];
+        try{
+          const patch = { ...it.patch };
+          if(it.newChapter) patch.chapter_id = chIds.get(it.newChapter);
+          if(Object.keys(patch).length){
+            const { error } = await db.from("questions").update(patch).eq("id", it.id);
+            if(error) throw error;
+          }
+          for(const op of (it.optFlags || [])){
+            const { error } = await db.from("question_options").update({ is_correct: op.to }).eq("id", op.id);
+            if(error) throw error;
+          }
+          doneN++;
+          if(doneN % 25 === 0){
+            show(`Updating ${doneN} of ${items.length}...`);
+            if(batchId && EXT) await db.from("bulk_import_batches").update({ details: { old: U.oldRows, chapters: U.created, heartbeat: Date.now() } }).eq("id", batchId);
+          }
+        }catch(e){ stop = new Error(`Question ${it.id} (row ${it.rowNo}): ${e.message || e}`); }
+      }
+    };
+    await Promise.all(Array.from({ length: 5 }, worker));
+    if(stop) throw stop;
+    const ids = items.map(i => i.id);
+    if(batchId){
+      await db.from("bulk_import_batches").update(EXT
+        ? { status: "done", question_ids: ids, question_count: ids.length, details: { old: U.oldRows, chapters: U.created, fields: UPD.counts, finished: Date.now() } }
+        : { question_ids: ids, question_count: ids.length }).eq("id", batchId);
+    }
+    updResult(`<div class="import-success">✓ ${items.length} questions updated.</div><div class="small-note" style="margin-top:8px">${Object.entries(UPD.counts).filter(e => e[1]).map(e => escapeHtml(e[0]) + ": " + e[1]).join("<br>")}</div>`);
+    UPD = null;
+  }catch(e){
+    updResult(`<div class="import-error">Update stopped: ${escapeHtml(e.message || e)}<br>Putting every question back...</div>`);
+    const errs = await undoUpdateRows(U.oldRows, U.created);
+    if(batchId){
+      if(EXT) await db.from("bulk_import_batches").update({ status: errs.length ? "rollback_incomplete" : "rolled_back", details: { old: U.oldRows, chapters: U.created, error: e.message || String(e), rollback_errors: errs } }).eq("id", batchId);
+      else await db.from("bulk_import_batches").delete().eq("id", batchId);
+    }
+    updResult(`<div class="import-error">Update stopped: ${escapeHtml(e.message || e)}</div>` +
+      (errs.length ? `<div class="import-warning" style="margin-top:8px">Some questions could not be restored automatically:<br>${errs.slice(0, 10).map(escapeHtml).join("<br>")}</div>`
+                   : `<div class="import-success" style="margin-top:8px">✓ Nothing was changed. Every question is back to its old values.</div>`));
+  }finally{ btn.disabled = true; updCancel = false; }
+}
+
+/* ---------- EXPORT ---------- */
+let exportFiltersReady = false;
+async function fillExportFilters(){
+  if(exportFiltersReady) return;
+  exportFiltersReady = true;
+  $h("exSubject").innerHTML = '<option value="">All subjects</option>' + subjects.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join("");
+  try{
+    const r = await db.from("exams").select("id,name").order("name");
+    $h("exExam").innerHTML = '<option value="">All exams</option>' + (r.data || []).map(e => `<option value="${e.id}">${escapeHtml(e.name)}</option>`).join("");
+  }catch(e){ console.warn(e); }
+}
+function imgUrls(...texts){
+  const out = [];
+  texts.forEach(t => { const re = /<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi; let m; while((m = re.exec(String(t || "")))) out.push(m[1]); });
+  return out;
+}
+const EXPORT_COLS = ["Question ID","Subject","Chapter","Exam(s)","Shift Date","Shift","Question English","Question Hindi",
+  "Option A English","Option A Hindi","Option B English","Option B Hindi","Option C English","Option C Hindi","Option D English","Option D Hindi",
+  "Correct","Bonus","Explanation","Solution Image URL","Solution Video Link","Question Image URLs","Option Image URLs"];
+function loadScript(src){
+  return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Could not load " + src)); document.head.appendChild(s); });
+}
+async function exportQuestions(){
+  const btn = $h("exportBtn"), msg = $h("exportMsg");
+  const say = t => { msg.style.display = ""; msg.innerHTML = `<div class="status">${t}</div>`; };
+  btn.disabled = true;
+  try{
+    const subj = $h("exSubject").value, chapF = $h("exChapter").value, explF = $h("exExpl").value, examF = $h("exExam").value,
+          withInfo = $h("exInfo").checked, embed = $h("exEmbed").checked;
+    say("Loading questions...");
+    let qs = await pg(() => { let q = db.from("questions").select("id,subject_id,chapter_id,question_text,question_text_hi,explanation,correct_options,is_bonus,solution_image_url,solution_video_url").order("id"); if(subj) q = q.eq("subject_id", subj); return q; });
+    const placeholder = new Set(chapters.filter(c => /^(shift import|unassigned)$/i.test(String(c.name).trim())).map(c => String(c.id)));
+    if(chapF === "needs") qs = qs.filter(q => placeholder.has(String(q.chapter_id)));
+    if(chapF === "real") qs = qs.filter(q => !placeholder.has(String(q.chapter_id)));
+    if(explF === "missing") qs = qs.filter(q => !String(q.explanation || "").trim());
+    if(explF === "present") qs = qs.filter(q => String(q.explanation || "").trim());
+
+    const qExams = new Map(), qShifts = new Map();
+    if(withInfo || examF){
+      say("Loading exam and shift information...");
+      const [mocksAll, examsAll, groups] = await Promise.all([
+        pg(() => db.from("mock_tests").select("id,exam_id").order("id")),
+        db.from("exams").select("id,name"),
+        pg(() => db.from("question_shift_groups").select("id,exam_date,shift_no").order("id"))
+      ]);
+      const examName = new Map((examsAll.data || []).map(e => [String(e.id), e.name]));
+      const mockExam = new Map(mocksAll.map(m => [String(m.id), String(m.exam_id)]));
+      const links = await pg(() => db.from("mock_test_questions").select("mock_test_id,question_id").order("id"));
+      links.forEach(l => { const e = mockExam.get(String(l.mock_test_id)); if(!e) return; if(!qExams.has(l.question_id)) qExams.set(l.question_id, new Set()); qExams.get(l.question_id).add(e); });
+      const gmap = new Map(groups.map(g => [String(g.id), g]));
+      const sl = await pg(() => db.from("question_shift_group_questions").select("group_id,question_id").order("id"));
+      sl.forEach(l => { const g = gmap.get(String(l.group_id)); if(!g) return; if(!qShifts.has(l.question_id)) qShifts.set(l.question_id, []); qShifts.get(l.question_id).push(g); });
+      if(examF) qs = qs.filter(q => (qExams.get(q.id) || new Set()).has(String(examF)));
+      qExams.forEach((set, k) => qExams.set(k, [...set].map(e => examName.get(e)).filter(Boolean).sort().join(", ")));
+    }
+    if(!qs.length){ say("No question matches these filters."); return; }
+
+    const omap = new Map();
+    const ids = qs.map(q => q.id);
+    let done = 0;
+    for(const part of chunkArr(ids, 100)){
+      const { data, error } = await db.from("question_options").select("question_id,option_label,option_text,option_text_hi,is_correct").in("question_id", part);
+      if(error) throw error;
+      (data || []).forEach(o => { if(!omap.has(o.question_id)) omap.set(o.question_id, {}); omap.get(o.question_id)[String(o.option_label).toUpperCase()] = o; });
+      done += part.length;
+      say(`Loading options... ${done} of ${ids.length}`);
+    }
+    const cut = v => { const s = String(v ?? ""); return s.length > 32000 ? s.slice(0, 32000) : s; };
+    const rows = qs.map(q => {
+      const o = omap.get(q.id) || {};
+      const sh = (qShifts.get(q.id) || []).slice().sort((a, b) => String(a.exam_date).localeCompare(String(b.exam_date)) || a.shift_no - b.shift_no);
+      const cor = Array.isArray(q.correct_options) && q.correct_options.length ? q.correct_options : Object.values(o).filter(x => x.is_correct).map(x => x.option_label);
+      const optImgs = ["A","B","C","D"].flatMap(l => imgUrls(o[l] && o[l].option_text, o[l] && o[l].option_text_hi));
+      return {
+        "Question ID": q.id,
+        "Subject": (subjects.find(s => String(s.id) === String(q.subject_id)) || {}).name || "",
+        "Chapter": (chapters.find(c => String(c.id) === String(q.chapter_id)) || {}).name || "",
+        "Exam(s)": qExams.get(q.id) || "",
+        "Shift Date": sh.map(g => g.exam_date).join("; "),
+        "Shift": sh.map(g => g.shift_no).join("; "),
+        "Question English": cut(q.question_text), "Question Hindi": cut(q.question_text_hi),
+        "Option A English": cut(o.A && o.A.option_text), "Option A Hindi": cut(o.A && o.A.option_text_hi),
+        "Option B English": cut(o.B && o.B.option_text), "Option B Hindi": cut(o.B && o.B.option_text_hi),
+        "Option C English": cut(o.C && o.C.option_text), "Option C Hindi": cut(o.C && o.C.option_text_hi),
+        "Option D English": cut(o.D && o.D.option_text), "Option D Hindi": cut(o.D && o.D.option_text_hi),
+        "Correct": cor.map(x => String(x).toUpperCase()).sort().join(","),
+        "Bonus": q.is_bonus ? "Yes" : "No",
+        "Explanation": cut(q.explanation),
+        "Solution Image URL": q.solution_image_url || "", "Solution Video Link": q.solution_video_url || "",
+        "Question Image URLs": imgUrls(q.question_text, q.question_text_hi).join("\n"),
+        "Option Image URLs": optImgs.join("\n"),
+        _qimgs: imgUrls(q.question_text), _oimgs: { A: imgUrls(o.A && o.A.option_text), B: imgUrls(o.B && o.B.option_text), C: imgUrls(o.C && o.C.option_text), D: imgUrls(o.D && o.D.option_text) }
+      };
+    });
+    const stamp = new Date().toISOString().slice(0, 10);
+    const sname = subj ? ((subjects.find(s => String(s.id) === subj) || {}).name || "subject").replace(/\W+/g, "_") : "All";
+    const fname = `SSC_EDGE_Questions_${sname}_${stamp}.xlsx`;
+    let embedded = 0, embedFailed = 0;
+    if(embed){
+      say("Loading the picture tool...");
+      await loadScript("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js");
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet("Questions");
+      const picCols = ["Question Picture", "Option A Picture", "Option B Picture", "Option C Picture", "Option D Picture"];
+      const cols = EXPORT_COLS.concat(picCols);
+      ws.columns = cols.map(c => ({ header: c, key: c, width: c.includes("Picture") ? 22 : (c.includes("English") || c.includes("Hindi") || c === "Explanation") ? 40 : 16 }));
+      ws.getRow(1).font = { bold: true };
+      rows.forEach(r => ws.addRow(EXPORT_COLS.map(c => r[c])));
+      const jobs = [];
+      rows.forEach((r, i) => {
+        if(r._qimgs[0]) jobs.push({ i, col: EXPORT_COLS.length, url: r._qimgs[0] });
+        ["A","B","C","D"].forEach((l, k) => { if(r._oimgs[l][0]) jobs.push({ i, col: EXPORT_COLS.length + 1 + k, url: r._oimgs[l][0] }); });
+      });
+      let jn = 0;
+      const worker = async () => {
+        while(jn < jobs.length){
+          const job = jobs[jn++];
+          try{
+            const res = await fetch(job.url);
+            if(!res.ok) throw new Error("http " + res.status);
+            const buf = await res.arrayBuffer();
+            const ext = /\.jpe?g(\?|$)/i.test(job.url) ? "jpeg" : /\.gif(\?|$)/i.test(job.url) ? "gif" : "png";
+            const id = wb.addImage({ buffer: buf, extension: ext });
+            ws.addImage(id, { tl: { col: job.col, row: job.i + 1 }, ext: { width: 120, height: 85 } });
+            ws.getRow(job.i + 2).height = 70;
+            embedded++;
+          }catch(e){ embedFailed++; }
+          if((embedded + embedFailed) % 20 === 0) say(`Adding pictures... ${embedded + embedFailed} of ${jobs.length}`);
+        }
+      };
+      await Promise.all(Array.from({ length: 6 }, worker));
+      say("Writing the file...");
+      const out = await wb.xlsx.writeBuffer();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+      a.download = fname; a.click();
+    }else{
+      const clean = rows.map(r => { const c = {}; EXPORT_COLS.forEach(k => { c[k] = r[k]; }); return c; });
+      const ws = XLSX.utils.json_to_sheet(clean, { header: EXPORT_COLS });
+      ws["!cols"] = EXPORT_COLS.map(c => ({ wch: (c.includes("English") || c.includes("Hindi") || c === "Explanation") ? 40 : 16 }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Questions");
+      XLSX.writeFile(wb, fname);
+    }
+    say(`<div class="import-success">✓ ${rows.length} questions exported (${escapeHtml(fname)}).</div>` +
+        (embed ? `<div class="small-note" style="margin-top:6px">${embedded} pictures added${embedFailed ? `, ${embedFailed} could not be loaded (their links are still in the Image URL columns)` : ""}.</div>` : ""));
+  }catch(e){
+    msg.style.display = "";
+    msg.innerHTML = `<div class="import-error">${escapeHtml(e.message || e)}</div>`;
+  }finally{ btn.disabled = false; }
+}
+
+async function initHub(){
+  try{ await detectExt(); await recoverStale(); }catch(e){ console.warn(e); }
+}
+initHub();
+
 </script>
 
 </body>
