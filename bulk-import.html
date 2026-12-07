@@ -1564,6 +1564,16 @@ const DRILL_GROUP_SETS=[
   {subject:/math|quant/i,groups:["Arithmetic Maths","Advance Maths","Number System"],fallback:"Arithmetic Maths",rules:[
     ["Number System",/number system|hcf|lcm|divisib|remainder|unit digit|surd|indices|square root|cube root|simplification|bodmas|decimal|fraction|prime|factor|number theory|approximation|digit/],
     ["Advance Maths",/algebra|geometr|trigonometr|mensuration|coordinate|height|quadratic|polynomial|triangle|circle|quadrilateral|statistic|probability|permutation|combination|inequalit|progression|logarithm|linear equation|identit|maxima|minima|\b[23]d\b/]]},
+  {subject:/\bgk\b|general (knowledge|awareness|studies)|\bga\b/i,groups:["History","Polity","Economics","Environment & Ecology","Current Affairs","Geography","Physics","Chemistry","Biology","Static GK"],fallback:"Static GK",rules:[
+    ["History",/history|ancient|medieval|modern india|vedic|harappa|indus valley|maurya|gupta|mughal|sultanate|british|freedom|national movement|revolt|buddhis|jainis/],
+    ["Polity",/polity|constitution|parliament|fundamental|preamble|president|governor|amendment|judiciary|supreme court|election|panchayat|civics|article/],
+    ["Economics",/econom|bank|budget|tax|gdp|inflation|fiscal|monetary|rbi|poverty|planning|trade/],
+    ["Environment & Ecology",/environment|ecology|ecosystem|pollution|biodiversity|wildlife|national park|sanctuary|climate change|forest/],
+    ["Current Affairs",/current|affairs|\bca\b|award|appointment|sports|summit|monthly|news/],
+    ["Geography",/geograph|river|mountain|climate|soil|ocean|continent|plateau|lake|map|desert|island/],
+    ["Physics",/physics|motion|force|energy|work and power|light|optics|sound|heat|thermo|electric|magnet|gravitation|pressure|lens|mirror|unit and measurement|nuclear|wave/],
+    ["Chemistry",/chemistry|chemical|acid|base|salt|metal|non metal|carbon|periodic|element|atom|molecule|mixture|alloy|polymer|fuel|reaction/],
+    ["Biology",/biology|human body|disease|vitamin|nutrition|cell|plant|animal|blood|digest|genetic|heredity|photosynthesis|organ|bacteria|virus|science/]]},
   {subject:/reasoning/i,groups:["Verbal Reasoning","Non Verbal Reasoning","Statement Based Questions"],fallback:"Verbal Reasoning",rules:[
     ["Statement Based Questions",/syllogism|statement|assumption|argument|conclusion|course of action|inference|assertion|cause and effect|decision making/],
     ["Non Verbal Reasoning",/non ?verbal|figure|image|mirror|water|paper fold|paper cut|embedded|hidden|dice|cube|pattern|visual|shape|dot situation|rotation/]]}
@@ -1715,8 +1725,40 @@ async function createChapterWiseMocks(rows,summary){
 }
 /* BULK IMPORT DATABASE — optimized batched inserts; UI unchanged */
 
+/* DUPLICATE CHECK: a question counts as duplicate only when the same subject already has the same question text
+   (including its pictures) AND the same options A-D (including their pictures). Repeats inside the file are skipped too. */
+const dupNorm=t=>String(t||"").replace(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi," IMG $1 ").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"");
+const dupText=(en,hi)=>dupNorm(en)||dupNorm(hi);
+const dupOpts=(a,b,c,d)=>[a,b,c,d].map(dupNorm).join("|");
+async function dropDuplicateRows(rows){
+  const subjects=[...new Set(rows.map(r=>String(r.subjectId)))];
+  const have=new Set();
+  for(const sid of subjects){
+    const incoming=new Set(rows.filter(r=>String(r.subjectId)===sid).map(r=>dupText(r.questionEnglish,r.questionHindi)));
+    const list=await pg(()=>db.from("questions").select("id,question_text,question_text_hi").eq("subject_id",sid).order("id"));
+    const cand=list.filter(q=>incoming.has(dupText(q.question_text,q.question_text_hi)));
+    const byId=new Map(cand.map(q=>[q.id,q]));
+    const opts=new Map();
+    for(const part of chunkArr(cand.map(q=>q.id),100)){
+      const {data,error}=await db.from("question_options").select("question_id,option_label,option_text").in("question_id",part);
+      if(error)throw error;
+      (data||[]).forEach(o=>{if(!opts.has(o.question_id))opts.set(o.question_id,{});opts.get(o.question_id)[String(o.option_label).toUpperCase()]=o.option_text});
+    }
+    byId.forEach((q,id)=>{const o=opts.get(id)||{};have.add(sid+"#"+dupText(q.question_text,q.question_text_hi)+"#"+dupOpts(o.A,o.B,o.C,o.D))});
+  }
+  const seen=new Set();let db_=0,file_=0;const fresh=[];
+  rows.forEach(r=>{
+    const t=dupText(r.questionEnglish,r.questionHindi);
+    if(!t){fresh.push(r);return}
+    const k=String(r.subjectId)+"#"+t+"#"+dupOpts(r.A,r.B,r.C,r.D);
+    if(have.has(k)){db_++;return}
+    if(seen.has(k)){file_++;return}
+    seen.add(k);fresh.push(r);
+  });
+  return {fresh,db:db_,file:file_};
+}
 async function importAllQuestions(){
-  const validRows = bulkValidatedRows.filter(r => r.errors.length === 0);
+  let validRows = bulkValidatedRows.filter(r => r.errors.length === 0);
   if(!validRows.length){ alert("There are no valid questions to import."); return; }
 
   const button = document.getElementById("importAllButton");
@@ -1725,6 +1767,19 @@ async function importAllQuestions(){
   button.textContent = "Importing...";
   const resultBox = document.getElementById("bulkImportResult");
   resultBox.innerHTML = `<div class="status">Preparing ${validRows.length} questions...</div>`;
+  let dupInfo={db:0,file:0};
+  try{
+    resultBox.innerHTML = `<div class="status">Checking for questions that already exist...</div>`;
+    const d=await dropDuplicateRows(validRows);
+    dupInfo={db:d.db,file:d.file};validRows=d.fresh;
+  }catch(e){
+    resultBox.innerHTML = `<div class="status"><div class="import-error">Duplicate check failed, nothing was imported: ${escapeHtml(e.message||String(e))}</div></div>`;
+    button.disabled=false;button.textContent="Import All Valid Questions";return;
+  }
+  if(!validRows.length){
+    resultBox.innerHTML = `<div class="status"><div class="import-warning">Nothing to import: all ${dupInfo.db+dupInfo.file} questions already exist${dupInfo.file?` (${dupInfo.db} in database, ${dupInfo.file} repeated in the file)`:""}.</div></div>`;
+    button.disabled=false;button.textContent="Import All Valid Questions";return;
+  }
 
   let imported = 0;
   let failed = 0;
@@ -1872,7 +1927,7 @@ async function importAllQuestions(){
       + (mockSummary.warnings.length ? `<div class="import-warning" style="margin-top:8px;">${escapeHtml([...new Set(mockSummary.warnings)].join("\n"))}</div>` : "")
       + (mockSummary.failures.length ? `<div class="import-error" style="margin-top:8px;">${escapeHtml(mockSummary.failures.join("\n"))}</div>` : "");
     resultBox.innerHTML = `<div class="status">
-      <div class="import-success">✓ ${imported} questions imported successfully.</div>${mockHtml}
+      <div class="import-success">✓ ${imported} questions imported successfully.</div>${(dupInfo.db||dupInfo.file)?`<div class="import-warning" style="margin-top:8px;">⏭ ${dupInfo.db+dupInfo.file} duplicates skipped (${dupInfo.db} already in database, ${dupInfo.file} repeated in file).</div>`:""}${mockHtml}
       ${failed ? `<div class="import-error" style="margin-top:8px;">${failed} questions failed.<br>${escapeHtml(failures.join("\n"))}</div>` : `<div class="small-note" style="margin-top:8px;">All valid questions were imported.</div>`}
     </div>`;
   } catch(error) {
@@ -2108,7 +2163,7 @@ async function startBatch(kind, fileName, count, details){
     const row = { file_name: fileName, question_count: count, question_ids: [] };
     if(EXT){ row.status = "running"; row.kind = kind; row.details = { ...(details || {}), heartbeat: Date.now() }; }
     const { data, error } = await db.from("bulk_import_batches").insert(row).select("id").single();
-    if(error){ console.warn("history not saved:", error.message); return null; }
+    if(error){ console.warn("history not saved:", error.message); try{ alert("History save failed: "+error.message); }catch(_){} return null; }
     return data.id;
   }catch(e){ console.warn(e); return null; }
 }
