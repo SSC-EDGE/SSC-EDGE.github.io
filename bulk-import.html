@@ -2617,6 +2617,16 @@ const EXPORT_COLS = ["Question ID","Subject","Chapter","Exam(s)","Shift Date","S
 function loadScript(src){
   return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Could not load " + src)); document.head.appendChild(s); });
 }
+const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+let EXPORT_FILE = null;
+async function shareExport(){
+  if(!EXPORT_FILE) return alert("Export first.");
+  try{
+    const file = new File([EXPORT_FILE.blob], EXPORT_FILE.name, { type: XLSX_MIME });
+    if(navigator.canShare && navigator.canShare({ files: [file] })){ await navigator.share({ files: [file], title: EXPORT_FILE.name }); return; }
+  }catch(e){ if(e && e.name === "AbortError") return; }
+  const a = document.createElement("a"); a.href = EXPORT_FILE.url; a.download = EXPORT_FILE.name; document.body.appendChild(a); a.click(); a.remove();
+}
 async function exportQuestions(){
   const btn = $h("exportBtn"), msg = $h("exportMsg");
   const say = t => { msg.style.display = ""; msg.innerHTML = `<div class="status">${t}</div>`; };
@@ -2692,7 +2702,7 @@ async function exportQuestions(){
     const stamp = new Date().toISOString().slice(0, 10);
     const sname = subj ? ((subjects.find(s => String(s.id) === subj) || {}).name || "subject").replace(/\W+/g, "_") : "All";
     const fname = `SSC_EDGE_Questions_${sname}_${stamp}.xlsx`;
-    let embedded = 0, embedFailed = 0;
+    let embedded = 0, embedFailed = 0, exportBlob = null;
     if(embed){
       say("Loading the picture tool...");
       await loadScript("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js");
@@ -2728,18 +2738,19 @@ async function exportQuestions(){
       await Promise.all(Array.from({ length: 6 }, worker));
       say("Writing the file...");
       const out = await wb.xlsx.writeBuffer();
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-      a.download = fname; a.click();
+      exportBlob = new Blob([out], { type: XLSX_MIME });
     }else{
       const clean = rows.map(r => { const c = {}; EXPORT_COLS.forEach(k => { c[k] = r[k]; }); return c; });
       const ws = XLSX.utils.json_to_sheet(clean, { header: EXPORT_COLS });
       ws["!cols"] = EXPORT_COLS.map(c => ({ wch: (c.includes("English") || c.includes("Hindi") || c === "Explanation") ? 40 : 16 }));
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Questions");
-      XLSX.writeFile(wb, fname);
+      exportBlob = new Blob([XLSX.write(wb, { bookType: "xlsx", type: "array" })], { type: XLSX_MIME });
     }
-    say(`<div class="import-success">✓ ${rows.length} questions exported (${escapeHtml(fname)}).</div>` +
+    EXPORT_FILE = { blob: exportBlob, name: fname, url: URL.createObjectURL(exportBlob) };
+    say(`<div class="import-success">✓ ${rows.length} questions ready (${escapeHtml(fname)}).</div>`
+        + `<div class="actions"><button class="import-btn" onclick="shareExport()">📥 Save / Share file</button><a href="${EXPORT_FILE.url}" download="${escapeHtml(fname)}" style="padding:11px 15px;border-radius:9px;background:var(--card2);color:inherit;text-decoration:none;font-weight:bold">⬇️ Download</a></div>`
+        + `<div class="small-note" style="margin-top:6px">iPhone: tap <b>Save / Share file</b> → choose <b>Save to Files</b>.</div>` +
         (embed ? `<div class="small-note" style="margin-top:6px">${embedded} pictures added${embedFailed ? `, ${embedFailed} could not be loaded (their links are still in the Image URL columns)` : ""}.</div>` : ""));
   }catch(e){
     msg.style.display = "";
