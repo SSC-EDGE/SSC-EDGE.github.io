@@ -1730,14 +1730,47 @@ folderName(a).localeCompare(folderName(b)));
    SUBJECTS
 ========================================================= */
 
+let visibleClips=[];
+
+function isBulkSubject(subject){
+return /^\s*bulk\s*import\s*$/i.test(String(nameOfSubject(subject)||""));
+}
+
+/* Subjects the admin can choose in the exam pattern (Bulk Import is only a technical subject, never shown) */
 function getExamSubjects(){
 
 if(!selectedExam)return [];
 
 return subjects.filter(subject=>
-subject.exam_id==null||
-String(subject.exam_id)===String(selectedExam.id)
+(subject.exam_id==null||
+String(subject.exam_id)===String(selectedExam.id))&&
+!isBulkSubject(subject)
 );
+
+}
+
+/* Subjects that really belong to this exam: exactly the sections of its Exam Pattern, in pattern order.
+   Without a saved pattern every selectable subject is used (old behaviour). */
+function getPatternSubjects(){
+
+const pattern=getPattern();
+
+if(!pattern)return getExamSubjects();
+
+const result=[];
+
+pattern.sections.forEach(section=>{
+
+const subject=
+subjects.find(x=>String(x.id)===String(section.subject_id))||
+subjects.find(x=>normName(nameOfSubject(x))===normName(section.name));
+
+if(subject&&!result.some(x=>String(x.id)===String(subject.id)))
+result.push(subject);
+
+});
+
+return result;
 
 }
 
@@ -2663,7 +2696,7 @@ sortOrder:2
 
 }
 
-const examSubjects=getExamSubjects();
+const examSubjects=getPatternSubjects();
 
 for(let i=0;i<examSubjects.length;i++){
 
@@ -3441,9 +3474,25 @@ unique.push(clip);
 
 });
 
-clips=unique.sort((a,b)=>
+const examPattern=getPattern();
+
+/* only the subjects fixed in the Exam Pattern are shown (no Bulk Import / Computer / other leftovers) */
+const patternIndex=clip=>{
+if(!examPattern)return 0;
+return examPattern.sections.findIndex(x=>
+(clip.subject_id&&String(x.subject_id)===String(clip.subject_id))||
+normName(x.name)===normName(folderName(clip)));
+};
+
+clips=unique
+.filter(clip=>!examPattern||patternIndex(clip)>=0)
+.filter(clip=>!/^\s*bulk\s*import\s*$/i.test(folderName(clip)))
+.sort((a,b)=>
 Number(a.sort_order||0)-Number(b.sort_order||0)||
+patternIndex(a)-patternIndex(b)||
 folderName(a).localeCompare(folderName(b)));
+
+visibleClips=clips;
 
 const selectedStillExists=
 selectedFolder&&
@@ -3621,12 +3670,7 @@ btn.dataset.subjectUp
 
 if(!folder)return;
 
-reorderFolder(
-folder.id,
-folder.parent_id,
--1,
-"Subject"
-);
+reorderSubjectClip(folder.id,-1);
 
 };
 
@@ -3645,12 +3689,7 @@ btn.dataset.subjectDown
 
 if(!folder)return;
 
-reorderFolder(
-folder.id,
-folder.parent_id,
-1,
-"Subject"
-);
+reorderSubjectClip(folder.id,1);
 
 };
 
@@ -3879,8 +3918,12 @@ function sortMocks(list){
     .sort((a,b)=>{
 
       /* Order set in Practice Admin comes first */
-      const so=Number(a.test.sort_order)||Infinity;
-      const to=Number(b.test.sort_order)||Infinity;
+      /* no saved order: undated mocks (Full Mock 01, 02 ...) stay on TOP, dated ones go below */
+      const rankOf=x=>Number(x.test.sort_order)>0
+        ?Number(x.test.sort_order)
+        :(x.date?Infinity:-Infinity);
+      const so=rankOf(a);
+      const to=rankOf(b);
       if(so!==to){
         return so-to;
       }
@@ -3913,6 +3956,15 @@ function sortMocks(list){
 
       if(!a.date && b.date){
         return -1;
+      }
+
+      /* both undated: Mock 01, 02, 03 ... */
+      if(
+        a.no!==null &&
+        b.no!==null &&
+        a.no!==b.no
+      ){
+        return a.no-b.no;
       }
 
       return a.index-b.index;
@@ -5405,6 +5457,65 @@ toast(error.message);
    REORDER FOLDER
 ========================================================= */
 
+/* Reorder the subject clips exactly as they are shown (same list, duplicates follow their twin) */
+async function reorderSubjectClip(folderId,direction){
+
+const list=[...visibleClips];
+
+const index=list.findIndex(f=>String(f.id)===String(folderId));
+const target=index+direction;
+
+if(index<0||target<0||target>=list.length)return;
+
+[list[index],list[target]]=[list[target],list[index]];
+
+const keyOf=f=>String(f.subject_id||folderName(f)).trim().toLowerCase();
+
+try{
+
+const updates=[];
+
+list.forEach((clip,i)=>{
+folders
+.filter(f=>
+f.is_active!==false&&
+folderType(f)==="SUBJECT"&&
+String(f.exam_id)===String(clip.exam_id)&&
+keyOf(f)===keyOf(clip))
+.forEach(f=>updates.push({id:f.id,sort:i+1}));
+});
+
+for(const u of updates){
+
+const response=await db
+.from("mock_folders")
+.update({sort_order:u.sort})
+.eq("id",u.id)
+.select("id");
+
+if(response.error)throw response.error;
+
+if(!response.data||!response.data.length)
+throw new Error("Order not saved (update blocked). Check the Supabase UPDATE policy on mock_folders.");
+
+}
+
+toast("Subject order updated");
+
+await loadAllData();
+
+renderSectionalManagement();
+
+}catch(error){
+
+console.error(error);
+
+toast(error.message);
+
+}
+
+}
+
 async function reorderFolder(
 folderId,
 parentId,
@@ -5459,10 +5570,14 @@ await db
 .update({
 sort_order:i+1
 })
-.eq("id",list[i].id);
+.eq("id",list[i].id)
+.select("id");
 
 if(response.error)
 throw response.error;
+
+if(!response.data||!response.data.length)
+throw new Error("Order not saved (update blocked). Check the Supabase UPDATE policy.");
 
 }
 
@@ -5646,10 +5761,14 @@ await db
 .update({
 sort_order:i+1
 })
-.eq("id",list[i].id);
+.eq("id",list[i].id)
+.select("id");
 
 if(response.error)
 throw response.error;
+
+if(!response.data||!response.data.length)
+throw new Error("Order not saved (update blocked). Check the Supabase UPDATE policy on mock_tests.");
 
 }
 
