@@ -2528,8 +2528,12 @@ function sortMocks(list){
     .sort((a,b)=>{
 
       /* Order set in Practice Admin comes first */
-      const so=Number(a.test.sort_order)||Infinity;
-      const to=Number(b.test.sort_order)||Infinity;
+      /* no saved order: undated mocks (Full Mock 01, 02 ...) stay on TOP, dated ones go below */
+      const rankOf=x=>Number(x.test.sort_order)>0
+        ?Number(x.test.sort_order)
+        :(x.date?Infinity:-Infinity);
+      const so=rankOf(a);
+      const to=rankOf(b);
       if(so!==to){
         return so-to;
       }
@@ -2562,6 +2566,15 @@ function sortMocks(list){
 
       if(!a.date && b.date){
         return -1;
+      }
+
+      /* both undated: Mock 01, 02, 03 ... */
+      if(
+        a.no!==null &&
+        b.no!==null &&
+        a.no!==b.no
+      ){
+        return a.no-b.no;
       }
 
       return a.index-b.index;

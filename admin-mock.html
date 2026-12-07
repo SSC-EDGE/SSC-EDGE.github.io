@@ -1001,6 +1001,26 @@ function enterFolder(id){
   folderPath.push(id);
   renderFolders();
 }
+/* same-name folder merge: a folder's identity is its name path (New / New Mocks and PYQ / PYQ Mocks are the same) */
+let KEYS = new Map();
+const FOLDER_ALIAS = { new:"newmocks", newmocks:"newmocks", pyq:"pyqmocks", pyqmocks:"pyqmocks", full:"fullmocks", fullmocks:"fullmocks", sectional:"sectionalmocks", sectionalmocks:"sectionalmocks" };
+function nmKey(f){
+  const n = v => String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const a = n(f.display_name), b = n(f.name);
+  return FOLDER_ALIAS[a] || FOLDER_ALIAS[b] || a || b;
+}
+function pathKey(f){
+  if(KEYS.has(f.id)) return KEYS.get(f.id);
+  KEYS.set(f.id, "…");
+  const parent = f.parent_id ? folders.find(x => String(x.id) === String(f.parent_id)) : null;
+  const k = (parent ? pathKey(parent) : "") + "/" + nmKey(f);
+  KEYS.set(f.id, k);
+  return k;
+}
+function groupMembers(f){
+  const k = pathKey(f);
+  return folders.filter(x => pathKey(x) === k);
+}
 function renderFolders(){
   if(!selExam) return;
   const term = $("mockSearch").value.trim().toLowerCase();
@@ -1026,28 +1046,46 @@ function renderFolders(){
   });
   crumb.innerHTML = c;
 
-  const kids = (cm.get(cur === null ? "root" : String(cur)) || []).slice().sort(cmpFolder);
-  grid.innerHTML = kids.map(f => {
-    const n = counts.total.get(String(f.id)) || 0;
-    const sub = (cm.get(String(f.id)) || []).length;
+  /* folders with the same name on the same level (old + new structure, e.g. two "New Mocks") are shown as ONE folder */
+  KEYS = new Map();
+  const curFolder = cur === null ? null : folders.find(x => x.id === cur);
+  const members = curFolder ? groupMembers(curFolder) : [];
+  const memberIds = new Set(members.map(x => String(x.id)));
+  const rawKids = cur === null ? (cm.get("root") || []) : members.flatMap(m => cm.get(String(m.id)) || []);
+  const groups = new Map();
+  rawKids.forEach(f => { const k = pathKey(f); if(!groups.has(k)) groups.set(k, []); groups.get(k).push(f); });
+  const kids = [...groups.values()].map(list => {
+    const sorted = list.slice().sort(cmpFolder);
+    const subKeys = new Set();
+    list.forEach(m => (cm.get(String(m.id)) || []).forEach(c => subKeys.add(pathKey(c))));
+    return {
+      rep: sorted[0],
+      n: list.reduce((t, m) => t + (counts.total.get(String(m.id)) || 0), 0),
+      sub: subKeys.size,
+      inactive: list.every(m => m.is_active === false)
+    };
+  }).sort((x, y) => cmpFolder(x.rep, y.rep));
+  grid.innerHTML = kids.map(k => {
+    const f = k.rep;
     return `
       <div class="am-folder" onclick="enterFolder(${f.id})">
         <div class="am-folder-icon">${esc(f.icon || "📁")}</div>
         <div><b>${esc(f.display_name || f.name)}</b>
-        <small>${n} mocks${sub ? " • " + sub + " folders" : ""}${f.is_active === false ? " • inactive" : ""}</small></div>
+        <small>${k.n} mocks${k.sub ? " • " + k.sub + " folders" : ""}${k.inactive ? " • inactive" : ""}</small></div>
       </div>`;
   }).join("");
 
   const ids = new Set(folders.map(f => String(f.id)));
   const list = tests.filter(t => cur === null
       ? !(t.folder_id && ids.has(String(t.folder_id)))
-      : String(t.folder_id) === String(cur)).sort(cmpTest);
+      : memberIds.has(String(t.folder_id))).sort(cmpTest);
+  const kidsEmpty = !kids.length;
 
   let html = "";
   if(list.length){
     html += `<div class="am-section-head" style="margin-top:6px"><h3>Mocks</h3><span class="am-small">${list.length} here</span></div>` + list.map(mockRow).join("");
   }
-  if(!kids.length && !list.length) html = '<div class="am-empty">This folder is empty.</div>';
+  if(kidsEmpty && !list.length) html = '<div class="am-empty">This folder is empty.</div>';
   box.innerHTML = html;
   $("folderCount").textContent = tests.length + " mocks in this exam";
 }
@@ -1179,18 +1217,9 @@ async function reloadSection(){
 
 /* ---------- toolbar ---------- */
 function renderTools(kind){
+  /* bulk actions (remove from section, move to section, delete forever) were removed on purpose */
   const el = $(kind === "mock" ? "mockTools" : "shiftTools");
-  let h = `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" onchange="toggleAll('${kind}',this.checked)"> Select all</label>`;
-  h += `<button class="am-btn am-btn-secondary" onclick="removeSelected('${kind}')">Remove selected from ${kind === "mock" ? "this section" : "this paper"}</button>`;
-  if(kind === "mock"){
-    const others = sections.filter(s => !selSection || String(s.id) !== String(selSection.id));
-    if(others.length){
-      h += `<select id="mvTarget">${others.map(s => `<option value="${s.id}">${esc(s.section_name || subjectName(s.subject_id))}</option>`).join("")}</select>
-            <button class="am-btn am-btn-secondary" onclick="moveSelected()">Move selected</button>`;
-    }
-  }
-  h += `<button class="am-btn am-btn-danger" onclick="deleteSelected('${kind}')">Delete selected forever</button>`;
-  el.innerHTML = h;
+  if(el) el.innerHTML = "";
 }
 function toggleAll(kind, on){
   document.querySelectorAll(".qsel-" + kind).forEach(c => { c.checked = on; });
@@ -1235,7 +1264,6 @@ function cardHTML(kind, item, n){
   return `
     <div class="qc" id="qc_${kind}_${item.qid}">
       <div class="qc-top">
-        <input type="checkbox" class="qsel-${kind}" value="${item.qid}">
         <span class="qc-num">Q${n}</span>
         <span class="am-small">ID ${item.qid} • ${esc(subjectName(q.subject_id))} • ${esc(chapterName(q.chapter_id))}</span>
         ${badges}
@@ -1246,7 +1274,6 @@ function cardHTML(kind, item, n){
       ${expl}
       <div class="qc-actions">
         <button class="am-btn am-btn-primary" onclick="toggleEditor('${kind}',${item.qid})">✏️ Edit</button>
-        <button class="am-btn am-btn-secondary" onclick="removeOne('${kind}',${item.qid})">Remove from ${kind === "mock" ? "section" : "paper"}</button>
       </div>
       <div class="qe" id="qe_${kind}_${item.qid}" style="display:none"></div>
     </div>`;
@@ -1323,7 +1350,6 @@ function buildEditor(kind, qid){
     <div class="qc-actions" style="margin-top:12px">
       <button class="am-btn am-btn-primary" onclick="saveQuestion('${kind}',${qid})">💾 Save</button>
       <button class="am-btn am-btn-secondary" onclick="toggleEditor('${kind}',${qid})">Close</button>
-      <button class="am-btn am-btn-danger" onclick="deleteForever([${qid}])">Delete question forever</button>
     </div>`;
   usageNote(kind, qid);
 }
