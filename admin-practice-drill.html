@@ -536,7 +536,7 @@ button{
 
 <section class="panel" id="fixPanel">
   <h3 style="margin:0 0 6px">Fix existing chapter mocks</h3>
-  <p class="muted">Scans mocks already inside Practice Drill chapter folders. <b>1)</b> Time is set to <b>0.8 min per question</b> (uses the field above) and total questions / section counts are corrected. <b>2)</b> In every chapter, <b>all mocks must have 25 questions, only the last mock can have 20 to 30</b> (e.g. 70 → 25 + 25 + 20, 69 → 25 + 30 with 14 left free, 45 → 25 + 20, 40 → 20 + 20). Mocks keep their order (Set 1, Set 2 …). If a chapter does not match, questions are moved between its mocks; extra mocks are created when needed and mocks that are no longer needed are turned <b>inactive</b> (not deleted, so student attempts stay). Questions that do not fit are taken out of the mocks and stay free in the question bank (Chapter Mock Generator picks them up later). A chapter with fewer than 20 questions in total is turned inactive. Nothing is changed until you press Apply.</p>
+  <p class="muted">Scans mocks already inside Practice Drill chapter folders. <b>1)</b> Time is set to <b>0.8 min per question</b> (uses the field above) and total questions / section counts are corrected. <b>2)</b> In every chapter, <b>all mocks must have 25 questions, only the last mock can have 20 to 30</b> (e.g. 70 → 25 + 25 + 20, 69 → 25 + 30 with 14 left free, 45 → 25 + 20, 40 → 20 + 20). Mocks keep their order and are renumbered Set 1, Set 2, Set 3 … without gaps. If a chapter does not match, questions are moved between its mocks; extra mocks are created when needed and mocks that are no longer needed are turned <b>inactive</b> (not deleted, so student attempts stay). Questions that do not fit are taken out of the mocks and stay free in the question bank (Chapter Mock Generator picks them up later). A chapter with fewer than 20 questions in total is turned inactive. Nothing is changed until you press Apply.</p>
   <div class="grid">
     <div class="field"><label>Subject</label><select id="fixSubject"><option value="">All subjects</option></select></div>
   </div>
@@ -2439,15 +2439,17 @@ async function loadSubject(keepMsg){
     chapters=await fetchAll(()=>db.from("chapters").select("id,name").eq("subject_id",sid).order("id"));
     const qs=await fetchAll(()=>db.from("questions").select("id,chapter_id").eq("subject_id",sid).order("id"));
     const folders=await fetchAll(()=>db.from("mock_folders").select("id,name,display_name,parent_id,folder_type").eq("subject_id",sid).eq("exam_id",drillExamId()).order("id"));
-    const folderMocks=folders.length?await fetchAll(()=>db.from("mock_tests").select("id,folder_id").in("folder_id",folders.map(f=>f.id)).order("id")):[];
+    const folderMocks=folders.length?await fetchAll(()=>db.from("mock_tests").select("id,folder_id,is_active").in("folder_id",folders.map(f=>f.id)).order("id")):[];
     // questions already assigned, per mock
-    const mockIds=folderMocks.map(m=>m.id);
+    const mockIds=folderMocks.filter(m=>m.is_active!==false).map(m=>m.id);
     let assignedRows=[];
     for(let i=0;i<mockIds.length;i+=100){
       const part=await fetchAll(()=>db.from("mock_test_questions").select("mock_test_id,question_id").in("mock_test_id",mockIds.slice(i,i+100)).order("id"));
       assignedRows=assignedRows.concat(part);
     }
-    const mockFolder=new Map(folderMocks.map(m=>[String(m.id),String(m.folder_id)]));
+    const mockFolder=new Map(folderMocks.filter(m=>m.is_active!==false).map(m=>[String(m.id),String(m.folder_id)]));
+    const rowsInFolder=new Map();
+    assignedRows.forEach(r=>{const f=mockFolder.get(String(r.mock_test_id));if(f)rowsInFolder.set(f,(rowsInFolder.get(f)||0)+1)});
     const assignedByFolder=new Map();
     assignedRows.forEach(r=>{const f=mockFolder.get(String(r.mock_test_id));if(!f)return;if(!assignedByFolder.has(f))assignedByFolder.set(f,new Set());assignedByFolder.get(f).add(String(r.question_id))});
 
@@ -2464,7 +2466,7 @@ async function loadSubject(keepMsg){
       const free=ids.filter(id=>!assigned.has(String(id)));
       const parent=folder?folders.find(f=>String(f.id)===String(folder.parent_id)):null;
       const group=parent?nameOf(parent):(drillGroupFor(subjName,ch.name)||"Chapter Wise");
-      stats.set(String(ch.id),{ch,total:ids.length,assigned:ids.length-free.length,freeIds:free,checked:false,group});
+      stats.set(String(ch.id),{ch,total:ids.length,assigned:ids.length-free.length,freeIds:free,checked:false,group,mockRows:folder?(rowsInFolder.get(String(folder.id))||0):0});
     });
     {
       const isPh=c=>/^(shift import|unassigned)$/i.test(String(c.name||"").trim());
@@ -2492,9 +2494,9 @@ function renderTable(){
   $("rows").innerHTML=list.map(s=>{
     const plan=mockPlan(s);
     const left=s.freeIds.length-plan.reduce((a,b)=>a+b,0);
-    const cell=plan.length?`${plan.length}${left>0?` <span class="warn">(+${left} left)</span>`:""}`:(s.freeIds.length?`– <span class="warn">(${s.freeIds.length} &lt; ${MIN_Q_PER_MOCK})</span>`:"–");
+    const cell=plan.length?`${plan.length}${left>0?` <span class="warn">(+${left} left)</span>`:""}`:(s.freeIds.length?`– <span class="warn">(${s.freeIds.length} &lt; ${MIN_Q_PER_MOCK})${s.mockRows>0?" use Fix":""}</span>`:"–");
     return `<tr><td><input type="checkbox" ${s.checked?"checked":""} ${plan.length?"":"disabled"} onchange="stats.get('${esc(s.ch.id)}').checked=this.checked"></td>
-      <td>${esc(s.ch.name)}</td><td class="muted">${esc(s.group)}</td><td class="n">${s.total}</td><td class="n">${s.assigned}</td><td class="n">${cell}</td></tr>`;
+      <td>${esc(s.ch.name)}</td><td class="muted">${esc(s.group)}</td><td class="n">${s.total}</td><td class="n">${s.assigned}${s.mockRows!==s.assigned&&s.mockRows>0?` <span class="warn">(mocks hold ${s.mockRows})</span>`:""}</td><td class="n">${cell}</td></tr>`;
   }).join("")||'<tr><td colspan="6" class="muted">No chapters with questions for this subject.</td></tr>';
 }
 
@@ -2548,7 +2550,8 @@ async function generate(){
       say(`Creating mocks for ${esc(s.ch.name)}…\n${lines.join("\n")}`);
       try{
         const folderId=await getChapterFolder(sid,subjName,s.ch.name,examId);
-        const {data:old,error:oErr}=await db.from("mock_tests").select("id,sort_order").eq("folder_id",folderId);
+        const {data:old0,error:oErr}=await db.from("mock_tests").select("id,sort_order,is_active").eq("folder_id",folderId);
+        const old=(old0||[]).filter(m=>m.is_active!==false);   /* inactive mocks do not count, so numbering has no gaps */
         if(oErr)throw oErr;
         let setNo=(old?.length||0)+1;
         let sort=Math.max(0,...(old||[]).map(m=>Number(m.sort_order)||0))+1;
@@ -2624,7 +2627,17 @@ async function scanFix(){
     const subjOf=id=>(subs.find(x=>String(x.id)===String(id))||{}).name||"";
     const dur=n=>Math.max(1,Math.round(n*perQ));
 
-    const plan={folders:[],scanned:0,timer:0,rebalanced:0,created:0,dropped:0,hidden:0,freed:0};
+    /* chapters + questions of the scanned subjects: a chapter mock must only hold that chapter's questions */
+    fmsg("Scanning mocks… reading questions");
+    const chapRows=await inQuery("chapters","id,name,subject_id","subject_id",subs.map(x=>x.id));
+    const qRows=await inQuery("questions","id,chapter_id,subject_id","subject_id",subs.map(x=>x.id));
+    const qChap=new Map(qRows.map(q=>[String(q.id),String(q.chapter_id)]));
+    const chapQ=new Map();
+    qRows.forEach(q=>{const k=String(q.chapter_id);if(!chapQ.has(k))chapQ.set(k,[]);chapQ.get(k).push(q.id)});
+    const isPh=c=>/^(shift import|unassigned)$/i.test(String(c.name||"").trim());
+    const chapOf=f=>chapRows.find(c=>String(c.subject_id)===String(f.subject_id)&&!isPh(c)&&(norm(nameOf(f))===norm(c.name)||norm(f.name)===norm(c.name)));
+
+    const plan={folders:[],scanned:0,timer:0,rebalanced:0,created:0,dropped:0,hidden:0,freed:0,added:0,junk:0,renumbered:0};
     const lines=[];
     for(const f of chFolders){
       const all=mocks.filter(m=>String(m.folder_id)===String(f.id));
@@ -2634,13 +2647,30 @@ async function scanFix(){
       if(!live0.length)continue;
       plan.scanned+=live0.length;
       const label=`${subjOf(f.subject_id)} › ${nameOf(f)}`;
-      const T=live0.reduce((a,x)=>a+x.rows.length,0);
+      const ch=chapOf(f);
+      /* valid rows = question really belongs to this chapter and is not repeated; the rest is junk (wrong chapter / duplicate) */
+      const junk=[],seenQ=new Set();
+      live0.forEach(x=>{
+        x.valid=[];
+        x.rows.forEach(r=>{
+          const k=String(r.question_id);
+          if(ch&&(qChap.get(k)!==String(ch.id)||seenQ.has(k))){junk.push(r);return}
+          if(!ch&&seenQ.has(k)){junk.push(r);return}
+          seenQ.add(k);x.valid.push(r);
+        });
+      });
+      /* questions of this chapter that are in no live mock of this folder yet */
+      const free=ch?(chapQ.get(String(ch.id))||[]).filter(id=>!seenQ.has(String(id))).sort((a,b)=>a-b):[];
+      const vTotal=live0.reduce((a,x)=>a+x.valid.length,0);
+      const T=vTotal+free.length;
       const want=planSets(T,size());   /* target: every mock = 25, only the LAST one 20-30 */
-      const smallOk=T<=50&&want.length>0&&live0.length===want.length&&live0.every(x=>x.rows.length>=MIN_Q_PER_MOCK&&x.rows.length<=MAX_Q_PER_MOCK);   /* 20-50 questions: already the right number of valid mocks */
-      const bad=!want.length||(!smallOk&&live0.map(x=>x.rows.length).join()!==want.join());
-      const fp={label,f,template:live0[0].m,allCount:all.length,maxSort:Math.max(0,...all.map(m=>Number(m.sort_order)||0)),containers:[],moves:[],dropped:[],remove:[],hide:false};
+      const curSizes=live0.map(x=>x.rows.length);
+      const wantTotal=want.reduce((a,b)=>a+b,0);
+      const smallOk=T<=50&&!junk.length&&!free.length&&want.length>0&&curSizes.length===want.length&&curSizes.every(n=>n>=MIN_Q_PER_MOCK&&n<=MAX_Q_PER_MOCK);   /* 20-50 questions: already the right number of valid mocks */
+      const bad=!want.length||junk.length>0||wantTotal>vTotal||(!smallOk&&curSizes.join()!==want.join());
+      const fp={label,f,template:live0[0].m,allCount:all.length,maxSort:Math.max(0,...all.map(m=>Number(m.sort_order)||0)),containers:[],moves:[],adds:[],dropped:[],remove:[],hide:false};
 
-      if(bad&&T<MIN_Q_PER_MOCK){
+      if(bad&&!want.length){
         fp.hide=true;fp.dropped=live0.map(x=>x.m);plan.hidden++;
         lines.push(`✕ ${label}: only ${T} question(s) in total → ${live0.length} mock(s) turned inactive`);
         plan.folders.push(fp);continue;
@@ -2648,25 +2678,27 @@ async function scanFix(){
 
       let conts=live0.map(x=>({m:x.m,secs:x.secs,rows:x.rows,keep:[...x.rows],isNew:false}));
       if(bad){
-        const sizes=want;
-        const n=sizes.length;
+        const n=want.length;
         const keepC=live0.slice(0,n),dropC=live0.slice(n);   /* mocks keep their order (Set 1, Set 2 ...) */
-        const c2=keepC.map((x,i)=>({m:x.m,secs:x.secs,rows:x.rows,size:sizes[i],isNew:false}));
-        while(c2.length<n)c2.push({m:null,secs:[],rows:[],size:sizes[c2.length],isNew:true});
-        const free=[];
-        dropC.forEach(x=>free.push(...x.rows));
-        c2.forEach(c=>{if(c.rows.length>c.size){free.push(...c.rows.slice(c.size));c.keep=c.rows.slice(0,c.size)}else c.keep=[...c.rows]});
-        const moves=[];
+        const c2=keepC.map((x,i)=>({m:x.m,secs:x.secs,rows:x.valid,size:want[i],isNew:false}));
+        while(c2.length<n)c2.push({m:null,secs:[],rows:[],size:want[c2.length],isNew:true});
+        const pool=[];
+        dropC.forEach(x=>pool.push(...x.valid));
+        c2.forEach(c=>{if(c.rows.length>c.size){pool.push(...c.rows.slice(c.size));c.keep=c.rows.slice(0,c.size)}else c.keep=[...c.rows]});
+        const freeQ=[...free];
+        const moves=[],adds=[];
         c2.forEach((c,idx)=>{
           let order=Math.max(0,...c.keep.map(r=>Number(r.question_order)||0));
-          while(c.keep.length<c.size&&free.length){const r=free.shift();order++;c.keep.push(r);moves.push({rowId:r.id,to:idx,order})}
+          while(c.keep.length<c.size&&pool.length){const r=pool.shift();order++;c.keep.push(r);moves.push({rowId:r.id,to:idx,order})}
+          while(c.keep.length<c.size&&freeQ.length){const q=freeQ.shift();order++;c.keep.push({id:null,question_id:q,question_order:order});adds.push({qid:q,to:idx,order})}
         });
-        const leftoverRows=free.slice();
-        const changed=moves.length||dropC.length||leftoverRows.length||c2.some(c=>c.isNew);
+        const leftoverRows=pool.slice();
+        const changed=moves.length||adds.length||junk.length||dropC.length||leftoverRows.length||c2.some(c=>c.isNew);
         if(changed){
-          conts=c2;fp.moves=moves;fp.dropped=dropC.map(x=>x.m);fp.remove=leftoverRows.map(r=>r.id);plan.freed+=leftoverRows.length;
+          conts=c2;fp.moves=moves;fp.adds=adds;fp.dropped=dropC.map(x=>x.m);fp.remove=[...junk.map(r=>r.id),...leftoverRows.map(r=>r.id)];
+          plan.freed+=leftoverRows.length;plan.junk+=junk.length;plan.added+=adds.length;
           plan.rebalanced++;plan.created+=c2.filter(c=>c.isNew).length;plan.dropped+=dropC.length;
-          lines.push(`↦ ${label}: ${live0.map(x=>x.rows.length).join(" + ")} → ${c2.map(c=>c.size).join(" + ")} questions${c2.some(c=>c.isNew)?" (new mock(s) created)":""}${leftoverRows.length?` (${leftoverRows.length} left free)`:""}`);
+          lines.push(`↦ ${label}: ${curSizes.join(" + ")} → ${c2.map(c=>c.size).join(" + ")} questions${adds.length?` (+${adds.length} free question(s) added)`:""}${junk.length?` (${junk.length} wrong-chapter/repeated removed)`:""}${c2.some(c=>c.isNew)?" (new mock(s) created)":""}${(freeQ.length+leftoverRows.length)?` (${freeQ.length+leftoverRows.length} left free)`:""}`);
         }else{
           lines.push(`ℹ ${label}: ${T} questions cannot be re-balanced, kept as is`);
         }
@@ -2675,25 +2707,31 @@ async function scanFix(){
         const nq=c.keep.length,d=dur(nq);
         if(c.isNew){fp.containers.push(c);return}
         const secBad=c.secs.length===1&&(Number(c.secs[0].duration_minutes)!==d||Number(c.secs[0].question_count)!==nq);
-        const touched=fp.moves.some(mv=>mv.to===idx)||fp.containers.length&&false;
-        if(Number(c.m.duration_minutes)!==d||Number(c.m.total_questions)!==nq||secBad||fp.moves.length||fp.dropped.length){
-          if(Number(c.m.duration_minutes)!==d){plan.timer++;lines.push(`⏱ ${label}: "${c.m.title}" ${c.m.duration_minutes} min → ${d} min, ${nq} questions`)}
-        }
-        c.needFix=Number(c.m.duration_minutes)!==d||Number(c.m.total_questions)!==nq||secBad||fp.moves.length>0||fp.remove.length>0;
+        if(Number(c.m.duration_minutes)!==d){plan.timer++;lines.push(`⏱ ${label}: "${c.m.title}" ${c.m.duration_minutes} min → ${d} min, ${nq} questions`)}
+        c.needFix=Number(c.m.duration_minutes)!==d||Number(c.m.total_questions)!==nq||secBad||fp.moves.length>0||fp.remove.length>0||fp.adds.length>0;
         fp.containers.push(c);
       });
-      if(fp.moves.length||fp.dropped.length||fp.remove.length||fp.containers.some(c=>c.isNew||c.needFix))plan.folders.push(fp);
+      /* keep the numbering clean: active mocks become Set 1, Set 2, Set 3 ... in their order (no gaps like 1 2 3 5 6) */
+      fp.renames=[];
+      fp.containers.forEach((c,idx)=>{
+        if(c.isNew)return;
+        const no=idx+1,t0=String(c.m.title||"");
+        const t1=/Set\s*\d+\s*$/i.test(t0)?t0.replace(/Set\s*\d+\s*$/i,`Set ${no}`):t0;
+        if(t1!==t0||Number(c.m.sort_order)!==no)fp.renames.push({id:c.m.id,title:t1,sort:no});
+      });
+      if(fp.renames.length){plan.renumbered+=fp.renames.length;lines.push(`🔢 ${label}: ${fp.renames.length} mock(s) renumbered → Set 1 … Set ${fp.containers.length}`)}
+      if(fp.moves.length||fp.adds.length||fp.dropped.length||fp.remove.length||fp.renames.length||fp.containers.some(c=>c.isNew||c.needFix))plan.folders.push(fp);
     }
     fixPlan={...plan,perQ};
     const shown=lines.slice(0,300);
-    fmsg(`<b>${plan.scanned} active chapter mock(s) scanned.</b>\n⏱ ${plan.timer} timer fix(es) · ↦ ${plan.rebalanced} chapter(s) re-balanced to 25 per mock (last 20–30) · + ${plan.created} new mock(s) · ${plan.dropped} mock(s) no longer needed (inactive) · ${plan.freed} question(s) left free · ✕ ${plan.hidden} chapter(s) under 20 questions hidden\n\n${esc(shown.join("\n")||"Everything is already correct.")}${lines.length>shown.length?"\n… and "+(lines.length-shown.length)+" more":""}`);
+    fmsg(`<b>${plan.scanned} active chapter mock(s) scanned.</b>\n⏱ ${plan.timer} timer fix(es) · ↦ ${plan.rebalanced} chapter(s) re-balanced to 25 per mock (last 20–30) · + ${plan.created} new mock(s) · ${plan.dropped} mock(s) no longer needed (inactive) · 🔢 ${plan.renumbered} mock(s) renumbered · ${plan.added} free question(s) added to mocks · ${plan.junk} wrong-chapter/repeated question(s) removed · ${plan.freed} question(s) left free · ✕ ${plan.hidden} chapter(s) under 20 questions hidden\n\n${esc(shown.join("\n")||"Everything is already correct.")}${lines.length>shown.length?"\n… and "+(lines.length-shown.length)+" more":""}`);
     applyBtn.disabled=!plan.folders.length;
   }catch(e){fmsg(`<span class="err">Scan failed: ${esc(e.message)}</span>`)}
   finally{scanBtn.disabled=false}
 }
 async function applyFix(){
   if(!fixPlan||!fixPlan.folders.length)return;
-  if(!confirm(`Apply fixes?\n\n${fixPlan.timer} timer fix(es), ${fixPlan.rebalanced} chapter(s) re-balanced, ${fixPlan.created} new mock(s), ${fixPlan.hidden} hidden.\n\nNote: a mock whose question list changes may show older attempts with a different question count.`))return;
+  if(!confirm(`Apply fixes?\n\n${fixPlan.timer} timer fix(es), ${fixPlan.rebalanced} chapter(s) re-balanced, ${fixPlan.created} new mock(s), ${fixPlan.hidden} hidden, ${fixPlan.added} free question(s) added, ${fixPlan.renumbered} renumbered, ${fixPlan.junk} wrong-chapter/repeated removed.\n\nNote: a mock whose question list changes may show older attempts with a different question count.`))return;
   const scanBtn=$("scanBtn"),applyBtn=$("applyFixBtn");
   scanBtn.disabled=true;applyBtn.disabled=true;
   const perQ=fixPlan.perQ,dur=n=>Math.max(1,Math.round(n*perQ));
@@ -2704,12 +2742,13 @@ async function applyFix(){
       try{
         if(!fp.hide){
           let newNo=0;
-          for(const c of fp.containers){
+          for(let ci=0;ci<fp.containers.length;ci++){
+            const c=fp.containers[ci];
             if(c.isNew){
               newNo++;
               const t=fp.template,n=c.size,d=dur(n);
-              const title=`${fp.f.display_name||fp.f.name} Set ${fp.allCount+newNo}`;
-              const {data:m,error:mErr}=await db.from("mock_tests").insert({exam_id:t.exam_id,folder_id:fp.f.id,title,description:t.description||"Chapter-wise practice mock",duration_minutes:d,total_questions:n,marks_per_question:t.marks_per_question??2,negative_marks_per_question:t.negative_marks_per_question??0.5,unattempted_marks_per_question:t.unattempted_marks_per_question??0,is_active:true,test_type:t.test_type||"FULL",sort_order:fp.maxSort+newNo}).select("id").single();
+              const title=`${fp.f.display_name||fp.f.name} Set ${ci+1}`;
+              const {data:m,error:mErr}=await db.from("mock_tests").insert({exam_id:t.exam_id,folder_id:fp.f.id,title,description:t.description||"Chapter-wise practice mock",duration_minutes:d,total_questions:n,marks_per_question:t.marks_per_question??2,negative_marks_per_question:t.negative_marks_per_question??0.5,unattempted_marks_per_question:t.unattempted_marks_per_question??0,is_active:true,test_type:t.test_type||"FULL",sort_order:ci+1}).select("id").single();
               if(mErr)throw mErr;
               c.id=m.id;
               const {data:sec,error:sErr}=await db.from("mock_test_sections").insert({mock_test_id:m.id,subject_id:fp.f.subject_id,section_name:"Chapter Questions",duration_minutes:d,question_count:n,section_order:1}).select("id").single();
@@ -2730,6 +2769,11 @@ async function applyFix(){
             const r=await db.from("mock_test_questions").delete().in("id",fp.remove.slice(i,i+100));
             if(r.error)throw r.error;
           }
+          for(let i=0;i<fp.adds.length;i+=100){
+            const part=fp.adds.slice(i,i+100).map(a=>{const c=fp.containers[a.to];return {mock_test_id:c.id,question_id:a.qid,section_id:c.secId,question_order:a.order}});
+            const r=await db.from("mock_test_questions").insert(part);
+            if(r.error)throw r.error;
+          }
           for(const c of fp.containers){
             if(c.isNew||!c.needFix)continue;
             const n=c.keep.length,d=dur(n);
@@ -2737,6 +2781,10 @@ async function applyFix(){
             if(r1.error)throw r1.error;
             if(c.secs.length===1){const r2=await db.from("mock_test_sections").update({duration_minutes:d,question_count:n}).eq("id",c.secs[0].id);if(r2.error)throw r2.error}
           }
+        }
+        for(const rn of (fp.renames||[])){
+          const r=await db.from("mock_tests").update({title:rn.title,sort_order:rn.sort}).eq("id",rn.id);
+          if(r.error)throw r.error;
         }
         for(const m of fp.dropped){
           const r1=await db.from("mock_tests").update({is_active:false,total_questions:0}).eq("id",m.id);
