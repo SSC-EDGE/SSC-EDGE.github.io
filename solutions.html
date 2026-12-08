@@ -313,6 +313,14 @@ white-space:pre-line
 color:var(--purple2);font-weight:900;margin-bottom:4px
 }
 
+.solution-page .expl-lang-title{
+color:var(--purple2);font-weight:900;font-size:12px;margin:2px 0 3px
+}
+.solution-page .expl-lang-body{white-space:pre-line}
+.solution-page .expl-divider{
+height:1px;background:var(--border);margin:10px 0 8px
+}
+
 .solution-page .saved-icon{
 font-size:15px;line-height:1;vertical-align:-1px
 }
@@ -630,6 +638,9 @@ const SAFE_DATA_IMAGE_RE = /^data:image\/(?:png|jpe?g|gif|webp);base64,[a-z0-9+\
 
 function isSafeImageSrc(src){
   src = String(src || "").trim();
+  // Use the full-quality original instead of a resized/compressed render URL.
+  src = src.replace("/storage/v1/render/image/public/","/storage/v1/object/public/")
+           .replace(/([?&])(width|height|quality|resize|format)=[^&#]*/gi,"$1").replace(/[?&]+(?=#|$)/,"");
   if(!src) return null;
   if(SAFE_DATA_IMAGE_RE.test(src)) return src.replace(/\s+/g, "");
   try{
@@ -655,15 +666,20 @@ function renderQuestionContent(value){
   raw = raw.replace(/<br\s*\/?\s*>/gi, "\n");
   const lines = raw.split(/\r?\n/);
   const convertedLines = [];
-  const splitPipeRow = line => {
-    let t = line.trim();
+  // Raw split keeps blank first/last cells, so a blank corner cell no longer
+  // shifts the whole row (which used to push numbering one column off).
+  const rawPipeRow = line => {
+    const t = line.trim();
     if((t.match(/\|/g) || []).length < 2) return null;
-    if(t.startsWith("|")) t = t.slice(1);
-    if(t.endsWith("|")) t = t.slice(0, -1);
-    const cells = t.split("|").map(cell => cell.trim());
-    const piped = line.trim().startsWith("|") && line.trim().endsWith("|");
-    return cells.length >= 3 || (piped && cells.length === 2) ? cells : null;
+    const lead = t.startsWith("|"), trail = t.endsWith("|");
+    const parts = t.split("|").map(cell => cell.trim());
+    const stripped = parts.slice(lead ? 1 : 0, parts.length - (trail ? 1 : 0));
+    const piped = lead && trail;
+    const ok = stripped.length >= 3 || (piped && stripped.length === 2)
+      || (lead !== trail && parts.length >= 3);   // blank first or last cell, no outer pipes
+    return ok ? { parts, lead, trail } : null;
   };
+  const splitPipeRow = line => rawPipeRow(line) && true;
   const isMarkdownDivider = cells => cells && cells.every(cell => /^:?-{2,}:?$/.test(cell.replace(/\s/g, "")));
 
   for(let i = 0; i < lines.length;){
@@ -671,17 +687,28 @@ function renderQuestionContent(value){
     if(!firstCells){ convertedLines.push(lines[i++]); continue; }
 
     let j = i;
-    const block = [];
+    const rawBlock = [];
     while(j < lines.length){
-      const cells = splitPipeRow(lines[j]);
-      if(!cells) break;
-      block.push(cells);
+      const r = rawPipeRow(lines[j]);
+      if(!r) break;
+      rawBlock.push(r);
       j++;
     }
+    // Strip outer pipes only when EVERY row has them; otherwise a row that
+    // starts/ends with "|" is a row with a blank first/last cell - keep it.
+    const stripLead = rawBlock.every(r => r.lead);
+    const stripTrail = rawBlock.every(r => r.trail);
+    const block = rawBlock.map(r => r.parts.slice(stripLead ? 1 : 0, r.parts.length - (stripTrail ? 1 : 0)));
 
     // A real grid needs at least two rows (header + data, or multiple data rows).
     // Single pipe-containing question sentences are left untouched.
-    const dataRows = block.filter(cells => !isMarkdownDivider(cells));
+    let dataRows = block.filter(cells => !isMarkdownDivider(cells));
+    // drop rows that are completely blank
+    dataRows = dataRows.filter(cells => cells.some(c => c !== ""));
+    // drop a first column that is blank in every row (misaligned numbering)
+    if(dataRows.length && dataRows.every(cells => (cells[0] ?? "") === "") && dataRows.some(cells => cells.length > 1)){
+      dataRows = dataRows.map(cells => cells.slice(1));
+    }
     const columns = Math.max(0, ...dataRows.map(cells => cells.length));
     if(dataRows.length < 2){
       convertedLines.push(lines[i++]);
@@ -741,7 +768,7 @@ function renderQuestionContent(value){
       );
       if(!src) return "";
       const alt = escapeHtml(node.getAttribute("alt") || "Question image");
-      return `<img class="question-content-image" src="${escapeHtml(src)}" alt="${alt}" loading="lazy" decoding="async" onerror="this.outerHTML='<span class=&quot;image-missing&quot;>[Image not available]</span>'">`;
+      return `<img class="question-content-image" src="${escapeHtml(src)}" alt="${alt}" loading="eager" decoding="auto" onerror="this.outerHTML='<span class=&quot;image-missing&quot;>[Image not available]</span>'">`;
     }
 
     if(tag === "BR") return "<br>";
@@ -927,11 +954,22 @@ return firstText(o,[
 return firstText(o,["option_text_en","option_en","english_option_text","option_text"],firstText(o,["option_text_hindi","option_text_hi","hindi_option_text","option_hi","option_text_hin"],""));
 }
 
-function getExplanationText(q,lang){
-if(lang==="hi"){
-return firstText(q,["explanation_hindi","explanation_hi","hindi_explanation","solution_hindi","solution_hi"],firstText(q,["explanation_en","explanation_english","english_explanation","explanation","solution_en"],""));
-}
-return firstText(q,["explanation_en","explanation_english","english_explanation","explanation","solution_en"],"");
+const EXPL_EN_KEYS=["explanation_en","explanation_english","english_explanation","explanation","solution_en"];
+const EXPL_HI_KEYS=["explanation_hindi","explanation_hi","hindi_explanation","solution_hindi","solution_hi"];
+
+// Returns the explanation block: English first, then Hindi, in one box.
+// If only one language exists, only that one is shown.
+function getExplanationHtml(q){
+const en=firstText(q,EXPL_EN_KEYS,"").trim();
+const hi=firstText(q,EXPL_HI_KEYS,"").trim();
+const part=(title,text)=>
+'<div class="expl-lang-title">'+title+'</div>'+
+'<div class="expl-lang-body">'+renderQuestionContent(text)+'</div>';
+if(en&&hi&&en===hi)return part("English Explanation",en);
+if(en&&hi)return part("English Explanation",en)+'<div class="expl-divider"></div>'+part("Hindi Explanation",hi);
+if(en)return part("English Explanation",en);
+if(hi)return part("Hindi Explanation",hi);
+return renderQuestionContent("No explanation has been added for this question yet.");
 }
 
 function hasHindi(q){
@@ -1189,10 +1227,7 @@ are preserved on the Solutions page.
 ex.innerHTML=
 '<div class="solution-explanation-title">Explanation</div>'+
 '<div class="solution-text">'+
-renderQuestionContent(
-getExplanationText(q,language)||
-"No explanation has been added for this question yet."
-)+
+getExplanationHtml(q)+
 '</div>';
 
 if(!hidden)card.appendChild(ex);
@@ -1873,5 +1908,37 @@ run();
   .navigation .navigation-row .save-next-btn{ background:var(--purple); border-color:var(--purple); color:#fff; }
 }
 </style>
+
+<style>
+/* Image sizing: natural size, kept between a readable minimum and maximum.
+   Sharp rendering, no forced stretch to 100% width. */
+#questionCard :is(.question-text,.option-text,.solution-text,.solution-answer) img.question-content-image{
+  width:auto; max-width:100%; height:auto; max-height:none;
+  object-fit:contain; image-rendering:auto; margin:8px 0 12px; cursor:zoom-in;
+  -webkit-backface-visibility:hidden; backface-visibility:hidden;
+}
+#questionCard :is(.option-text,.solution-answer) img.question-content-image{ margin:6px 0; }
+</style>
+<script>
+(function(){
+  function fit(img){
+    var nw = img.naturalWidth;
+    if(!nw) return;
+    var small = img.closest(".option-text,.solution-answer");
+    var min = small ? 100 : 220, max = small ? 260 : 560;
+    var w = Math.max(min, Math.min(nw, max));
+    img.style.setProperty("width", w + "px", "important");
+    img.style.setProperty("max-width", "100%", "important");
+    img.style.setProperty("height", "auto", "important");
+    img.style.setProperty("max-height", "none", "important");
+    var box = img.closest(".img-cut");
+    if(box){ box.style.setProperty("width", w + "px", "important"); box.style.maxWidth = "100%"; }
+  }
+  document.addEventListener("load", function(e){
+    var t = e.target;
+    if(t && t.matches && t.matches("#questionCard img.question-content-image")) fit(t);
+  }, true);
+})();
+</script>
 </body>
 </html>
