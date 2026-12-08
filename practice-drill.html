@@ -1045,6 +1045,59 @@ function folderLogo(f){
 
 
 /* ==================================================
+   NESTED FOLDERS (any depth)
+   Folders moved inside other folders (e.g. History -> Ancient / Medieval /
+   Modern -> chapters) now open level by level.
+   ================================================== */
+
+function folderById(id){
+  return folders.find(f => String(f.id) === String(id));
+}
+
+function folderTrail(f){
+  const out = [];
+  const seen = new Set();
+  let cur = f;
+  while(cur && !seen.has(String(cur.id))){
+    seen.add(String(cur.id));
+    out.unshift(cur);
+    cur = cur.parent_id ? folderById(cur.parent_id) : null;
+  }
+  return out;
+}
+
+function trailHtml(f){
+  return folderTrail(f).map(x => esc(x.display_name || x.name)).join(" › ");
+}
+
+function hasChildFolders(id){
+  return folders.some(c =>
+    String(c.parent_id || "") === String(id) && c.is_active !== false
+  );
+}
+
+function descendantFolderIds(id){
+  const out = [];
+  const stack = [String(id)];
+  while(stack.length){
+    const cur = stack.pop();
+    folders.forEach(c => {
+      if(String(c.parent_id || "") === cur && c.is_active !== false){
+        out.push(String(c.id));
+        stack.push(String(c.id));
+      }
+    });
+  }
+  return out;
+}
+
+function openChild(id){
+  if(hasChildFolders(id)) openFolder(id);
+  else openChapter(id);
+}
+
+
+/* ==================================================
    BACK
    ================================================== */
 
@@ -1062,6 +1115,20 @@ function goBack(){
 
 
   if(currentFolder){
+
+    const parent = currentFolder.parent_id
+      ? folderById(currentFolder.parent_id)
+      : null;
+
+    if(parent){
+
+      currentFolder = parent;
+
+      renderFolderContents();
+
+      return;
+
+    }
 
     currentFolder = null;
 
@@ -1955,10 +2022,9 @@ async function renderFolderContents(){
 
   children.forEach(c => {
 
-    folderTests(c.id)
-      .forEach(t =>
-        childTestIds.push(t.id)
-      );
+    [c.id].concat(descendantFolderIds(c.id)).forEach(fid =>
+      folderTests(fid).forEach(t => childTestIds.push(t.id))
+    );
 
   });
 
@@ -1980,10 +2046,7 @@ async function renderFolderContents(){
       Practice Drill ›
       ${esc(currentSubject.name)}
       ›
-      ${esc(
-        currentFolder.display_name ||
-        currentFolder.name
-      )}
+      ${trailHtml(currentFolder)}
 
     </div>
 
@@ -2028,7 +2091,7 @@ async function renderFolderContents(){
 
               <div
                 class="pd-row"
-                onclick="openChapter('${c.id}')"
+                onclick="openChild('${c.id}')"
               >
 
                 <div class="pd-folder-line">
@@ -2138,6 +2201,12 @@ async function openChapter(id){
     return;
 
 
+  if(currentChapter.parent_id){
+    const par = folderById(currentChapter.parent_id);
+    if(par) currentFolder = par;
+  }
+
+
   const ts =
     folderTests(
       currentChapter.id
@@ -2158,10 +2227,7 @@ async function openChapter(id){
       Practice Drill ›
       ${esc(currentSubject.name)}
       ›
-      ${esc(
-        currentFolder.display_name ||
-        currentFolder.name
-      )}
+      ${trailHtml(currentFolder)}
       ›
       ${esc(
         currentChapter.display_name ||
@@ -2471,9 +2537,9 @@ function syncUrl(){
     let path = "/practice/drill";
     if(currentSubject){
       path += "/" + slugify(currentSubject.name);
-      if(currentFolder){
-        path += "/" + folderSlug(currentFolder);
-        if(currentChapter) path += "/" + folderSlug(currentChapter);
+      const leaf = currentChapter || currentFolder;
+      if(leaf){
+        folderTrail(leaf).forEach(f => { path += "/" + folderSlug(f); });
       }
     }
     if(location.pathname !== path) history.replaceState(null,"",path);
@@ -2493,19 +2559,25 @@ function syncUrl(){
 })();
 
 async function restoreDrillRoute(){
-  const m = location.pathname.match(/^\/practice\/drill(?:\/([^\/]+))?(?:\/([^\/]+))?(?:\/([^\/]+))?\/?$/i);
-  if(!m || !m[1]) return false;
-  const subj = subjects.find(s=>slugify(s.name)===m[1])
-    || subjects.find(s=>slugify(s.name).includes(m[1]) || m[1].includes(slugify(s.name)));
+  const mm = location.pathname.match(/^\/practice\/drill(?:\/(.+?))?\/?$/i);
+  if(!mm || !mm[1]) return false;
+  const segs = mm[1].split("/");
+  const subj = subjects.find(s=>slugify(s.name)===segs[0])
+    || subjects.find(s=>slugify(s.name).includes(segs[0]) || segs[0].includes(slugify(s.name)));
   if(!subj) return false;
   openSubject(subj.id);
-  if(!m[2]) return true;
-  const folder = subjectFolders().find(f=>folderSlug(f)===m[2]);
-  if(!folder) return true;
-  openFolder(folder.id);
-  if(!m[3]) return true;
-  const chapter = childFolders().find(f=>folderSlug(f)===m[3]);
-  if(chapter) await openChapter(chapter.id);
+  if(segs.length < 2) return true;
+  let level = subjectFolders();
+  let found = null;
+  for(let i = 1; i < segs.length; i++){
+    const f = level.find(x => folderSlug(x) === segs[i]);
+    if(!f) break;
+    found = f;
+    level = folders.filter(c => String(c.parent_id || "") === String(f.id) && c.is_active !== false);
+  }
+  if(!found) return true;
+  if(!found.parent_id || hasChildFolders(found.id)) openFolder(found.id);
+  else await openChapter(found.id);
   return true;
 }
 

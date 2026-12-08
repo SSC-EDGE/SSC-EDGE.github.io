@@ -957,22 +957,47 @@ return firstText(o,["option_text_en","option_en","english_option_text","option_t
 const EXPL_EN_KEYS=["explanation_en","explanation_english","english_explanation","explanation","solution_en"];
 const EXPL_HI_KEYS=["explanation_hindi","explanation_hi","hindi_explanation","solution_hindi","solution_hi"];
 
-// Hindi mode -> Hindi explanation (English if Hindi is missing)
-// English mode -> English explanation only
+const DEVANAGARI_RE=/[\u0900-\u097F]/;
+
+// The database keeps English + Hindi in ONE explanation column:
+// English first, then a line break, then Hindi.
+// This splits it at the first line that contains Hindi (Devanagari) text.
+function splitExplanation(text){
+const t=String(text||"").replace(/\r\n/g,"\n").trim();
+if(!t)return{en:"",hi:""};
+if(!DEVANAGARI_RE.test(t))return{en:t,hi:""};
+const lines=t.split("\n");
+const i=lines.findIndex(l=>DEVANAGARI_RE.test(l));
+if(i<=0)return{en:"",hi:t};                 // only Hindi in the column
+return{
+en:lines.slice(0,i).join("\n").trim(),
+hi:lines.slice(i).join("\n").trim()
+};
+}
+
+function getExplanationParts(q){
+let en=firstText(q,EXPL_EN_KEYS,"").trim();
+let hi=firstText(q,EXPL_HI_KEYS,"").trim();
+if(!hi&&en){const sp=splitExplanation(en);en=sp.en;hi=sp.hi;}
+return{en,hi};
+}
+
+// Hindi mode -> Hindi part (English if Hindi is missing)
+// English mode -> English part only (whole text if it is only Hindi)
 function getExplanationHtml(q){
-const en=firstText(q,EXPL_EN_KEYS,"").trim();
-const hi=firstText(q,EXPL_HI_KEYS,"").trim();
-const text=(language==="hi"?(hi||en):en)||"No explanation has been added for this question yet.";
+const p=getExplanationParts(q);
+const text=(language==="hi"?(p.hi||p.en):(p.en||p.hi))||"No explanation has been added for this question yet.";
 return renderQuestionContent(text);
 }
 
 function hasHindi(q){
 const questionHasHindi=["question_text_hindi","question_text_hi","hindi_question_text","question_hi","question_text_hin","question_hin","explanation_hindi","explanation_hi","hindi_explanation","solution_hindi","solution_hi"]
 .some(k=>q[k]!=null&&String(q[k]).trim()!=="");
+const explHasHindi=getExplanationParts(q).hi!=="";
 const optionsHaveHindi=(q.options||[]).some(o=>[
 "option_text_hindi","option_text_hi","hindi_option_text","option_hi","option_text_hin","option_hin"
 ].some(k=>o[k]!=null&&String(o[k]).trim()!==""));
-return questionHasHindi||optionsHaveHindi;
+return questionHasHindi||optionsHaveHindi||explHasHindi;
 }
 
 function toggleLanguage(){
