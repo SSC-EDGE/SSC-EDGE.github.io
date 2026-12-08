@@ -1535,6 +1535,7 @@ async function assignToExistingMocks(rows,summary,examId){
       secCount.set(String(sec.id),order);
       mockTotal.set(String(m.id),(mockTotal.get(String(m.id))||0)+1);
       inserts.push({mock_test_id:m.id,question_id:r._qid,section_id:sec.id,question_order:order});
+      if(UNDO&&UNDO.mockLinks)UNDO.mockLinks.push({mock_test_id:m.id,question_id:r._qid});
       touchedSec.add(String(sec.id));touchedMock.add(String(m.id));
       const label=`${m.description||m.title} — ${sec.section_name||"Section"}`;
       added.set(label,(added.get(label)||0)+1);
@@ -1732,7 +1733,7 @@ const dupText=(en,hi)=>dupNorm(en)||dupNorm(hi);
 const dupOpts=(a,b,c,d)=>[a,b,c,d].map(dupNorm).join("|");
 async function dropDuplicateRows(rows){
   const subjects=[...new Set(rows.map(r=>String(r.subjectId)))];
-  const have=new Set();
+  const have=new Map();
   for(const sid of subjects){
     const incoming=new Set(rows.filter(r=>String(r.subjectId)===sid).map(r=>dupText(r.questionEnglish,r.questionHindi)));
     const list=await pg(()=>db.from("questions").select("id,question_text,question_text_hi").eq("subject_id",sid).order("id"));
@@ -1744,18 +1745,19 @@ async function dropDuplicateRows(rows){
       if(error)throw error;
       (data||[]).forEach(o=>{if(!opts.has(o.question_id))opts.set(o.question_id,{});opts.get(o.question_id)[String(o.option_label).toUpperCase()]=o.option_text});
     }
-    byId.forEach((q,id)=>{const o=opts.get(id)||{};have.add(sid+"#"+dupText(q.question_text,q.question_text_hi)+"#"+dupOpts(o.A,o.B,o.C,o.D))});
+    byId.forEach((q,id)=>{const o=opts.get(id)||{};{const hk=sid+"#"+dupText(q.question_text,q.question_text_hi)+"#"+dupOpts(o.A,o.B,o.C,o.D);if(!have.has(hk))have.set(hk,id)}});
   }
-  const seen=new Set();let db_=0,file_=0;const fresh=[];
+  const seen=new Map();let db_=0,file_=0;const fresh=[],links=[];
   rows.forEach(r=>{
     const t=dupText(r.questionEnglish,r.questionHindi);
     if(!t){fresh.push(r);return}
     const k=String(r.subjectId)+"#"+t+"#"+dupOpts(r.A,r.B,r.C,r.D);
-    if(have.has(k)){db_++;return}
-    if(seen.has(k)){file_++;return}
-    seen.add(k);fresh.push(r);
+    /* A repeated question is not created again, but it is still linked to the date/shift (and mock) of its own row. */
+    if(have.has(k)){db_++;if(r.shiftWise)links.push({row:r,qid:have.get(k)});return}
+    if(seen.has(k)){file_++;if(r.shiftWise)links.push({row:r,first:seen.get(k)});return}
+    seen.set(k,r);fresh.push(r);
   });
-  return {fresh,db:db_,file:file_};
+  return {fresh,db:db_,file:file_,links};
 }
 async function importAllQuestions(){
   let validRows = bulkValidatedRows.filter(r => r.errors.length === 0);
@@ -1767,16 +1769,17 @@ async function importAllQuestions(){
   button.textContent = "Importing...";
   const resultBox = document.getElementById("bulkImportResult");
   resultBox.innerHTML = `<div class="status">Preparing ${validRows.length} questions...</div>`;
-  let dupInfo={db:0,file:0};
+  let dupInfo={db:0,file:0,links:[]};
+  let linkedDup=0;
   try{
     resultBox.innerHTML = `<div class="status">Checking for questions that already exist...</div>`;
     const d=await dropDuplicateRows(validRows);
-    dupInfo={db:d.db,file:d.file};validRows=d.fresh;
+    dupInfo={db:d.db,file:d.file,links:d.links||[]};validRows=d.fresh;
   }catch(e){
     resultBox.innerHTML = `<div class="status"><div class="import-error">Duplicate check failed, nothing was imported: ${escapeHtml(e.message||String(e))}</div></div>`;
     button.disabled=false;button.textContent="Import All Valid Questions";return;
   }
-  if(!validRows.length){
+  if(!validRows.length && !dupInfo.links.length){
     resultBox.innerHTML = `<div class="status"><div class="import-warning">Nothing to import: all ${dupInfo.db+dupInfo.file} questions already exist${dupInfo.file?` (${dupInfo.db} in database, ${dupInfo.file} repeated in the file)`:""}.</div></div>`;
     button.disabled=false;button.textContent="Import All Valid Questions";return;
   }
@@ -1795,6 +1798,8 @@ async function importAllQuestions(){
 
   try {
     batchId = await startBatch("import", importFileName, validRows.length, { exam_id: document.getElementById("assignExam").value || null });
+    const linkRows = (dupInfo.links || []).map(l => l.row);
+    const shiftRows = validRows.concat(linkRows);
     // Create any chapters that do not exist yet (once per subject + name).
     const newChapterMap = new Map();
     for (const r of validRows) {
@@ -1816,7 +1821,7 @@ async function importAllQuestions(){
     }
 
     // Resolve each date/shift folder only once, rather than once per question.
-    for (const r of validRows) {
+    for (const r of shiftRows) {
       if (!r.shiftWise) continue;
       const key = `${r.subjectId}|${r.examDate}|${r.shiftNo}`;
       if (!folderCache.has(key)) {
@@ -1835,7 +1840,7 @@ async function importAllQuestions(){
     await Promise.all([...chapterCache.entries()].map(async ([key, promise]) => chapterCache.set(key, await promise)));
 
     // Read each folder's starting order once.
-    for (const r of validRows) {
+    for (const r of shiftRows) {
       if (!r.shiftWise) continue;
       const folderId = folderCache.get(r._folderKey);
       if (!orderCache.has(String(folderId))) {
@@ -1909,11 +1914,45 @@ async function importAllQuestions(){
       }
     }
 
+    // Repeated questions: link the existing question to the shift of this row instead of skipping it.
+    if ((dupInfo.links || []).length) {
+      resultBox.innerHTML = `<div class="status">Adding ${dupInfo.links.length} repeated questions to their shifts...</div>`;
+      const pairs = [];
+      for (const l of dupInfo.links) {
+        l.row._qid = l.qid || (l.first && l.first._qid) || null;
+        if (l.row._qid) pairs.push(l.row);
+      }
+      pairs.sort((a, b) => a.rowNumber - b.rowNumber);
+      const haveLink = new Set();
+      for (const part of chunkArr([...new Set(pairs.map(r => r._qid))], 100)) {
+        const { data, error } = await db.from("question_shift_group_questions").select("group_id,question_id").in("question_id", part);
+        if (error) throw error;
+        (data || []).forEach(x => haveLink.add(String(x.group_id) + "|" + String(x.question_id)));
+      }
+      const newLinks = [];
+      for (const r of pairs) {
+        const folderId = folderCache.get(r._folderKey);
+        const k = String(folderId) + "|" + String(r._qid);
+        if (haveLink.has(k)) continue;
+        haveLink.add(k);
+        const nextOrder = Number(orderCache.get(String(folderId))) || 1;
+        newLinks.push({ group_id: folderId, question_id: r._qid, question_order: nextOrder });
+        orderCache.set(String(folderId), nextOrder + 1);
+      }
+      for (const part of chunkArr(newLinks, 200)) {
+        const { error } = await db.from("question_shift_group_questions").insert(part);
+        if (error) throw new Error("Adding repeated questions to shift: " + error.message);
+        part.forEach(p => UNDO.links.push({ group_id: p.group_id, question_id: p.question_id }));
+      }
+      linkedDup = newLinks.length;
+      await touchBatch(batchId, UNDO);
+    }
+
     const mockSummary = {mocks:[],failures:[],warnings:[],assigned:[]};
     const assignExamId = document.getElementById("assignExam").value;
-    if (assignExamId && validRows.some(r => r.shiftWise)) {
+    if (assignExamId && shiftRows.some(r => r.shiftWise)) {
       resultBox.innerHTML = `<div class="status">Adding questions to existing mocks...</div>`;
-      await assignToExistingMocks(validRows, mockSummary, assignExamId);
+      await assignToExistingMocks(shiftRows, mockSummary, assignExamId);
       if (mockSummary.failures.length) throw new Error(mockSummary.failures.join(" | "));
     }
     /* Chapter mocks are NOT made here any more: use the Practice Drill page (Chapter Mock Generator) for that. */
@@ -1923,7 +1962,7 @@ async function importAllQuestions(){
       + (mockSummary.warnings.length ? `<div class="import-warning" style="margin-top:8px;">${escapeHtml([...new Set(mockSummary.warnings)].join("\n"))}</div>` : "")
       + (mockSummary.failures.length ? `<div class="import-error" style="margin-top:8px;">${escapeHtml(mockSummary.failures.join("\n"))}</div>` : "");
     resultBox.innerHTML = `<div class="status">
-      <div class="import-success">✓ ${imported} questions imported successfully.</div>${(dupInfo.db||dupInfo.file)?`<div class="import-warning" style="margin-top:8px;">⏭ ${dupInfo.db+dupInfo.file} duplicates skipped (${dupInfo.db} already in database, ${dupInfo.file} repeated in file).</div>`:""}${mockHtml}
+      <div class="import-success">✓ ${imported} questions imported successfully.</div>${(dupInfo.db||dupInfo.file)?`<div class="import-warning" style="margin-top:8px;">⏭ ${dupInfo.db+dupInfo.file} repeated questions were not created again (${dupInfo.db} already in database, ${dupInfo.file} repeated in file); ${linkedDup} of them were added to their date/shift and mock.</div>`:""}${mockHtml}
       ${failed ? `<div class="import-error" style="margin-top:8px;">${failed} questions failed.<br>${escapeHtml(failures.join("\n"))}</div>` : `<div class="small-note" style="margin-top:8px;">All valid questions were imported.</div>`}
     </div>`;
   } catch(error) {
@@ -1940,7 +1979,7 @@ async function importAllQuestions(){
   } finally {
     UNDO = null; importCancel = false;
     button.disabled = false;
-    button.textContent = imported ? "Import Completed" : "Import All Valid Questions";
+    button.textContent = (imported || linkedDup) ? "Import Completed" : "Import All Valid Questions";
   }
 }
 
@@ -2121,7 +2160,7 @@ function escapeHtml(value){
 let UNDO = null, importCancel = false;
 let EXT = false;                       // bulk_import_batches has status / kind / details columns
 let UPD = null, updCancel = false;
-function newUndo(){ return { questions:[], chapters:[], groups:[], folders:[], mocks:[], sectionCounts:[], mockTotals:[] }; }
+function newUndo(){ return { questions:[], chapters:[], groups:[], folders:[], mocks:[], sectionCounts:[], mockTotals:[], links:[], mockLinks:[] }; }
 function cancelImportNow(){ importCancel = true; }
 function cancelUpdateNow(){ updCancel = true; }
 const $h = id => document.getElementById(id);
@@ -2200,6 +2239,12 @@ async function rollbackUndo(U, recount){
     await step("mock links", () => delIn("mock_test_questions", "mock_test_id", mocks));
     await step("mock sections", () => delIn("mock_test_sections", "mock_test_id", mocks));
     await step("mocks", () => delIn("mock_tests", "id", mocks));
+  }
+  for(const l of (U.links || [])){
+    await step("shift link of existing question", async () => { const { error } = await db.from("question_shift_group_questions").delete().eq("group_id", l.group_id).eq("question_id", l.question_id); if(error) throw error; });
+  }
+  for(const l of (U.mockLinks || [])){
+    await step("mock link of existing question", async () => { const { error } = await db.from("mock_test_questions").delete().eq("mock_test_id", l.mock_test_id).eq("question_id", l.question_id); if(error) throw error; });
   }
   if(qids.length){
     await step("mock links of questions", () => delIn("mock_test_questions", "question_id", qids));
