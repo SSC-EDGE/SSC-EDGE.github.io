@@ -957,19 +957,13 @@ return firstText(o,["option_text_en","option_en","english_option_text","option_t
 const EXPL_EN_KEYS=["explanation_en","explanation_english","english_explanation","explanation","solution_en"];
 const EXPL_HI_KEYS=["explanation_hindi","explanation_hi","hindi_explanation","solution_hindi","solution_hi"];
 
-// Returns the explanation block: English first, then Hindi, in one box.
-// If only one language exists, only that one is shown.
+// Hindi mode -> Hindi explanation (English if Hindi is missing)
+// English mode -> English explanation only
 function getExplanationHtml(q){
 const en=firstText(q,EXPL_EN_KEYS,"").trim();
 const hi=firstText(q,EXPL_HI_KEYS,"").trim();
-const part=(title,text)=>
-'<div class="expl-lang-title">'+title+'</div>'+
-'<div class="expl-lang-body">'+renderQuestionContent(text)+'</div>';
-if(en&&hi&&en===hi)return part("English Explanation",en);
-if(en&&hi)return part("English Explanation",en)+'<div class="expl-divider"></div>'+part("Hindi Explanation",hi);
-if(en)return part("English Explanation",en);
-if(hi)return part("Hindi Explanation",hi);
-return renderQuestionContent("No explanation has been added for this question yet.");
+const text=(language==="hi"?(hi||en):en)||"No explanation has been added for this question yet.";
+return renderQuestionContent(text);
 }
 
 function hasHindi(q){
