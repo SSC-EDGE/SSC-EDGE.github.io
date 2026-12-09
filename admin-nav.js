@@ -11,7 +11,6 @@ var TOOLS=[
   ["admin-pdf.html","📄","PDFs","Subject-wise PDFs"]]},
  {g:"Questions",i:"❓",items:[
   ["bulk-import.html","📥","Bulk Import","Excel/CSV import: shift-wise or chapter-wise"],
-  ["admin-bulk-solutions.html","📝","Bulk Solutions","Add solutions to existing questions from Excel"],
   ["admin-mock.html","✏️","Question Editor","Assign questions to mock sections"]]},
  {g:"Practice",i:"📝",items:[
   ["admin-practice.html","🏗️","Practice Admin","Exams, folders, full & sectional mocks"],
