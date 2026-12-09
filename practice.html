@@ -3106,6 +3106,12 @@ function renderSectional(){
         );
 
       })
+      /* Only the subjects fixed in the Exam Pattern are shown
+         (same rule as Practice Admin: no leftover / Bulk Import folders) */
+      .filter(f=>
+        sectionPatternIndex(f) < 999 &&
+        !/^\s*bulk\s*import\s*$/i.test(folderName(f))
+      )
       .sort((a,b)=>{
         const orderA = Number(a.sort_order ?? 0);
         const orderB = Number(b.sort_order ?? 0);
