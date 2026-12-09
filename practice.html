@@ -1489,7 +1489,8 @@ async function loadExams(){
           mock_type,
           is_active,
           sort_order,
-          stage
+          stage,
+          exam_pattern
         `)
         .eq("is_active",true)
         .order(
@@ -1527,7 +1528,8 @@ async function loadExams(){
             mock_type,
             is_active,
             sort_order,
-            stage
+            stage,
+            exam_pattern
           `)
           .eq("is_active",true)
           .order(
@@ -2517,27 +2519,44 @@ function mockNumberValue(test){
 */
 function sortMocks(list){
 
-  return list
-    .map((test,index)=>({
-      test,
-      index,
-      date:mockDateValue(test),
-      shift:mockShiftValue(test),
-      no:mockNumberValue(test)
-    }))
+  /* Mock number from the title: "Full Mock 01", "Sectional Mock 12" ... */
+  const mockNo = t => {
+    const m = String(t?.title || "").match(/mock\s*0*(\d+)\s*$/i);
+    return m ? Number(m[1]) : null;
+  };
+
+  const items = list.map((test,index)=>({
+    test,
+    index,
+    date:mockDateValue(test),
+    shift:mockShiftValue(test),
+    no:mockNumberValue(test),
+    mock:mockNo(test),
+    order:Number(test.sort_order)
+  }));
+
+  /* Every mock is numbered (Mock 01, 02, 03 ...): always strict number order,
+     on the practice page and in admin. */
+  const allNumbered =
+    items.length > 0 && items.every(x=>x.mock!==null);
+
+  /* Every mock has a manual order saved in Practice Admin */
+  const allManual =
+    items.length > 0 && items.every(x=>x.order>0);
+
+  return items
     .sort((a,b)=>{
 
-      /* Order set in Practice Admin comes first */
-      /* no saved order: undated mocks (Full Mock 01, 02 ...) stay on TOP, dated ones go below */
-      const rankOf=x=>Number(x.test.sort_order)>0
-        ?Number(x.test.sort_order)
-        :(x.date?Infinity:-Infinity);
-      const so=rankOf(a);
-      const to=rankOf(b);
-      if(so!==to){
-        return so-to;
+      if(allNumbered){
+        return (a.mock-b.mock) || (a.index-b.index);
       }
 
+      if(allManual){
+        return (a.order-b.order) || (a.index-b.index);
+      }
+
+      /* Mixed lists: oldest date first, then Shift 1, 2, 3, then Mock 01, 02 ...
+         Mocks without a date stay on top of the dated ones. */
       if(a.date && b.date){
 
         if(a.date!==b.date){
@@ -3005,6 +3024,34 @@ function subjectOrder(name){
    SECTIONAL
 ========================================================= */
 
+/* Subject order inside Sectional Mocks = same order as Practice Admin:
+   saved order -> Exam Pattern order -> Reasoning, GA, Quant, English -> name */
+function sectionPatternIndex(f){
+  const sections = currentExam?.exam_pattern?.sections;
+  if(!Array.isArray(sections) || !sections.length){
+    return 0;
+  }
+  const nm = v=>String(v||"").trim().toLowerCase().replace(/[^a-z0-9]+/g,"");
+  const subject = subjects.find(x=>String(x.id)===String(f.subject_id));
+  const i = sections.findIndex(x=>
+    (f.subject_id && String(x.subject_id)===String(f.subject_id)) ||
+    nm(x.name)===nm(folderName(f)) ||
+    (subject && nm(x.name)===nm(subject.name))
+  );
+  return i < 0 ? 999 : i;
+}
+
+function sectionalSubjectOrder(f){
+  const subject = subjects.find(x=>String(x.id)===String(f.subject_id));
+  const raw = String(folderName(f) || subject?.name || "")
+    .trim().toLowerCase().replace(/[^a-z0-9]+/g,"");
+  if(raw.includes("reason")) return 0;
+  if(raw.includes("generalawareness") || raw==="gk" || raw.includes("generalknowledge")) return 1;
+  if(raw.includes("quant") || raw.includes("math")) return 2;
+  if(raw.includes("english")) return 3;
+  return 99;
+}
+
 function renderSectional(){
 
   const chipBox =
@@ -3060,17 +3107,23 @@ function renderSectional(){
 
       })
       .sort((a,b)=>{
-
         const orderA = Number(a.sort_order ?? 0);
         const orderB = Number(b.sort_order ?? 0);
-
         if(orderA !== orderB){
           return orderA - orderB;
         }
-
+        const pa = sectionPatternIndex(a);
+        const pb = sectionPatternIndex(b);
+        if(pa !== pb){
+          return pa - pb;
+        }
+        const fa = sectionalSubjectOrder(a);
+        const fb = sectionalSubjectOrder(b);
+        if(fa !== fb){
+          return fa - fb;
+        }
         return String(folderName(a))
           .localeCompare(String(folderName(b)));
-
       });
 
   // One chip per subject; duplicate subject folders are merged.

@@ -3490,6 +3490,7 @@ clips=unique
 .sort((a,b)=>
 Number(a.sort_order||0)-Number(b.sort_order||0)||
 patternIndex(a)-patternIndex(b)||
+sectionalSubjectOrder(a)-sectionalSubjectOrder(b)||
 folderName(a).localeCompare(folderName(b)));
 
 visibleClips=clips;
@@ -3907,27 +3908,44 @@ function mockNumberValue(test){
 */
 function sortMocks(list){
 
-  return list
-    .map((test,index)=>({
-      test,
-      index,
-      date:mockDateValue(test),
-      shift:mockShiftValue(test),
-      no:mockNumberValue(test)
-    }))
+  /* Mock number from the title: "Full Mock 01", "Sectional Mock 12" ... */
+  const mockNo = t => {
+    const m = String(t?.title || "").match(/mock\s*0*(\d+)\s*$/i);
+    return m ? Number(m[1]) : null;
+  };
+
+  const items = list.map((test,index)=>({
+    test,
+    index,
+    date:mockDateValue(test),
+    shift:mockShiftValue(test),
+    no:mockNumberValue(test),
+    mock:mockNo(test),
+    order:Number(test.sort_order)
+  }));
+
+  /* Every mock is numbered (Mock 01, 02, 03 ...): always strict number order,
+     on the practice page and in admin. */
+  const allNumbered =
+    items.length > 0 && items.every(x=>x.mock!==null);
+
+  /* Every mock has a manual order saved in Practice Admin */
+  const allManual =
+    items.length > 0 && items.every(x=>x.order>0);
+
+  return items
     .sort((a,b)=>{
 
-      /* Order set in Practice Admin comes first */
-      /* no saved order: undated mocks (Full Mock 01, 02 ...) stay on TOP, dated ones go below */
-      const rankOf=x=>Number(x.test.sort_order)>0
-        ?Number(x.test.sort_order)
-        :(x.date?Infinity:-Infinity);
-      const so=rankOf(a);
-      const to=rankOf(b);
-      if(so!==to){
-        return so-to;
+      if(allNumbered){
+        return (a.mock-b.mock) || (a.index-b.index);
       }
 
+      if(allManual){
+        return (a.order-b.order) || (a.index-b.index);
+      }
+
+      /* Mixed lists: oldest date first, then Shift 1, 2, 3, then Mock 01, 02 ...
+         Mocks without a date stay on top of the dated ones. */
       if(a.date && b.date){
 
         if(a.date!==b.date){
