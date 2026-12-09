@@ -676,6 +676,7 @@ let existingImageUrl = "";
 
 let bulkRows = [];
 let bulkValidatedRows = [];
+let bulkPics = new Map();   /* row index -> {q:[hash], A:[hash], ...} pictures pasted in the sheet */
 
 const BULK_IMPORT_SUBJECT_NAME = "BULK IMPORT";
 const BULK_IMPORT_CHAPTER_NAME = "Unassigned";
@@ -992,6 +993,12 @@ async function handleBulkFile(event){
 
     bulkRows = rows;
 
+    bulkPics = new Map();
+    if(!file.name.toLowerCase().endsWith(".csv")){
+      try{ bulkPics = await readImportPictures(buffer, firstSheet); }
+      catch(e){ console.warn("Pictures of the sheet could not be read:", e); }
+    }
+
     await validateBulkRows();
 
   }
@@ -1209,6 +1216,7 @@ async function validateBulkRows(){
     const validated = {
 
       rowNumber:i + 2,
+      pics: bulkPics.get(i) || {},
 
       subjectName,
       chapterName,
@@ -1768,32 +1776,89 @@ async function createChapterWiseMocks(rows,summary){
 }
 /* BULK IMPORT DATABASE — optimized batched inserts; UI unchanged */
 
+
+/* pictures pasted in the Excel cells of the import file (only used to recognise duplicates) */
+async function readImportPictures(buffer, sheet){
+  const out = new Map();
+  if(!window.ExcelJS) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js");
+  const ewb = new ExcelJS.Workbook();
+  await ewb.xlsx.load(buffer);
+  const ews = ewb.worksheets[0];
+  if(!ews || !sheet || !sheet["!ref"]) return out;
+  const imgs = ews.getImages();
+  if(!imgs.length) return out;
+  const range = XLSX.utils.decode_range(sheet["!ref"]);
+  const headers = {};
+  for(let c = range.s.c; c <= range.e.c; c++){ const cell = sheet[XLSX.utils.encode_cell({ r: range.s.r, c })]; if(cell) headers[c] = hk(cell.v); }
+  /* sheet rows that hold data, in order = the rows that were read, so a sheet row maps to its question */
+  const dataRows = [];
+  for(let r = range.s.r + 1; r <= range.e.r; r++){
+    for(let c = range.s.c; c <= range.e.c; c++){
+      const cell = sheet[XLSX.utils.encode_cell({ r, c })];
+      if(cell && cell.v !== undefined && cell.v !== null && String(cell.v) !== ""){ dataRows.push(r); break; }
+    }
+  }
+  const idxOf = new Map(dataRows.map((r, i) => [r, i]));
+  for(const im of imgs){
+    const tl = (im.range && im.range.tl) || {};
+    const t = picTarget(headers[Math.floor(tl.col)]);
+    if(!t || t.key === "sol") continue;
+    const idx = idxOf.get(Math.floor(tl.row));
+    if(idx === undefined) continue;
+    const media = ewb.getImage(im.imageId);
+    if(!media || !media.buffer) continue;
+    const field = t.key.startsWith("q:") ? "q" : t.key.split(":")[1];
+    if(!out.has(idx)) out.set(idx, {});
+    const o = out.get(idx);
+    (o[field] = o[field] || []).push(await sha256(media.buffer));
+  }
+  return out;
+}
+
 /* DUPLICATE CHECK: a question counts as duplicate only when the same subject already has the same question text
-   (including its pictures) AND the same options A-D (including their pictures). Repeats inside the file are skipped too. */
-const dupNorm=t=>String(t||"").replace(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi," IMG $1 ").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"");
-const dupText=(en,hi)=>dupNorm(en)||dupNorm(hi);
-const dupOpts=(a,b,c,d)=>[a,b,c,d].map(dupNorm).join("|");
+   AND the same pictures (compared by the real picture, not by its link) AND the same options A-D (text and pictures). Repeats inside the file are skipped too. */
+const IMG_RE=/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi;
+const IMGH=new Map();   /* image url -> hash of the real picture (same picture = same hash, even with a different link) */
+const imgSrcs=t=>{const o=[];String(t||"").replace(IMG_RE,(m,u)=>{o.push(u);return m});return o};
+async function prehashImages(urls){
+  const todo=[...new Set(urls)].filter(u=>!IMGH.has(u));
+  let i=0;
+  const worker=async()=>{while(i<todo.length){const u=todo[i++];let h=null;try{h=await urlHash(u)}catch(e){}IMGH.set(u,h||("url:"+u))}};
+  await Promise.all(Array.from({length:6},worker));
+}
+/* text without pictures, and the set of pictures (from English + Hindi text, plus pictures pasted in the sheet) */
+const dupTxt=t=>String(t||"").replace(IMG_RE," ").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"");
+const imgSig=(texts,extra)=>{const s=new Set(extra||[]);texts.forEach(t=>imgSrcs(t).forEach(u=>s.add(IMGH.get(u)||("url:"+u))));return [...s].sort().join(",")};
+const dupText=(en,hi)=>dupTxt(en)||dupTxt(hi);
+const dupQ=(en,hi,extra)=>dupText(en,hi)+"~"+imgSig([en,hi],extra);
+const dupOpt=(t,h,extra)=>dupTxt(t)+"~"+imgSig([t,h],extra);
+const OPT_FIELDS=[["A","AHi"],["B","BHi"],["C","CHi"],["D","DHi"]];
+const rowDupKey=r=>{const p=r.pics||{};return String(r.subjectId)+"#"+dupQ(r.questionEnglish,r.questionHindi,p.q)+"#"+OPT_FIELDS.map(([a,b])=>dupOpt(r[a],r[b],p[a])).join("|")};
+const dbDupKey=(sid,q,o)=>sid+"#"+dupQ(q.question_text,q.question_text_hi)+"#"+["A","B","C","D"].map(L=>dupOpt(o[L]&&o[L].option_text,o[L]&&o[L].option_text_hi)).join("|");
 async function dropDuplicateRows(rows){
-  const subjects=[...new Set(rows.map(r=>String(r.subjectId)))];
+  const sids=[...new Set(rows.map(r=>String(r.subjectId)))];
   const have=new Map();
-  for(const sid of subjects){
+  /* pictures written as <img> inside the file's cells are compared by their real content too */
+  await prehashImages(rows.flatMap(r=>[r.questionEnglish,r.questionHindi,r.A,r.AHi,r.B,r.BHi,r.C,r.CHi,r.D,r.DHi].flatMap(imgSrcs)));
+  for(const sid of sids){
     const incoming=new Set(rows.filter(r=>String(r.subjectId)===sid).map(r=>dupText(r.questionEnglish,r.questionHindi)));
     const list=await pg(()=>db.from("questions").select("id,question_text,question_text_hi").eq("subject_id",sid).order("id"));
     const cand=list.filter(q=>incoming.has(dupText(q.question_text,q.question_text_hi)));
-    const byId=new Map(cand.map(q=>[q.id,q]));
     const opts=new Map();
     for(const part of chunkArr(cand.map(q=>q.id),100)){
-      const {data,error}=await db.from("question_options").select("question_id,option_label,option_text").in("question_id",part);
+      const {data,error}=await db.from("question_options").select("question_id,option_label,option_text,option_text_hi").in("question_id",part);
       if(error)throw error;
-      (data||[]).forEach(o=>{if(!opts.has(o.question_id))opts.set(o.question_id,{});opts.get(o.question_id)[String(o.option_label).toUpperCase()]=o.option_text});
+      (data||[]).forEach(o=>{if(!opts.has(o.question_id))opts.set(o.question_id,{});opts.get(o.question_id)[String(o.option_label).toUpperCase()]=o});
     }
-    byId.forEach((q,id)=>{const o=opts.get(id)||{};{const hk=sid+"#"+dupText(q.question_text,q.question_text_hi)+"#"+dupOpts(o.A,o.B,o.C,o.D);if(!have.has(hk))have.set(hk,id)}});
+    const urls=[];
+    cand.forEach(q=>{urls.push(...imgSrcs(q.question_text),...imgSrcs(q.question_text_hi));Object.values(opts.get(q.id)||{}).forEach(o=>urls.push(...imgSrcs(o.option_text),...imgSrcs(o.option_text_hi)))});
+    await prehashImages(urls);
+    cand.forEach(q=>{const k=dbDupKey(sid,q,opts.get(q.id)||{});if(!have.has(k))have.set(k,q.id)});
   }
   const seen=new Map();let db_=0,file_=0;const fresh=[],links=[];
   rows.forEach(r=>{
-    const t=dupText(r.questionEnglish,r.questionHindi);
-    if(!t){fresh.push(r);return}
-    const k=String(r.subjectId)+"#"+t+"#"+dupOpts(r.A,r.B,r.C,r.D);
+    const k=rowDupKey(r);
+    if(dupQ(r.questionEnglish,r.questionHindi,(r.pics||{}).q)==="~"){fresh.push(r);return}   /* no text and no picture: cannot compare */
     /* A repeated question is not created again, but it is still linked to the date/shift (and mock) of its own row. */
     if(have.has(k)){db_++;if(r.shiftWise)links.push({row:r,qid:have.get(k)});return}
     if(seen.has(k)){file_++;if(r.shiftWise)links.push({row:r,first:seen.get(k)});return}
