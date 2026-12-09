@@ -121,6 +121,7 @@ button{
 }
 
 .headrow{
+  flex-wrap:wrap;
   display:flex;
   align-items:center;
   justify-content:space-between;
@@ -132,15 +133,15 @@ button{
 .headrow h2{
   font-size:16px;
   margin:0;
-  overflow-wrap:anywhere;
-  word-break:break-word;
+  overflow-wrap:break-word;
+  word-break:normal;
 }
 
 .muted{
   color:var(--a-muted);
   font-size:12px;
-  overflow-wrap:anywhere;
-  word-break:break-word;
+  overflow-wrap:break-word;
+  word-break:normal;
 }
 
 .grid{
@@ -202,15 +203,15 @@ button{
   color:var(--a-muted);
   font-size:10px;
   margin-top:4px;
-  overflow-wrap:anywhere;
-  word-break:break-word;
+  overflow-wrap:break-word;
+  word-break:normal;
 }
 
 .exam b,
 .item b,
 .folder b{
-  overflow-wrap:anywhere;
-  word-break:break-word;
+  overflow-wrap:break-word;
+  word-break:normal;
 }
 
 .row{
@@ -288,8 +289,8 @@ button{
   color:var(--a-muted);
   padding:22px 8px;
   font-size:13px;
-  overflow-wrap:anywhere;
-  word-break:break-word;
+  overflow-wrap:break-word;
+  word-break:normal;
 }
 
 .modal{
@@ -330,7 +331,7 @@ button{
   z-index:100;
   font-size:12px;
   max-width:calc(100vw - 28px);
-  overflow-wrap:anywhere;
+  overflow-wrap:break-word;
 }
 
 .toast.show{
@@ -359,8 +360,8 @@ button{
   color:var(--a-muted);
   font-size:11px;
   margin-bottom:10px;
-  overflow-wrap:anywhere;
-  word-break:break-word;
+  overflow-wrap:break-word;
+  word-break:normal;
 }
 
 .breadcrumb span{
@@ -409,9 +410,37 @@ button{
 #genView th,#genView td{padding:9px 6px;border-bottom:1px solid var(--a-border);text-align:left}
 #genView th{color:var(--a-muted);font-size:11px}
 #genView td.n,#genView th.n{text-align:right}
-#genView .msg{margin-top:12px;padding:10px;border-radius:8px;background:var(--a-card2);white-space:pre-wrap;line-height:1.6;font-size:13px;overflow-wrap:anywhere}
+#genView .msg{margin-top:12px;padding:10px;border-radius:8px;background:var(--a-card2);white-space:pre-wrap;line-height:1.6;font-size:13px;overflow-wrap:break-word}
 #genView .ok{color:#22c55e}#genView .err{color:#ef4444}#genView .warn{color:#f59e0b}
 #genView input[type=checkbox]{accent-color:var(--a-p);width:17px;height:17px}
+
+/* text next to buttons keeps a sensible width and the buttons drop to the next line instead of squeezing it */
+.headrow>div:first-child,
+.headrow>h2{flex:1 1 180px;min-width:min(180px,100%)}
+.headrow .actions{margin-left:auto}
+.row{flex-wrap:wrap}
+.row>div:first-child{min-width:min(200px,100%)!important}
+.folder b,.item b,.exam b,.headrow h2{word-break:normal;overflow-wrap:break-word}
+
+/* generator table: fixed layout, no sideways scrolling, columns never jump */
+#genView .panel{overflow-x:visible}
+#genView table{table-layout:fixed;width:100%;min-width:0;font-size:12px}
+#genView th,#genView td{padding:8px 4px;overflow-wrap:break-word;word-break:normal;vertical-align:top}
+#genView th:nth-child(1),#genView td:nth-child(1){width:34px;text-align:center}
+#genView th:nth-child(3),#genView td:nth-child(3){width:17%}
+#genView th:nth-child(4),#genView td:nth-child(4){width:15%}
+#genView th:nth-child(5),#genView td:nth-child(5){width:17%}
+#genView th:nth-child(6),#genView td:nth-child(6){width:17%}
+#genView th{font-size:10px;line-height:1.25}
+@media(max-width:600px){
+  #genView table{font-size:11px}
+  #genView th,#genView td{padding:7px 2px}
+  #genView th:nth-child(1),#genView td:nth-child(1){width:28px}
+  #genView th:nth-child(3),#genView td:nth-child(3){width:19%}
+  #genView th:nth-child(4),#genView td:nth-child(4),
+  #genView th:nth-child(5),#genView td:nth-child(5),
+  #genView th:nth-child(6),#genView td:nth-child(6){width:14%}
+}
 </style>
 <script src="admin-nav.js"></script>
 </head>
