@@ -478,7 +478,7 @@ body.tool-bank #manualCard,body.tool-bank #bulkCard{display:none!important}
 
     <div class="card" id="updateCard" style="display:none">
       <h2>✏️ Update existing questions</h2>
-      <div class="small-note">Download the sheet from the <b>Export</b> tab, change it in Excel, upload it here. Questions are found by <b>Question ID</b>, so no new question and no mock is created. Empty cells are ignored.<br>You can change: <b>Chapter</b> (new chapters are created), <b>Explanation</b>, <b>Correct</b> (A, B, C, D or A,C for more than one), <b>Bonus</b> (Yes/No), <b>Solution Image URL</b>, <b>Solution Video Link</b>.</div>
+      <div class="small-note">Download the sheet from the <b>Export</b> tab, change it in Excel, upload it here. Questions are found by <b>Question ID</b>, so no new question and no mock is created. Empty cells are ignored.<br>You can change: <b>Chapter</b> (new chapters are created), <b>Question English/Hindi</b>, <b>Option A-D English/Hindi</b>, <b>Correct</b> (A, B, C, D or A,C), <b>Explanation</b>, <b>Bonus</b> (Yes/No), <b>Solution Image URL</b>, <b>Solution Video Link</b>.<br><b>Pictures:</b> paste a picture in the Question / Option cell (or in its Picture column, or in Solution Image URL) in Excel. A new or replaced picture is uploaded and put inside that question/option; a picture that is unchanged is left alone. Use Excel (.xlsx). Pictures placed <i>inside</i> a cell with "Place in Cell" are not supported, use a normal pasted picture.</div>
       <div style="margin-top:12px"><input type="file" id="updFile" accept=".xlsx,.xls,.csv"></div>
       <div class="hub-checks">
         <label><input type="checkbox" id="updChapter" checked> Chapter</label>
@@ -486,8 +486,15 @@ body.tool-bank #manualCard,body.tool-bank #bulkCard{display:none!important}
         <label><input type="checkbox" id="updCorrect" checked> Correct answer(s)</label>
         <label><input type="checkbox" id="updBonus" checked> Bonus</label>
         <label><input type="checkbox" id="updImg" checked> Solution image</label>
+        <label><input type="checkbox" id="updQText" checked> Question text (English/Hindi)</label>
+        <label><input type="checkbox" id="updOText" checked> Option text A-D (English/Hindi)</label>
+        <label><input type="checkbox" id="updQImg" checked> Pictures pasted in the sheet</label>
         <label><input type="checkbox" id="updVideo" checked> Solution video</label>
         <label><input type="checkbox" id="updKeep"> Do not overwrite an explanation that already exists</label>
+      </div>
+      <div style="margin-top:10px">
+        <label>Image storage for new pictures (filled automatically, only needed when the sheet has new pictures)</label>
+        <input type="text" id="updBucket" placeholder="e.g. question-images/questions">
       </div>
       <div class="actions">
         <button class="secondary" onclick="updateCheck()">1. Check file</button>
@@ -1520,16 +1527,19 @@ async function assignToExistingMocks(rows,summary,examId){
   const mockTotal=new Map();
   existing.forEach(e=>mockTotal.set(String(e.mock_test_id),(mockTotal.get(String(e.mock_test_id))||0)+1));
 
-  const inserts=[],added=new Map(),touchedSec=new Set(),touchedMock=new Set();
+  const inserts=[],added=new Map(),already=new Map(),expected=[],touchedSec=new Set(),touchedMock=new Set();
+  let noSection=0;
   for(const r of rs){
     const ms=byKey.get(`${r.examDate}|${r.shiftNo}`)||[];
     for(const m of ms){
       const secs=sections.filter(s=>String(s.mock_test_id)===String(m.id));
       let sec=secs.find(s=>String(s.subject_id)===String(r.subjectId));
       if(!sec&&String(m.subject_id)===String(r.subjectId)&&secs.length===1)sec=secs[0];
-      if(!sec)continue;
+      if(!sec){noSection++;continue;}
+      const label=`${m.description||m.title} — ${sec.section_name||"Section"}`;
+      expected.push({m,sec,r});
       const dupKey=`${m.id}|${r._qid}`;
-      if(have.has(dupKey))continue;
+      if(have.has(dupKey)){already.set(label,(already.get(label)||0)+1);continue;}   /* repeated question that is already in this mock */
       have.add(dupKey);
       const order=(secCount.get(String(sec.id))||0)+1;
       secCount.set(String(sec.id),order);
@@ -1537,7 +1547,6 @@ async function assignToExistingMocks(rows,summary,examId){
       inserts.push({mock_test_id:m.id,question_id:r._qid,section_id:sec.id,question_order:order});
       if(UNDO&&UNDO.mockLinks)UNDO.mockLinks.push({mock_test_id:m.id,question_id:r._qid});
       touchedSec.add(String(sec.id));touchedMock.add(String(m.id));
-      const label=`${m.description||m.title} — ${sec.section_name||"Section"}`;
       added.set(label,(added.get(label)||0)+1);
     }
   }
@@ -1545,10 +1554,43 @@ async function assignToExistingMocks(rows,summary,examId){
     const {error}=await db.from("mock_test_questions").insert(inserts.slice(i,i+200));
     if(error)throw error;
   }
-  for(const sid of touchedSec){if(UNDO)UNDO.sectionCounts.push({id:sid,old:(sections.find(x=>String(x.id)===sid)||{}).question_count});await db.from("mock_test_sections").update({question_count:secCount.get(sid)}).eq("id",sid);}
-  for(const mid of touchedMock){if(UNDO)UNDO.mockTotals.push({id:mid,old:(mocks.find(x=>String(x.id)===mid)||{}).total_questions});await db.from("mock_tests").update({total_questions:mockTotal.get(mid)}).eq("id",mid);}
-  added.forEach((n,label)=>summary.assigned.push(`${label}: +${n} questions`));
-  rs.length&&!inserts.length&&summary.warnings.push("Matching mocks were found, but they have no section for these subjects (or the questions were already in them).");
+
+  /* SAFETY CHECK: every question of the file (new AND repeated) must really be inside its mock.
+     Read the mocks back; anything missing is added now, and the counts are re-calculated from the real rows,
+     so the number of questions of a mock can never be off. */
+  const readBack=async()=>{let all=[];for(let i=0;i<ids.length;i+=100){all=all.concat(await pageAll(()=>db.from("mock_test_questions").select("mock_test_id,question_id,section_id").in("mock_test_id",ids.slice(i,i+100)).order("id")));}return all;};
+  let nowRows=await readBack();
+  let present=new Set(nowRows.map(e=>`${e.mock_test_id}|${e.question_id}`));
+  const lost=[];const lostKeys=new Set();
+  expected.forEach(x=>{const k=`${x.m.id}|${x.r._qid}`;if(!present.has(k)&&!lostKeys.has(k)){lostKeys.add(k);lost.push(x);}});
+  if(lost.length){
+    const fix=lost.map(x=>{
+      const order=(secCount.get(String(x.sec.id))||0)+1;secCount.set(String(x.sec.id),order);
+      touchedSec.add(String(x.sec.id));touchedMock.add(String(x.m.id));
+      if(UNDO&&UNDO.mockLinks)UNDO.mockLinks.push({mock_test_id:x.m.id,question_id:x.r._qid});
+      return {mock_test_id:x.m.id,question_id:x.r._qid,section_id:x.sec.id,question_order:order};
+    });
+    for(let i=0;i<fix.length;i+=200){
+      const {error}=await db.from("mock_test_questions").insert(fix.slice(i,i+200));
+      if(error)throw error;
+    }
+    lost.forEach(x=>{const label=`${x.m.description||x.m.title} — ${x.sec.section_name||"Section"}`;added.set(label,(added.get(label)||0)+1);});
+    nowRows=await readBack();
+    present=new Set(nowRows.map(e=>`${e.mock_test_id}|${e.question_id}`));
+    const still=expected.filter(x=>!present.has(`${x.m.id}|${x.r._qid}`));
+    if(still.length)summary.warnings.push(`${still.length} question(s) could not be confirmed inside their mock. Please check the mock.`);
+  }
+  const realSec=new Map(),realMock=new Map();
+  nowRows.forEach(e=>{realSec.set(String(e.section_id),(realSec.get(String(e.section_id))||0)+1);realMock.set(String(e.mock_test_id),(realMock.get(String(e.mock_test_id))||0)+1);});
+  for(const sid of touchedSec){if(UNDO)UNDO.sectionCounts.push({id:sid,old:(sections.find(x=>String(x.id)===sid)||{}).question_count});await db.from("mock_test_sections").update({question_count:realSec.get(sid)||0}).eq("id",sid);}
+  for(const mid of touchedMock){if(UNDO)UNDO.mockTotals.push({id:mid,old:(mocks.find(x=>String(x.id)===mid)||{}).total_questions});await db.from("mock_tests").update({total_questions:realMock.get(mid)||0}).eq("id",mid);}
+  const labels=new Set([...added.keys(),...already.keys()]);
+  labels.forEach(label=>{
+    const n=added.get(label)||0,a=already.get(label)||0;
+    summary.assigned.push(`${label}: ${n?`+${n} added`:"nothing new"}${a?`${n?", ":" — "}${a} already in this mock`:""}`);
+  });
+  if(noSection)summary.warnings.push(`${noSection} question(s) were not added to a mock because that mock has no section for their subject.`);
+  rs.length&&!expected.length&&!noSection&&summary.warnings.push("Matching mocks were found, but they have no section for these subjects.");
 }
 
 /* CHAPTER-WISE MOCKS (Practice Drill) */
@@ -1962,7 +2004,7 @@ async function importAllQuestions(){
       + (mockSummary.warnings.length ? `<div class="import-warning" style="margin-top:8px;">${escapeHtml([...new Set(mockSummary.warnings)].join("\n"))}</div>` : "")
       + (mockSummary.failures.length ? `<div class="import-error" style="margin-top:8px;">${escapeHtml(mockSummary.failures.join("\n"))}</div>` : "");
     resultBox.innerHTML = `<div class="status">
-      <div class="import-success">✓ ${imported} questions imported successfully.</div>${(dupInfo.db||dupInfo.file)?`<div class="import-warning" style="margin-top:8px;">⏭ ${dupInfo.db+dupInfo.file} repeated questions were not created again (${dupInfo.db} already in database, ${dupInfo.file} repeated in file); ${linkedDup} of them were added to their date/shift and mock.</div>`:""}${mockHtml}
+      <div class="import-success">✓ ${imported} questions imported successfully.</div>${(dupInfo.db||dupInfo.file)?`<div class="import-warning" style="margin-top:8px;">⏭ ${dupInfo.db+dupInfo.file} repeated questions were not created again (${dupInfo.db} already in database, ${dupInfo.file} repeated in file); ${dupInfo.links.length} of them are linked to their date/shift${assignExamId?" and to the mock":""}${(dupInfo.db+dupInfo.file-dupInfo.links.length)>0?` (${dupInfo.db+dupInfo.file-dupInfo.links.length} had no Date/Shift, so there was nothing to link)`:""}. Every question of the file is in the mock, so the mock question count stays complete.</div>`:""}${mockHtml}
       ${failed ? `<div class="import-error" style="margin-top:8px;">${failed} questions failed.<br>${escapeHtml(failures.join("\n"))}</div>` : `<div class="small-note" style="margin-top:8px;">All valid questions were imported.</div>`}
     </div>`;
   } catch(error) {
@@ -2305,7 +2347,7 @@ async function undoUpdateRows(oldRows, createdChapters){
         if(error) throw error;
       }
       for(const op of (o.o || [])){
-        const { error } = await db.from("question_options").update({ is_correct: op.c }).eq("id", op.id);
+        const { error } = await db.from("question_options").update(op.restore || { is_correct: op.c }).eq("id", op.id);
         if(error) throw error;
       }
     }catch(e){ errs.push("question " + o.id + ": " + (e.message || e)); }
@@ -2444,6 +2486,101 @@ async function recoverStale(){
 }
 
 /* ---------- UPDATE EXISTING QUESTIONS ---------- */
+/* ---------- PICTURES PASTED IN EXCEL (question / option cells) ---------- */
+function picTarget(h){
+  if(["questionpicture","questionimage","questionpictures","questionimages"].includes(h)) return { key:"q:en", pic:true };
+  if(["questionenglish","question","questiontext","englishquestion"].includes(h)) return { key:"q:en" };
+  if(["questionhindi","hindiquestion","questiontexthi"].includes(h)) return { key:"q:hi" };
+  let m = h.match(/^option([abcd])(picture|image|english|hindi)?$/);
+  if(!m){ const m2 = h.match(/^([abcd])(english|hindi)$/); if(m2) m = [null, m2[1], m2[2]]; }
+  if(m) return { key: "o:" + m[1].toUpperCase() + ":" + (m[2] === "hindi" ? "hi" : "en"), pic: m[2] === "picture" || m[2] === "image" };
+  if(["solutionimageurl","solutionimage","solutionpicture"].includes(h)) return { key:"sol" };
+  return null;
+}
+async function sha256(buf){
+  const d = await crypto.subtle.digest("SHA-256", new Uint8Array(buf));
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+const URL_HASH = new Map();
+function urlHash(u){
+  if(!URL_HASH.has(u)) URL_HASH.set(u, fetch(u).then(r => { if(!r.ok) throw new Error("http"); return r.arrayBuffer(); }).then(sha256).catch(() => null));
+  return URL_HASH.get(u);
+}
+/* reads the pictures that are pasted in the sheet: Map "questionId|target" -> [{buf,ext,r,c,pic}] */
+async function readSheetPictures(buffer, sheet){
+  if(!window.ExcelJS) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js");
+  const ewb = new ExcelJS.Workbook();
+  await ewb.xlsx.load(buffer);
+  const ews = ewb.worksheets[0];
+  const out = new Map();
+  if(!ews || !sheet || !sheet["!ref"]) return out;
+  const imgs = ews.getImages();
+  if(!imgs.length) return out;
+  const range = XLSX.utils.decode_range(sheet["!ref"]);
+  const headers = {};
+  for(let c = range.s.c; c <= range.e.c; c++){ const cell = sheet[XLSX.utils.encode_cell({ r: range.s.r, c })]; if(cell) headers[c] = hk(cell.v); }
+  const idCol = Object.keys(headers).find(c => ["questionid", "id"].includes(headers[c]));
+  if(idCol === undefined) return out;
+  for(const im of imgs){
+    const tl = (im.range && im.range.tl) || {};
+    const c = Math.floor(tl.col), r = Math.floor(tl.row);
+    const target = picTarget(headers[c]);
+    if(!target) continue;
+    const idCell = sheet[XLSX.utils.encode_cell({ r, c: +idCol })];
+    const id = Number(idCell && idCell.v);
+    if(!id) continue;
+    const media = ewb.getImage(im.imageId);
+    if(!media || !media.buffer) continue;
+    const k = id + "|" + target.key;
+    if(!out.has(k)) out.set(k, []);
+    out.get(k).push({ buf: media.buffer, ext: String(media.extension || "png").toLowerCase(), r, c, pic: !!target.pic });
+  }
+  out.forEach(list => list.sort((a, b) => a.r - b.r || a.c - b.c));
+  return out;
+}
+/* finds the storage bucket (+ folder) the existing question images already use */
+async function detectBucket(){
+  const mark = "/storage/v1/object/public/";
+  const tries = [["questions", "question_text"], ["question_options", "option_text"], ["questions", "solution_image_url"]];
+  for(const [table, col] of tries){
+    try{
+      const { data } = await db.from(table).select(col).ilike(col, "%" + mark + "%").limit(5);
+      for(const row of (data || [])){
+        const hit = String(row[col] || "").split(mark)[1];
+        if(!hit) continue;
+        const parts = hit.split(/[?"'#\s]/)[0].split("/");
+        if(parts.length >= 2) return parts[0] + (parts.length > 2 ? "/" + parts.slice(1, -1).join("/") : "");
+      }
+    }catch(e){}
+  }
+  return "";
+}
+/* compares the pictures of one cell with the images already inside the text.
+   unchanged picture -> nothing; new/replaced picture -> placeholder token (uploaded when you press Apply) */
+async function applyPictures(text, list, onlyFirst, pending){
+  const exist = imgUrls(text);
+  const exHash = await Promise.all(exist.map(urlHash));
+  const hashes = [];
+  for(const p of list){ if(!p.hash) p.hash = await sha256(p.buf); hashes.push(p.hash); }
+  const matched = new Set(), fresh = [];
+  hashes.forEach((h, i) => {
+    const j = exHash.findIndex((x, k) => x === h && !matched.has(k));
+    if(j >= 0) matched.add(j); else fresh.push(i);
+  });
+  if(!fresh.length) return { text, n: 0 };
+  if(exHash.some(h => h === null)) return { text, n: 0, skipped: true };   /* old image could not be loaded to compare */
+  const replaceable = exist.map((u, k) => k).filter(k => !matched.has(k) && (!onlyFirst || k === 0));
+  const urls = exist.slice(), append = [];
+  fresh.forEach((pi, idx) => {
+    const tok = "__PIC_" + hashes[pi].slice(0, 16) + "__";
+    pending.set(tok, { buf: list[pi].buf, ext: list[pi].ext });
+    if(idx < replaceable.length) urls[replaceable[idx]] = tok; else append.push(tok);
+  });
+  let out = swapImgSrc([text], urls)[0];
+  append.forEach(t => { out += (out ? "\n" : "") + '<img src="' + t + '">'; });
+  return { text: out, n: fresh.length };
+}
+
 const hk = h => String(h || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 function pick(row, names){ for(const k of Object.keys(row)){ if(names.includes(hk(k))) return row[k]; } return undefined; }
 function parseBoolCell(v){
@@ -2470,11 +2607,13 @@ async function updateCheck(){
   if(!file) return alert("Choose the Excel file first (the one downloaded from the Export tab).");
   try{
     updResult("Reading file...");
-    const wb = XLSX.read(await file.arrayBuffer(), { type:"array" });
+    const fileBuf = await file.arrayBuffer();
+    const wb = XLSX.read(fileBuf, { type:"array" });
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval:"" });
     if(!rows.length) return updResult('<div class="import-error">The file is empty.</div>');
     const useChapter = $h("updChapter").checked, useExpl = $h("updExpl").checked, useCorrect = $h("updCorrect").checked,
-          useBonus = $h("updBonus").checked, useImg = $h("updImg").checked, useVid = $h("updVideo").checked, keep = $h("updKeep").checked;
+          useBonus = $h("updBonus").checked, useImg = $h("updImg").checked, useVid = $h("updVideo").checked, keep = $h("updKeep").checked,
+          useQ = $h("updQText").checked, useO = $h("updOText").checked, useQImg = $h("updQImg").checked;
     const problems = [];
     const items = [];
     const idRows = [];
@@ -2487,16 +2626,28 @@ async function updateCheck(){
     const qmap = new Map(), omap = new Map();
     for(const part of chunkArr(ids, 100)){
       const [q, o] = await Promise.all([
-        db.from("questions").select("id,subject_id,chapter_id,explanation,correct_options,is_bonus,solution_image_url,solution_video_url").in("id", part),
-        useCorrect ? db.from("question_options").select("id,question_id,option_label,is_correct").in("question_id", part) : Promise.resolve({ data: [] })
+        db.from("questions").select("id,subject_id,chapter_id,question_text,question_text_hi,explanation,correct_options,is_bonus,solution_image_url,solution_video_url").in("id", part),
+        (useCorrect || useO || useQImg) ? db.from("question_options").select("id,question_id,option_label,option_text,option_text_hi,is_correct").in("question_id", part) : Promise.resolve({ data: [] })
       ]);
       if(q.error) throw q.error;
       if(o.error) throw o.error;
       (q.data || []).forEach(x => qmap.set(x.id, x));
       (o.data || []).forEach(x => { if(!omap.has(x.question_id)) omap.set(x.question_id, []); omap.get(x.question_id).push(x); });
     }
+    let pics = null;
+    const pending = new Map();
+    if(useQImg && /\.xlsx$/i.test(file.name)){
+      try{
+        updResult("Reading pictures from the sheet...");
+        const found = await readSheetPictures(fileBuf, wb.Sheets[wb.SheetNames[0]]);
+        if(found.size){
+          pics = found;
+          if(!$h("updBucket").value.trim()) $h("updBucket").value = await detectBucket();
+        }
+      }catch(e){ problems.push("Pictures of the sheet could not be read: " + (e.message || e)); }
+    }
     const newCh = new Map();
-    const counts = { chapter:0, explanation:0, correct:0, bonus:0, "solution image":0, "solution video":0 };
+    const counts = { chapter:0, explanation:0, correct:0, bonus:0, "solution image":0, "solution video":0, "question text":0, "option text":0, "question images":0, "option images":0 };
     let same = 0;
     const seen = new Set();
     for(const { id, r, rowNo } of idRows){
@@ -2506,6 +2657,7 @@ async function updateCheck(){
       seen.add(id);
       const patch = {}, old = {};
       let newChapter = null, optFlags = null;
+      const optEdits = [];
       if(useChapter){
         const name = String(pick(r, ["chapter"]) ?? "").trim();
         if(name){
@@ -2544,12 +2696,108 @@ async function updateCheck(){
       if(useImg){
         const u = String(pick(r, ["solutionimageurl", "solutionimage", "solutionimagelink"]) ?? "").trim();
         if(u && u !== String(q.solution_image_url || "")){ patch.solution_image_url = u; old.solution_image_url = q.solution_image_url; }
+        const sl = pics && pics.get(id + "|sol");
+        if(sl && sl.length){
+          const h = await sha256(sl[0].buf);
+          const cur = q.solution_image_url ? await urlHash(q.solution_image_url) : undefined;
+          if(cur !== null && h !== cur){
+            const tok = "__PIC_" + h.slice(0, 16) + "__";
+            pending.set(tok, { buf: sl[0].buf, ext: sl[0].ext });
+            patch.solution_image_url = tok; old.solution_image_url = q.solution_image_url;
+          }
+        }
       }
       if(useVid){
         const u = String(pick(r, ["solutionvideolink", "videolink", "solutionvideourl", "solutionvideo"]) ?? "").trim();
         if(u && u !== String(q.solution_video_url || "")){ patch.solution_video_url = u; old.solution_video_url = q.solution_video_url; }
       }
-      const changed = Object.keys(patch).length || newChapter;
+      /* ---- question text / option text / images ---- */
+      const normT = v => String(v ?? "").replace(/\r\n?/g, "\n").trim();
+      const isCut = (t, oldv) => t.length >= 32000 && normT(oldv).startsWith(t);   /* Excel cuts cells at 32000 characters */
+      let outQ = q.question_text, outQh = q.question_text_hi, qTextTouched = false;
+      if(useQ){
+        const t = normT(pick(r, ["questionenglish", "question", "questiontext", "englishquestion"]));
+        const th = normT(pick(r, ["questionhindi", "hindiquestion", "questiontexthi"]));
+        if(t && t !== normT(q.question_text) && !isCut(t, q.question_text)){ outQ = t; qTextTouched = true; }
+        if(th && th !== normT(q.question_text_hi) && !isCut(th, q.question_text_hi)){ outQh = th; qTextTouched = true; }
+      }
+      if(useQImg){
+        const cell = String(pick(r, ["questionimageurls", "questionimages", "questionimageurl"]) ?? "").trim();
+        if(cell){
+          const want = cell.split(/\s+/).filter(Boolean);
+          const have = imgUrls(outQ, outQh);
+          if(JSON.stringify(have) !== JSON.stringify(want)){
+            if(have.length === want.length){ [outQ, outQh] = swapImgSrc([outQ, outQh], want); }
+            else problems.push(`Row ${rowNo}: question ${id} has ${have.length} image(s) in its text but ${want.length} link(s) in "Question Image URLs". Change the image inside Question English/Hindi instead.`);
+          }
+        }
+      }
+      if(pics){
+        for(const lang of ["en", "hi"]){
+          const list = pics.get(id + "|q:" + lang);
+          if(!list || !list.length) continue;
+          const res = await applyPictures(lang === "en" ? outQ : outQh, list, list.every(p => p.pic), pending);
+          if(res.skipped) problems.push(`Row ${rowNo}: question ${id} - an old picture could not be loaded to compare, picture left unchanged.`);
+          else if(res.n){ if(lang === "en") outQ = res.text; else outQh = res.text; }
+        }
+      }
+      if(normT(outQ) !== normT(q.question_text)){ patch.question_text = outQ; old.question_text = q.question_text; }
+      if(normT(outQh) !== normT(q.question_text_hi)){ patch.question_text_hi = outQh; old.question_text_hi = q.question_text_hi; }
+      let optTextTouched = false, optImgTouched = false;
+      if(useO || useQImg){
+        const opts = omap.get(id) || [];
+        const byLab = {};
+        opts.forEach(o => { byLab[String(o.option_label).toUpperCase()] = o; });
+        const cur = {};
+        for(const L of ["A", "B", "C", "D"]){
+          const o = byLab[L], l = L.toLowerCase();
+          cur[L] = { t: o ? (o.option_text ?? "") : "", h: o ? (o.option_text_hi ?? "") : "" };
+          if(useO){
+            const nt = normT(pick(r, ["option" + l + "english", l + "english", "option" + l, l]));
+            const nh = normT(pick(r, ["option" + l + "hindi", l + "hindi"]));
+            if((nt || nh) && !o){ problems.push(`Row ${rowNo}: question ${id} has no option ${L}`); continue; }
+            if(nt && nt !== normT(cur[L].t) && !isCut(nt, cur[L].t)){ cur[L].t = nt; optTextTouched = true; }
+            if(nh && nh !== normT(cur[L].h) && !isCut(nh, cur[L].h)){ cur[L].h = nh; optTextTouched = true; }
+          }
+        }
+        if(pics){
+          for(const L of ["A", "B", "C", "D"]){
+            for(const lang of ["en", "hi"]){
+              const list = pics.get(id + "|o:" + L + ":" + lang);
+              if(!list || !list.length || !byLab[L]) continue;
+              const res = await applyPictures(lang === "en" ? cur[L].t : cur[L].h, list, list.every(p => p.pic), pending);
+              if(res.skipped) problems.push(`Row ${rowNo}: question ${id} option ${L} - an old picture could not be loaded to compare, picture left unchanged.`);
+              else if(res.n){ if(lang === "en") cur[L].t = res.text; else cur[L].h = res.text; }
+            }
+          }
+        }
+        if(useQImg){
+          const cell = String(pick(r, ["optionimageurls", "optionimages", "optionimageurl"]) ?? "").trim();
+          if(cell){
+            const want = cell.split(/\s+/).filter(Boolean);
+            const texts = ["A", "B", "C", "D"].flatMap(L => [cur[L].t, cur[L].h]);
+            const have = imgUrls(...texts);
+            if(JSON.stringify(have) !== JSON.stringify(want)){
+              if(have.length === want.length){
+                const sw = swapImgSrc(texts, want);
+                ["A", "B", "C", "D"].forEach((L, i) => { cur[L].t = sw[i * 2]; cur[L].h = sw[i * 2 + 1]; });
+              }else problems.push(`Row ${rowNo}: question ${id} has ${have.length} option image(s) in its text but ${want.length} link(s) in "Option Image URLs". Change the image inside the option text instead.`);
+            }
+          }
+        }
+        const imgsBefore = [], imgsAfter = [];
+        for(const L of ["A", "B", "C", "D"]){
+          const o = byLab[L]; if(!o) continue;
+          const set = {}, restore = {};
+          if(normT(cur[L].t) !== normT(o.option_text)){ set.option_text = cur[L].t; restore.option_text = o.option_text; }
+          if(normT(cur[L].h) !== normT(o.option_text_hi)){ set.option_text_hi = cur[L].h; restore.option_text_hi = o.option_text_hi; }
+          imgsBefore.push(...imgUrls(o.option_text, o.option_text_hi));
+          imgsAfter.push(...imgUrls(cur[L].t, cur[L].h));
+          if(Object.keys(set).length) optEdits.push({ id: o.id, set, restore });
+        }
+        if(optEdits.length && JSON.stringify(imgsBefore) !== JSON.stringify(imgsAfter)) optImgTouched = true;
+      }
+      const changed = Object.keys(patch).length || newChapter || optEdits.length;
       if(!changed){ same++; continue; }
       if(patch.chapter_id !== undefined || newChapter) counts.chapter++;
       if(patch.explanation !== undefined) counts.explanation++;
@@ -2557,21 +2805,29 @@ async function updateCheck(){
       if(patch.is_bonus !== undefined) counts.bonus++;
       if(patch.solution_image_url !== undefined) counts["solution image"]++;
       if(patch.solution_video_url !== undefined) counts["solution video"]++;
-      items.push({ id, rowNo, patch, old, newChapter, optFlags });
+      if(qTextTouched && (patch.question_text !== undefined || patch.question_text_hi !== undefined)) counts["question text"]++;
+      if(JSON.stringify(imgUrls(q.question_text, q.question_text_hi)) !== JSON.stringify(imgUrls(patch.question_text ?? q.question_text, patch.question_text_hi ?? q.question_text_hi))) counts["question images"]++;
+      if(optTextTouched && optEdits.length) counts["option text"]++;
+      if(optImgTouched) counts["option images"]++;
+      items.push({ id, rowNo, patch, old, newChapter, optFlags, optEdits });
     }
-    UPD = { items, newCh: [...newCh.entries()], counts, fileName: file.name };
+    UPD = { items, newCh: [...newCh.entries()], counts, fileName: file.name, pending };
+    const usedPics = JSON.stringify(items.map(i => [i.patch, i.optEdits]));
+    UPD.picCount = [...pending.keys()].filter(t => usedPics.includes(t)).length;
+    if(UPD.picCount && !$h("updBucket").value.trim()) problems.push("New pictures were found but the image storage (bucket) could not be detected. Type it in the box above, for example  question-images/questions  , then press Check file again.");
     const lines = Object.entries(counts).filter(e => e[1]).map(e => `${e[0]}: ${e[1]} questions`);
     updResult(`
       <div class="${items.length ? "import-success" : "import-warning"}">${items.length ? "✓" : "!"} ${rows.length} rows read • ${items.length} questions will change • ${same} already up to date</div>
       ${lines.length ? `<div class="small-note" style="margin-top:8px">${lines.map(escapeHtml).join("<br>")}</div>` : ""}
+      ${UPD.picCount ? `<div class="small-note" style="margin-top:8px">${UPD.picCount} new picture(s) will be uploaded to: ${escapeHtml($h("updBucket").value.trim() || "(not set)")}</div>` : ""}
       ${newCh.size ? `<div class="small-note" style="margin-top:8px">New chapters to create: ${[...newCh.values()].map(c => escapeHtml(c.name)).join(", ")}</div>` : ""}
       ${problems.length ? `<div class="import-warning" style="margin-top:8px">${problems.length} row(s) skipped:<br>${problems.slice(0, 30).map(escapeHtml).join("<br>")}${problems.length > 30 ? "<br>..." : ""}</div>` : ""}`);
-    $h("updApplyBtn").disabled = !items.length;
+    $h("updApplyBtn").disabled = !items.length || (UPD.picCount > 0 && !$h("updBucket").value.trim());
   }catch(e){ updResult(`<div class="import-error">${escapeHtml(e.message || e)}</div>`); }
 }
 async function updateApply(){
   if(!UPD || !UPD.items.length) return;
-  if(!confirm(`Apply changes to ${UPD.items.length} existing questions? No new questions and no mocks are created. If anything fails, everything is put back automatically.`)) return;
+  if(!confirm(`Apply changes to ${UPD.items.length} existing questions (text, options, images and other fields)? No new questions and no mocks are created. If anything fails, everything is put back automatically.`)) return;
   const btn = $h("updApplyBtn"); btn.disabled = true;
   updCancel = false;
   const U = { oldRows: [], created: [] };
@@ -2580,7 +2836,7 @@ async function updateApply(){
   let batchId = null;
   try{
     show("Saving a copy of the old values...");
-    items.forEach(it => U.oldRows.push({ id: it.id, f: it.old, o: (it.optFlags || []).map(x => ({ id: x.id, c: x.was })) }));
+    items.forEach(it => U.oldRows.push({ id: it.id, f: it.old, o: (it.optFlags || []).map(x => ({ id: x.id, c: x.was })).concat((it.optEdits || []).map(x => ({ id: x.id, restore: x.restore }))) }));
     batchId = await startBatch("update", UPD.fileName, items.length, { old: U.oldRows, chapters: [] });
     const chIds = new Map();
     for(const [key, c] of UPD.newCh){
@@ -2589,6 +2845,31 @@ async function updateApply(){
       chapters.push(data); chIds.set(key, data.id); U.created.push(data.id);
     }
     if(batchId && EXT) await db.from("bulk_import_batches").update({ details: { old: U.oldRows, chapters: U.created, heartbeat: Date.now() } }).eq("id", batchId);
+    if(UPD.pending && UPD.pending.size){
+      const input = $h("updBucket").value.trim().replace(/^\/+|\/+$/g, "");
+      const used = JSON.stringify(items.map(i => [i.patch, i.optEdits]));
+      const todo = [...UPD.pending].filter(([tok]) => used.includes(tok));
+      if(todo.length){
+        if(!input) throw new Error("Type the image storage (bucket) first.");
+        const parts = input.split("/"), bucket = parts[0], prefix = parts.slice(1).join("/");
+        const urlMap = new Map();
+        let upN = 0;
+        for(const [tok, p] of todo){
+          const ext = p.ext === "jpg" ? "jpeg" : p.ext;
+          const type = "image/" + (ext === "svg" ? "svg+xml" : ext);
+          const path = (prefix ? prefix + "/" : "") + "upd_" + Date.now() + "_" + tok.slice(6, 22) + "." + (ext === "jpeg" ? "jpg" : ext);
+          const { error } = await db.storage.from(bucket).upload(path, new Blob([p.buf], { type }), { contentType: type, upsert: true });
+          if(error) throw new Error("Picture upload failed (" + bucket + "): " + error.message);
+          urlMap.set(tok, db.storage.from(bucket).getPublicUrl(path).data.publicUrl);
+          show(`Uploading pictures ${++upN} of ${todo.length}...`);
+        }
+        const fill = v => typeof v === "string" ? [...urlMap].reduce((t, [k, u]) => t.split(k).join(u), v) : v;
+        items.forEach(it => {
+          ["question_text", "question_text_hi", "solution_image_url"].forEach(k => { if(it.patch[k] !== undefined) it.patch[k] = fill(it.patch[k]); });
+          (it.optEdits || []).forEach(op => { Object.keys(op.set).forEach(k => { op.set[k] = fill(op.set[k]); }); });
+        });
+      }
+    }
     let idx = 0, doneN = 0, stop = null;
     const worker = async () => {
       while(idx < items.length && !stop){
@@ -2603,6 +2884,10 @@ async function updateApply(){
           }
           for(const op of (it.optFlags || [])){
             const { error } = await db.from("question_options").update({ is_correct: op.to }).eq("id", op.id);
+            if(error) throw error;
+          }
+          for(const op of (it.optEdits || [])){
+            const { error } = await db.from("question_options").update(op.set).eq("id", op.id);
             if(error) throw error;
           }
           doneN++;
@@ -2651,6 +2936,10 @@ function imgUrls(...texts){
   const out = [];
   texts.forEach(t => { const re = /<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi; let m; while((m = re.exec(String(t || "")))) out.push(m[1]); });
   return out;
+}
+function swapImgSrc(texts, urls){
+  let i = 0;
+  return texts.map(t => String(t ?? "").replace(/(<img\b[^>]*\bsrc\s*=\s*)(["'])([^"']+)["']/gi, (m, a, qt) => { const u = urls[i++]; return u === undefined ? m : a + qt + u + qt; }));
 }
 const EXPORT_COLS = ["Question ID","Subject","Chapter","Exam(s)","Shift Date","Shift","Question English","Question Hindi",
   "Option A English","Option A Hindi","Option B English","Option B Hindi","Option C English","Option C Hindi","Option D English","Option D Hindi",

@@ -128,72 +128,6 @@ body{
 
 
 /* =========================
-   DAILY SCHEDULE BUTTON
-========================= */
-
-.schedule-card{
-  width:100%;
-  display:flex;
-  align-items:center;
-  gap:13px;
-  padding:17px;
-  margin-bottom:25px;
-
-  background:var(--card);
-  border:1px solid var(--border);
-  border-radius:17px;
-
-  color:var(--text);
-  text-align:left;
-
-  box-shadow:0 5px 18px rgba(0,0,0,.06);
-
-  cursor:pointer;
-  transition:.2s ease;
-}
-
-.schedule-card:active{
-  transform:scale(.985);
-}
-
-.schedule-icon{
-  width:48px;
-  height:48px;
-  flex-shrink:0;
-
-  display:flex;
-  align-items:center;
-  justify-content:center;
-
-  border-radius:13px;
-  background:var(--card2);
-
-  font-size:25px;
-}
-
-.schedule-info{
-  flex:1;
-}
-
-.schedule-title{
-  font-size:17px;
-  font-weight:900;
-  margin-bottom:4px;
-}
-
-.schedule-subtitle{
-  color:var(--muted);
-  font-size:12px;
-  font-weight:600;
-}
-
-.schedule-arrow{
-  font-size:23px;
-  color:var(--muted);
-}
-
-
-/* =========================
    PROGRESS CARD
 ========================= */
 
@@ -479,18 +413,6 @@ body{
 }
 
 
-/* =========================
-   SCHEDULE PAGE
-========================= */
-
-.schedule-page{
-  display:none;
-}
-
-.schedule-page.show{
-  display:block;
-}
-
 .task-page.hide{
   display:none;
 }
@@ -512,138 +434,6 @@ body{
   margin-bottom:20px;
 
   cursor:pointer;
-}
-
-.schedule-page-title{
-  font-size:26px;
-  font-weight:900;
-  margin:0 0 6px;
-}
-
-.schedule-page-subtitle{
-  color:var(--muted);
-  font-size:14px;
-  margin:0 0 20px;
-}
-
-
-/* =========================
-   DAY LIST
-========================= */
-
-.day-list{
-  display:flex;
-  flex-direction:column;
-  gap:12px;
-}
-
-.day-card{
-  width:100%;
-
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-
-  padding:16px;
-
-  background:var(--card);
-  border:1px solid var(--border);
-  border-radius:15px;
-
-  color:var(--text);
-  text-align:left;
-
-  cursor:pointer;
-
-  box-shadow:0 4px 14px rgba(0,0,0,.05);
-}
-
-.day-left{
-  display:flex;
-  align-items:center;
-  gap:12px;
-}
-
-.day-number{
-  width:42px;
-  height:42px;
-
-  display:flex;
-  align-items:center;
-  justify-content:center;
-
-  border-radius:11px;
-
-  background:var(--card2);
-
-  color:var(--purple);
-
-  font-size:13px;
-  font-weight:900;
-}
-
-.day-name{
-  font-size:16px;
-  font-weight:900;
-}
-
-.today-label{
-  color:var(--purple);
-  font-size:12px;
-  font-weight:900;
-  margin-left:5px;
-}
-
-.day-arrow{
-  color:var(--muted);
-  font-size:21px;
-}
-
-
-/* =========================
-   SCHEDULE MESSAGE
-========================= */
-
-.schedule-message-page{
-  display:none;
-}
-
-.schedule-message-page.show{
-  display:block;
-}
-
-.message-card{
-  background:var(--card);
-
-  border:1px solid var(--border);
-  border-radius:17px;
-
-  padding:19px;
-
-  box-shadow:0 5px 18px rgba(0,0,0,.06);
-}
-
-.message-day{
-  color:var(--purple);
-  font-size:13px;
-  font-weight:900;
-  text-transform:uppercase;
-  margin-bottom:6px;
-}
-
-.message-date{
-  color:var(--muted);
-  font-size:12px;
-  margin-bottom:17px;
-}
-
-.message-content{
-  color:var(--text);
-  font-size:14px;
-  line-height:1.7;
-  white-space:pre-wrap;
-  word-break:break-word;
 }
 
 
@@ -848,13 +638,9 @@ body{display:flex; flex-direction:column; min-height:100vh; padding:0 !important
 .task-page:not(.hide){display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:22px; align-content:start;}
 .task-page > *{grid-column:1/-1;}
 .task-page > .ssc-back{justify-self:start;}
-.task-page > .schedule-card{grid-column:1; margin-bottom:34px; padding:26px;}
 .task-page > .progress-card{grid-column:2; margin-bottom:34px; padding:26px; display:flex; flex-direction:column; justify-content:center;}
-.page-title,.schedule-page-title{font-size:38px; margin-bottom:8px;}
-.page-subtitle,.schedule-page-subtitle{font-size:16px; margin-bottom:28px;}
-.schedule-icon{width:60px; height:60px; font-size:30px;}
-.schedule-title{font-size:20px;}
-.schedule-subtitle{font-size:14px;}
+.page-title{font-size:38px; margin-bottom:8px;}
+.page-subtitle{font-size:16px; margin-bottom:28px;}
 .progress-title{font-size:19px;}
 .progress-count{font-size:16px;}
 .progress-bar{height:11px; margin-top:18px;}
@@ -872,13 +658,9 @@ body{display:flex; flex-direction:column; min-height:100vh; padding:0 !important
 .mock-title{font-size:15px;}
 .mock-id{font-size:12px;}
 .mock-start-btn{font-size:13.5px; padding:10px 18px; margin-top:0;}
-.schedule-page.show .day-list{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px;}
-.day-list > .status-box{grid-column:1/-1;}
-.day-card{padding:22px;}
-.day-name{font-size:18px;}
 .container > .back-btn{align-self:flex-start; font-size:15px;}
-.message-card,.task-detail-card{width:100%; max-width:900px; padding:30px;}
-.message-content,.task-detail-content{font-size:16px;}
+.task-detail-card{width:100%; max-width:900px; padding:30px;}
+.task-detail-content{font-size:16px;}
 .detail-action{max-width:320px; font-size:15px;}
 .status-title{font-size:19px;}
 .status-text{font-size:15px;}
@@ -1061,35 +843,6 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
   </p>
 
 
-  <!-- DAILY SCHEDULE -->
-
-  <button
-    class="schedule-card"
-    onclick="openSchedule()">
-
-    <div class="schedule-icon">
-      📅
-    </div>
-
-    <div class="schedule-info">
-
-      <div class="schedule-title">
-        Daily Schedule
-      </div>
-
-      <div class="schedule-subtitle">
-        View your day-wise preparation schedule
-      </div>
-
-    </div>
-
-    <div class="schedule-arrow">
-      ›
-    </div>
-
-  </button>
-
-
   <!-- TODAY PROGRESS -->
 
   <section class="progress-card">
@@ -1147,82 +900,6 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
       </div>
 
     </div>
-
-  </div>
-
-</main>
-
-
-<!-- =========================================================
-     SCHEDULE LIST PAGE
-========================================================= -->
-
-<main
-  class="container schedule-page"
-  id="schedulePage">
-
-  <button
-    class="back-btn"
-    onclick="closeSchedule()">
-
-    ← Back
-
-  </button>
-
-  <h1 class="schedule-page-title">
-    Daily Schedule
-  </h1>
-
-  <p class="schedule-page-subtitle">
-    Select a day to view the schedule
-  </p>
-
-
-  <div
-    class="day-list"
-    id="dayList">
-
-    <div class="status-box">
-
-      <div class="status-icon">
-        ⏳
-      </div>
-
-      <div class="status-title">
-        Loading schedule...
-      </div>
-
-      <div class="status-text">
-        Please wait.
-      </div>
-
-    </div>
-
-  </div>
-
-</main>
-
-
-<!-- =========================================================
-     SCHEDULE MESSAGE PAGE
-========================================================= -->
-
-<main
-  class="container schedule-message-page"
-  id="scheduleMessagePage">
-
-  <button
-    class="back-btn"
-    onclick="closeScheduleMessage()">
-
-    ← Back
-
-  </button>
-
-
-  <div
-    class="message-card"
-    id="messageCard">
 
   </div>
 
@@ -1361,23 +1038,11 @@ supabase.createClient(
 const taskPage =
 document.getElementById("taskPage");
 
-const schedulePage =
-document.getElementById("schedulePage");
-
-const scheduleMessagePage =
-document.getElementById("scheduleMessagePage");
-
 const taskDetailPage =
 document.getElementById("taskDetailPage");
 
 const taskList =
 document.getElementById("taskList");
-
-const dayList =
-document.getElementById("dayList");
-
-const messageCard =
-document.getElementById("messageCard");
 
 const taskDetailCard =
 document.getElementById("taskDetailCard");
@@ -2486,14 +2151,6 @@ function showTaskDetail(task){
     "hide"
   );
 
-  schedulePage.classList.remove(
-    "show"
-  );
-
-  scheduleMessagePage.classList.remove(
-    "show"
-  );
-
   taskDetailPage.classList.add(
     "show"
   );
@@ -2692,14 +2349,6 @@ function closeTaskDetail(){
     "show"
   );
 
-  schedulePage.classList.remove(
-    "show"
-  );
-
-  scheduleMessagePage.classList.remove(
-    "show"
-  );
-
   taskPage.classList.remove(
     "hide"
   );
@@ -2779,379 +2428,6 @@ function showTaskError(){
     </div>
 
   `;
-
-}
-
-
-/* =========================================================
-   DAILY SCHEDULE
-========================================================= */
-
-let schedules = [];
-
-
-async function loadSchedule(){
-
-  try{
-
-    const {
-      data,
-      error
-    } =
-    await supabaseClient
-      .from("daily_schedules")
-      .select("*")
-      .eq(
-        "is_active",
-        true
-      )
-      .order(
-        "day_number",
-        {
-          ascending:true
-        }
-      );
-
-
-    if(error){
-
-      console.error(
-        "Schedule Error:",
-        error
-      );
-
-      showScheduleError();
-
-      return;
-
-    }
-
-
-    schedules =
-      data || [];
-
-
-    renderSchedule(
-      schedules
-    );
-
-  }catch(error){
-
-    console.error(error);
-
-    showScheduleError();
-
-  }
-
-}
-
-
-function renderSchedule(data){
-
-  dayList.innerHTML = "";
-
-
-  if(
-    !data ||
-    data.length === 0
-  ){
-
-    dayList.innerHTML = `
-
-      <div class="status-box">
-
-        <div class="status-icon">
-          📅
-        </div>
-
-        <div class="status-title">
-          No schedule available
-        </div>
-
-        <div class="status-text">
-          Daily schedules will appear here.
-        </div>
-
-      </div>
-
-    `;
-
-    return;
-
-  }
-
-
-  const today =
-    getToday();
-
-
-  data.forEach(
-    schedule => {
-
-      const isToday =
-        schedule.schedule_date ===
-        today;
-
-
-      const button =
-        document.createElement(
-          "button"
-        );
-
-
-      button.className =
-        "day-card";
-
-
-      button.onclick =
-        function(){
-
-          openScheduleMessage(
-            schedule
-          );
-
-        };
-
-
-      button.innerHTML = `
-
-        <div class="day-left">
-
-          <div class="day-number">
-
-            DAY ${escapeHtml(
-              schedule.day_number
-            )}
-
-          </div>
-
-          <div>
-
-            <div class="day-name">
-
-              DAY ${escapeHtml(
-                schedule.day_number
-              )}
-
-              ${
-                isToday
-                ?
-                `<span class="today-label">
-                  (Today)
-                </span>`
-                :
-                ""
-              }
-
-            </div>
-
-          </div>
-
-        </div>
-
-
-        <div class="day-arrow">
-          ›
-        </div>
-
-      `;
-
-
-      dayList.appendChild(
-        button
-      );
-
-    }
-  );
-
-}
-
-
-function showScheduleError(){
-
-  dayList.innerHTML = `
-
-    <div class="status-box">
-
-      <div class="status-icon">
-        ⚠️
-      </div>
-
-      <div class="status-title">
-        Unable to load schedule
-      </div>
-
-      <div class="status-text">
-        Please try again later.
-      </div>
-
-    </div>
-
-  `;
-
-}
-
-
-/* =========================================================
-   OPEN SCHEDULE
-========================================================= */
-
-function openSchedule(){
-
-  taskPage.classList.add(
-    "hide"
-  );
-
-  schedulePage.classList.add(
-    "show"
-  );
-
-  scheduleMessagePage.classList.remove(
-    "show"
-  );
-
-  taskDetailPage.classList.remove(
-    "show"
-  );
-
-  loadSchedule();
-
-  window.scrollTo(
-    0,
-    0
-  );
-
-}
-
-
-/* =========================================================
-   CLOSE SCHEDULE
-========================================================= */
-
-function closeSchedule(){
-
-  schedulePage.classList.remove(
-    "show"
-  );
-
-  scheduleMessagePage.classList.remove(
-    "show"
-  );
-
-  taskDetailPage.classList.remove(
-    "show"
-  );
-
-  taskPage.classList.remove(
-    "hide"
-  );
-
-  window.scrollTo(
-    0,
-    0
-  );
-
-}
-
-
-/* =========================================================
-   OPEN DAY MESSAGE
-========================================================= */
-
-function openScheduleMessage(
-  schedule
-){
-
-  schedulePage.classList.remove(
-    "show"
-  );
-
-  scheduleMessagePage.classList.add(
-    "show"
-  );
-
-  taskDetailPage.classList.remove(
-    "show"
-  );
-
-
-  const today =
-    getToday();
-
-
-  const isToday =
-    schedule.schedule_date ===
-    today;
-
-
-  messageCard.innerHTML = `
-
-    <div class="message-day">
-
-      DAY ${escapeHtml(
-        schedule.day_number
-      )}
-
-      ${
-        isToday
-        ?
-        `<span class="today-label">
-          (Today)
-        </span>`
-        :
-        ""
-      }
-
-    </div>
-
-
-    <div class="message-date">
-
-      ${formatDate(
-        schedule.schedule_date
-      )}
-
-    </div>
-
-
-    <div class="message-content">
-
-      ${escapeHtml(
-        schedule.message ||
-        "No schedule message available."
-      )}
-
-    </div>
-
-  `;
-
-
-  window.scrollTo(
-    0,
-    0
-  );
-
-}
-
-
-/* =========================================================
-   CLOSE DAY MESSAGE
-========================================================= */
-
-function closeScheduleMessage(){
-
-  scheduleMessagePage.classList.remove(
-    "show"
-  );
-
-  schedulePage.classList.add(
-    "show"
-  );
-
-  window.scrollTo(
-    0,
-    0
-  );
 
 }
 
