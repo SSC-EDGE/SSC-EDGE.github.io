@@ -47,6 +47,13 @@ localStorage.getItem("ssc-edge-theme") || "light";
   box-sizing:border-box;
 }
 
+html,
+body{
+  width:100%;
+  max-width:100%;
+  overflow-x:hidden;
+}
+
 body{
   margin:0;
   background:var(--pd-bg);
@@ -54,10 +61,6 @@ body{
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
   padding-bottom:60px;
 }
-
-/* =========================
-   HEADER — match practice.html
-   ========================= */
 
 .pd-head{
   width:100%;
@@ -79,11 +82,9 @@ body{
   color:#b487ff;
 }
 
-.pd-sub{display:none;}
-
-/* =========================
-   TOP BACK BUTTON
-   ========================= */
+.pd-sub{
+  display:none;
+}
 
 .pd-top-back{
   max-width:760px;
@@ -99,14 +100,11 @@ body{
   cursor:pointer;
 }
 
-/* =========================
-   MAIN
-   ========================= */
-
 .pd-wrap{
   max-width:760px;
   margin:auto;
   padding:14px 18px 30px;
+  min-width:0;
 }
 
 .pd-title{
@@ -114,14 +112,19 @@ body{
   line-height:1.15;
   font-weight:900;
   margin:0 0 6px;
+  max-width:100%;
+  overflow-wrap:anywhere;
+  word-break:break-word;
 }
 
 .pd-muted{
   font-size:13px;
   color:var(--pd-muted);
+  max-width:100%;
+  overflow-wrap:anywhere;
+  word-break:break-word;
 }
 
-/* subject cards — same look as the exam cards on practice.html */
 .pd-subjects{
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
@@ -142,6 +145,7 @@ body{
   background:var(--pd-card);
   border:1px solid var(--pd-border);
   cursor:pointer;
+  min-width:0;
 }
 
 .pd-subject-card:hover{
@@ -157,17 +161,16 @@ body{
   font-weight:900;
   line-height:1.25;
   color:var(--pd-purple2);
+  overflow-wrap:anywhere;
+  word-break:break-word;
 }
-
-/* =========================
-   SUBJECT GRID
-   ========================= */
 
 .pd-grid{
   display:grid;
   grid-template-columns:1fr;
   gap:10px;
   margin-top:15px;
+  min-width:0;
 }
 
 .pd-card{
@@ -181,6 +184,7 @@ body{
   padding:14px 16px;
   cursor:pointer;
   transition:.15s;
+  min-width:0;
 }
 
 .pd-card:hover{
@@ -201,11 +205,9 @@ body{
   text-transform:uppercase;
 }
 
-.pd-card p{display:none;}
-
-/* =========================
-   PANEL
-   ========================= */
+.pd-card p{
+  display:none;
+}
 
 .pd-panel{
   background:var(--pd-card);
@@ -213,6 +215,8 @@ body{
   border-radius:15px;
   padding:14px;
   margin-top:14px;
+  min-width:0;
+  max-width:100%;
 }
 
 .pd-panel-head{
@@ -220,39 +224,39 @@ body{
   align-items:center;
   justify-content:space-between;
   gap:8px;
+  min-width:0;
 }
 
 .pd-panel h2{
   font-size:16px;
   margin:0;
+  overflow-wrap:anywhere;
+  word-break:break-word;
 }
-
-/* =========================
-   LIST
-   ========================= */
 
 .pd-list{
   display:grid;
   gap:9px;
   margin-top:12px;
+  min-width:0;
+  max-width:100%;
 }
 
 .pd-row{
   display:flex;
   align-items:center;
   justify-content:space-between;
-
   gap:10px;
-
   border:1px solid var(--pd-border);
   background:var(--pd-card2);
-
   border-radius:11px;
   padding:12px;
-
   cursor:pointer;
-
   transition:.15s;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  overflow:hidden;
 }
 
 .pd-row:hover{
@@ -263,6 +267,9 @@ body{
 .pd-row strong{
   font-size:16px;
   font-weight:800;
+  max-width:100%;
+  overflow-wrap:anywhere;
+  word-break:break-word;
 }
 
 .pd-row small{
@@ -270,65 +277,57 @@ body{
   color:var(--pd-muted);
   font-size:11px;
   margin-top:5px;
+  max-width:100%;
+  overflow-wrap:anywhere;
+  word-break:break-word;
 }
-
-/* =========================
-   FULL LAVENDER ARROW
-   ========================= */
 
 .pd-arrow{
   color:var(--pd-purple2);
-
   font-size:25px;
   font-weight:900;
-
   line-height:1;
-
-  flex-shrink:0;
-
+  flex:0 0 auto;
   margin-left:auto;
 }
-
-/* =========================
-   FOLDER / CHAPTER LINE
-   ========================= */
 
 .pd-folder-line{
   display:flex;
   align-items:center;
-
   gap:11px;
-
   min-width:0;
+  max-width:100%;
+  flex:1;
+}
+
+.pd-folder-line > div:not(.pd-folder-logo){
+  min-width:0;
+  max-width:100%;
   flex:1;
 }
 
 .pd-folder-line strong{
+  display:block;
   min-width:0;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
+  max-width:100%;
+  white-space:normal;
+  overflow:visible;
+  text-overflow:clip;
+  line-height:1.3;
+  overflow-wrap:anywhere;
+  word-break:break-word;
 }
-
-/* =========================
-   FOLDER LOGO
-   ========================= */
 
 .pd-folder-logo{
   width:39px;
   height:39px;
-
   border-radius:11px;
-
   display:flex;
   align-items:center;
   justify-content:center;
-
   font-size:22px;
-
   background:rgba(139,92,246,.15);
   border:1px solid rgba(139,92,246,.35);
-
   flex-shrink:0;
 }
 
@@ -352,41 +351,38 @@ body{
   border-color:rgba(139,92,246,.35);
 }
 
-/* =========================
-   EMPTY
-   ========================= */
-
 .pd-empty{
   text-align:center;
   color:var(--pd-muted);
   padding:25px 8px;
   font-size:13px;
+  overflow-wrap:anywhere;
+  word-break:break-word;
 }
-
-/* =========================
-   BREADCRUMB
-   ========================= */
 
 .pd-breadcrumb{
   font-size:12px;
   color:var(--pd-muted);
   margin:4px 0 12px;
+  white-space:normal;
+  line-height:1.55;
+  max-width:100%;
+  overflow-wrap:anywhere;
+  word-break:break-word;
 }
-
-/* =========================
-   TEST
-   ========================= */
 
 .pd-test{
   display:flex;
   align-items:center;
   gap:10px;
   min-width:0;
+  max-width:100%;
   flex:1;
 }
 
 .pd-test-info{
   min-width:0;
+  max-width:100%;
 }
 
 .pd-test-meta{
@@ -395,37 +391,39 @@ body{
   margin-top:5px;
 }
 
-/* =========================
-   TEST ACTION AREA
-   ========================= */
-
 .pd-test-card{
   display:flex;
   flex-direction:column;
   gap:10px;
   width:100%;
+  max-width:100%;
+  min-width:0;
 }
 
 .pd-test-title{
   font-size:15px;
   font-weight:800;
+  max-width:100%;
+  overflow-wrap:anywhere;
+  word-break:break-word;
 }
 
 .pd-test-details{
   font-size:11px;
   color:var(--pd-muted);
   line-height:1.6;
+  max-width:100%;
+  overflow-wrap:anywhere;
+  word-break:break-word;
 }
 
 .pd-attempt-info{
   color:var(--pd-purple2);
   font-size:11px;
   font-weight:800;
+  overflow-wrap:anywhere;
+  word-break:break-word;
 }
-
-/* =========================
-   ACTION BUTTONS
-   ========================= */
 
 .pd-actions{
   display:flex;
@@ -438,27 +436,19 @@ body{
   display:inline-flex;
   align-items:center;
   justify-content:center;
-
   min-height:36px;
-
   padding:0 12px;
-
   border-radius:9px;
-
   text-decoration:none;
-
   font-size:11px;
   font-weight:800;
-
   cursor:pointer;
-
   transition:.15s ease;
 }
 
 .pd-action.primary{
   background:var(--pd-purple);
   color:#fff;
-
   border:1px solid var(--pd-purple);
 }
 
@@ -469,7 +459,6 @@ body{
 .pd-action.secondary{
   background:var(--pd-card);
   color:var(--pd-purple2);
-
   border:1px solid var(--pd-purple);
 }
 
@@ -477,29 +466,16 @@ body{
   background:rgba(139,92,246,.10);
 }
 
-/* =========================
-   OLD START TAG
-   ========================= */
-
 .pd-tag{
   font-size:10px;
   color:var(--pd-purple2);
-
   border:1px solid var(--pd-purple);
-
   border-radius:6px;
-
   padding:4px 6px;
-
   white-space:nowrap;
 }
 
-/* =========================
-   MOBILE
-   ========================= */
-
 @media(max-width:520px){
-
   .pd-wrap{
     padding:13px;
   }
@@ -522,6 +498,22 @@ body{
     font-size:20px;
   }
 
+  .pd-folder-line{
+    align-items:flex-start;
+  }
+
+  .pd-folder-line strong{
+    display:-webkit-box;
+    -webkit-box-orient:vertical;
+    -webkit-line-clamp:3;
+    line-clamp:3;
+    overflow:hidden;
+  }
+
+  .pd-row small{
+    line-height:1.35;
+  }
+
   .pd-arrow{
     font-size:24px;
   }
@@ -535,100 +527,285 @@ body{
     min-width:85px;
   }
 
+  .pd-title{
+    font-size:24px;
+    line-height:1.2;
+  }
 }
 
-.header-tagline{display:none;}
-.home-footer{display:none;}
+.header-tagline{
+  display:none;
+}
 
-/* ==================================================
-   DESKTOP LAYOUT (1024px and wider only)
-   ================================================== */
+.home-footer{
+  display:none;
+}
+
 @media(min-width:960px){
 .pd-head{
-  position:sticky; top:0; height:96px; padding:0 max(32px, calc((100% - max(1200px, 83.333%)) / 2));
-  display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+  position:sticky;
+  top:0;
+  height:96px;
+  padding:0 max(32px, calc((100% - max(1200px, 83.333%)) / 2));
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
 }
-.pd-head .pd-brand{font-size:44px; line-height:1; font-weight:900; color:var(--pd-text);}
-.pd-head .header-tagline{display:block; margin-top:6px; font-size:17px; font-weight:700; line-height:1; color:var(--pd-muted);}
-.pd-head{z-index:98;}
-body{display:flex; flex-direction:column; min-height:100vh;}
-.home-footer{display:block; text-align:center; padding:32px 20px; border-top:1px solid var(--pd-border); background:var(--pd-bg);}
-.home-footer h2{margin:0; font-size:19px; font-weight:800; color:var(--pd-text);}
-.home-footer h2 span{color:#9b5cff;}
-.home-footer p{margin:6px 0 0; font-size:11px; color:var(--pd-muted);}
-body{padding-bottom:0;}
-/* no footer on the test list screen (same rule as the mocks page) */
-body:has(.pd-test-card) .home-footer{display:none;}
-.pd-top-back, .pd-wrap{width:100%; max-width:max(1264px, calc(83.333% + 64px)); margin:0 auto;}
-.pd-top-back{padding:32px 32px 0;}
-.pd-top-back .practice-back{font-size:15px;}
-.pd-wrap{flex:1 0 auto; padding:20px 32px 56px;}
-.pd-title{font-size:38px; margin-bottom:8px;}
-.pd-muted{font-size:16px;}
-.pd-breadcrumb{font-size:14px; margin-bottom:16px;}
-.pd-subjects{grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; margin-top:30px;}
-.pd-subject-card{min-height:140px; padding:24px 16px; border-radius:18px;}
-.pd-subject-name{font-size:20px;}
-.pd-list{grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-top:22px;}
-.pd-panel{padding:24px; margin-top:22px; border-radius:18px;}
-.pd-panel h2{font-size:20px;}
-.pd-row{min-height:84px; padding:18px 22px; border-radius:15px;}
-.pd-row strong{font-size:18px;}
-.pd-row small{font-size:13px;}
-.pd-folder-logo{width:50px; height:50px; font-size:26px;}
-.pd-arrow{font-size:28px;}
-.pd-test-card{height:100%;}
-.pd-test-title{font-size:18px;}
-.pd-test-details,.pd-attempt-info{font-size:13px;}
-.pd-actions{margin-top:auto; padding-top:6px;}
-.pd-action{min-height:42px; padding:0 20px; font-size:13px;}
-.pd-empty{grid-column:1 / -1; font-size:15px;}
+.pd-head .pd-brand{
+  font-size:44px;
+  line-height:1;
+  font-weight:900;
+  color:var(--pd-text);
+}
+.pd-head .header-tagline{
+  display:block;
+  margin-top:6px;
+  font-size:17px;
+  font-weight:700;
+  line-height:1;
+  color:var(--pd-muted);
+}
+.pd-head{
+  z-index:98;
+}
+body{
+  display:flex;
+  flex-direction:column;
+  min-height:100vh;
+}
+.home-footer{
+  display:block;
+  text-align:center;
+  padding:32px 20px;
+  border-top:1px solid var(--pd-border);
+  background:var(--pd-bg);
+}
+.home-footer h2{
+  margin:0;
+  font-size:19px;
+  font-weight:800;
+  color:var(--pd-text);
+}
+.home-footer h2 span{
+  color:#9b5cff;
+}
+.home-footer p{
+  margin:6px 0 0;
+  font-size:11px;
+  color:var(--pd-muted);
+}
+body{
+  padding-bottom:0;
+}
+body:has(.pd-test-card) .home-footer{
+  display:none;
+}
+.pd-top-back,
+.pd-wrap{
+  width:100%;
+  max-width:max(1264px, calc(83.333% + 64px));
+  margin:0 auto;
+}
+.pd-top-back{
+  padding:32px 32px 0;
+}
+.pd-top-back .practice-back{
+  font-size:15px;
+}
+.pd-wrap{
+  flex:1 0 auto;
+  padding:20px 32px 56px;
+}
+.pd-title{
+  font-size:38px;
+  margin-bottom:8px;
+}
+.pd-muted{
+  font-size:16px;
+}
+.pd-breadcrumb{
+  font-size:14px;
+  margin-bottom:16px;
+}
+.pd-subjects{
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:18px;
+  margin-top:30px;
+}
+.pd-subject-card{
+  min-height:140px;
+  padding:24px 16px;
+  border-radius:18px;
+}
+.pd-subject-name{
+  font-size:20px;
+}
+.pd-list{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:18px;
+  margin-top:22px;
+}
+.pd-panel{
+  padding:24px;
+  margin-top:22px;
+  border-radius:18px;
+}
+.pd-panel h2{
+  font-size:20px;
+}
+.pd-row{
+  min-height:84px;
+  padding:18px 22px;
+  border-radius:15px;
+}
+.pd-row strong{
+  font-size:18px;
+}
+.pd-row small{
+  font-size:13px;
+}
+.pd-folder-logo{
+  width:50px;
+  height:50px;
+  font-size:26px;
+}
+.pd-arrow{
+  font-size:28px;
+}
+.pd-test-card{
+  height:100%;
+}
+.pd-test-title{
+  font-size:18px;
+}
+.pd-test-details,
+.pd-attempt-info{
+  font-size:13px;
+}
+.pd-actions{
+  margin-top:auto;
+  padding-top:6px;
+}
+.pd-action{
+  min-height:42px;
+  padding:0 20px;
+  font-size:13px;
+}
+.pd-empty{
+  grid-column:1 / -1;
+  font-size:15px;
+}
 }
 
+.pd-nav{
+  display:none;
+}
 
-/* desktop nav above the subjects */
-.pd-nav{display:none;}
 @media(min-width:960px){
 body:has(.pd-subjects) .pd-nav{
-  display:flex; position:sticky; top:96px; z-index:97; width:100%; height:54px; flex-shrink:0;
-  align-items:stretch; gap:28px;
+  display:flex;
+  position:sticky;
+  top:96px;
+  z-index:97;
+  width:100%;
+  height:54px;
+  flex-shrink:0;
+  align-items:stretch;
+  gap:28px;
   padding:0 max(16px, calc((100% - max(1200px, 83.333%)) / 2 - 16px));
   background:linear-gradient(100deg,var(--pd-header),var(--pd-header2));
   border-bottom:1px solid var(--pd-border);
 }
-body:has(.pd-subjects) .pd-head{border-bottom-color:transparent;}
-.pd-nav a{position:relative; display:flex; align-items:center; padding:0 16px; text-decoration:none;
-  color:var(--pd-muted); font-size:16px; font-weight:800; text-transform:uppercase; letter-spacing:.6px;}
-.pd-nav a::after{content:""; position:absolute; left:16px; right:16px; bottom:0; height:3px; border-radius:3px 3px 0 0;}
-.pd-nav a.active{color:#9b5cff;}
-.pd-nav a.active::after{background:#9b5cff;}
-.pd-nav a:hover{color:#9b5cff;}
+body:has(.pd-subjects) .pd-head{
+  border-bottom-color:transparent;
+}
+.pd-nav a{
+  position:relative;
+  display:flex;
+  align-items:center;
+  padding:0 16px;
+  text-decoration:none;
+  color:var(--pd-muted);
+  font-size:16px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.6px;
+}
+.pd-nav a::after{
+  content:"";
+  position:absolute;
+  left:16px;
+  right:16px;
+  bottom:0;
+  height:3px;
+  border-radius:3px 3px 0 0;
+}
+.pd-nav a.active{
+  color:#9b5cff;
+}
+.pd-nav a.active::after{
+  background:#9b5cff;
+}
+.pd-nav a:hover{
+  color:#9b5cff;
+}
 }
 
+.pd-bottom{
+  display:none;
+}
 
-/* mobile bottom nav on the subjects screen */
-.pd-bottom{display:none;}
 @media(max-width:959px){
-body:has(.pd-subjects){padding-bottom:86px;}
-body:has(.pd-subjects) .pd-bottom{
-  position:fixed; left:0; right:0; bottom:0; z-index:999; height:67px;
-  display:grid; grid-template-columns:repeat(4,1fr);
-  background:#21142f; border-top:1px solid #3a2850;
+body:has(.pd-subjects){
+  padding-bottom:86px;
 }
-:root[data-theme="light"] .pd-bottom{background:#eee3ff; border-top-color:#d8c5f5;}
-.pd-bottom a{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; text-decoration:none; color:#aaa1b5;}
-:root[data-theme="light"] .pd-bottom a{color:#76658f;}
-.pd-bottom span{font-size:20px;}
-.pd-bottom small{font-size:9px; font-weight:800;}
-.pd-bottom a.active{color:#b487ff;}
-:root[data-theme="light"] .pd-bottom a.active{color:#7834db;}
+body:has(.pd-subjects) .pd-bottom{
+  position:fixed;
+  left:0;
+  right:0;
+  bottom:0;
+  z-index:999;
+  height:67px;
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  background:#21142f;
+  border-top:1px solid #3a2850;
+}
+:root[data-theme="light"] .pd-bottom{
+  background:#eee3ff;
+  border-top-color:#d8c5f5;
+}
+.pd-bottom a{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  text-decoration:none;
+  color:#aaa1b5;
+}
+:root[data-theme="light"] .pd-bottom a{
+  color:#76658f;
+}
+.pd-bottom span{
+  font-size:20px;
+}
+.pd-bottom small{
+  font-size:9px;
+  font-weight:800;
+}
+.pd-bottom a.active{
+  color:#b487ff;
+}
+:root[data-theme="light"] .pd-bottom a.active{
+  color:#7834db;
+}
 }
 
 </style>
 
-<!-- ssc-shared -->
 <style id="ssc-guard-style">
-/* copy protection (typing in boxes still works) */
 body, body *{-webkit-user-select:none!important; -moz-user-select:none!important; user-select:none!important; -webkit-touch-callout:none!important;}
 body input, body textarea, body [contenteditable="true"]{-webkit-user-select:text!important; -moz-user-select:text!important; user-select:text!important; -webkit-touch-callout:default!important;}
 img{-webkit-user-drag:none;}
@@ -648,7 +825,6 @@ img{-webkit-user-drag:none;}
     if(["s","p","u"].includes(key) || (["a","c","x"].includes(key) && !inBox(e))) e.preventDefault();
   }, true);
 
-  /* phone browser bar follows the theme (light by default) */
   const bar = () => {
     let meta = document.querySelector('meta[name="theme-color"]');
     if(!meta){
@@ -747,26 +923,16 @@ html body nav.pd-nav a.active::after,
 html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
 }
 </style>
-<!-- /ssc-shared -->
 </head>
 
 <body>
 
-<!-- =========================
-     HEADER
-     ========================= -->
-
 <header class="pd-head">
-
   <div class="pd-brand">
     SSC <span>EDGE</span>
   </div>
-
   <div class="header-tagline">Learn • Practice • Improve</div>
-
-
 </header>
-
 
 <nav class="pd-bottom">
   <a href="home.html">
@@ -787,7 +953,6 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
   </a>
 </nav>
 
-
 <nav class="pd-nav">
   <a href="home.html">Home</a>
   <a href="study.html">Study</a>
@@ -796,55 +961,28 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
   <a href="profile.html">Profile</a>
 </nav>
 
-
-<!-- =========================
-     BACK BUTTON
-     HEADER KE NICHE
-     ========================= -->
-
 <div class="pd-top-back" id="backNav">
-
   <div class="practice-back" onclick="goBack()">
     ← Back
   </div>
-
 </div>
 
-
-<!-- =========================
-     MAIN
-     ========================= -->
-
 <main class="pd-wrap">
-
   <div id="app">
-
     <div class="pd-empty">
       Loading...
     </div>
-
   </div>
-
 </main>
-
 
 <footer class="home-footer">
   <h2>SSC <span>EDGE</span></h2>
   <p>Learn • Practice • Improve</p>
 </footer>
 
-<!-- =========================
-     SUPABASE
-     ========================= -->
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
-
-/* ==================================================
-   SUPABASE
-   ================================================== */
-
 const SUPABASE_URL =
   "https://dvvyoygahzzbnpqrfhen.supabase.co";
 
@@ -857,11 +995,6 @@ const db =
     SUPABASE_KEY
   );
 
-
-/* ==================================================
-   DATA
-   ================================================== */
-
 let subjects = [];
 let chapters = [];
 let folders = [];
@@ -871,80 +1004,79 @@ let currentSubject = null;
 let currentFolder = null;
 let currentChapter = null;
 
-
-/* ==================================================
-   ATTEMPT CACHE
-   ================================================== */
-
 const attemptCache = new Map();
 
 let currentUser = null;
 
-
-/* ==================================================
-   ESCAPE HTML
-   ================================================== */
-
 function esc(v){
-
   return String(v ?? "")
     .replaceAll("&","&amp;")
     .replaceAll("<","&lt;")
     .replaceAll(">","&gt;")
     .replaceAll('"',"&quot;")
     .replaceAll("'","&#039;");
-
 }
 
-
-/* ==================================================
-   SUBJECT ICON
-   ================================================== */
-
 function iconFor(n){
-
   n = String(n).toLowerCase();
 
-  if(n.includes("quant"))
-    return "🔢";
+  if(n.includes("quant")) return "🔢";
 
   if(
     n.includes("general") ||
     n.includes("aware") ||
     n.includes("gk")
-  )
-    return "🌍";
+  ) return "🌍";
 
-  if(n.includes("reason"))
-    return "🧠";
+  if(n.includes("reason")) return "🧠";
 
-  if(n.includes("english"))
-    return "📘";
+  if(n.includes("english")) return "📘";
 
   return "📚";
-
 }
-
-
-/* ==================================================
-   FOLDER LOGO
-   ================================================== */
 
 const DEFAULT_FOLDER_ICONS = {
-  "grammar":"✍️","vocabulary":"📖","reading comprehension":"📄",
-  "arithmetic maths":"➗","advance maths":"📐","number system":"🔢",
-  "verbal reasoning":"💬","non verbal reasoning":"🔷","statement based questions":"📝"
+  "grammar":"✍️",
+  "vocabulary":"📖",
+  "reading comprehension":"📄",
+
+  "arithmetic maths":"➗",
+  "advance maths":"📐",
+  "number system":"🔢",
+
+  "verbal reasoning":"💬",
+  "non verbal reasoning":"🔷",
+  "statement based questions":"📝",
+
+  "history":"🏛️",
+  "polity":"⚖️",
+  "economy":"💹",
+  "geography":"🌍",
+  "physics":"⚛️",
+  "chemistry":"🧪",
+  "biology":"🧬",
+  "environment":"🌿",
+  "current affairs":"📰",
+  "art and culture":"🎨",
+  "static gk":"📚"
 };
+
 function folderKey(f){
-  return String(f.display_name || f.name || "").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim();
+  return String(f.display_name || f.name || "")
+    .toLowerCase()
+    .replace(/&/g," and ")
+    .replace(/[^a-z0-9]+/g," ")
+    .trim();
 }
-/* Icon chosen by the admin (mock_folders.icon), else a default for the known group folders */
+
 function customIcon(f){
   const c = String(f.icon || "").trim();
   return c || DEFAULT_FOLDER_ICONS[folderKey(f)] || "";
 }
+
 function folderLogo(f){
   const custom = customIcon(f);
+
   if(custom){
     return { icon:custom, cls:"chapter" };
   }
@@ -968,19 +1100,15 @@ function folderLogo(f){
       ""
     ).toUpperCase();
 
-
   if(
     type.includes("CHAPTER") ||
     name.includes("CHAPTER")
   ){
-
     return {
       icon:"📚",
       cls:"chapter"
     };
-
   }
-
 
   if(
     type.includes("REVISION") ||
@@ -988,67 +1116,47 @@ function folderLogo(f){
     name.includes("REVISION") ||
     name.includes("BOOSTER")
   ){
-
     return {
       icon:"🚀",
       cls:"revision"
     };
-
   }
-
 
   if(
     type.includes("QUIZ") ||
     name.includes("QUIZ")
   ){
-
     return {
       icon:"🧩",
       cls:"quiz"
     };
-
   }
-
 
   if(
     type.includes("PYQ") ||
     name.includes("PYQ")
   ){
-
     return {
       icon:"📝",
       cls:"default"
     };
-
   }
-
 
   if(
     type.includes("NEW") ||
     name.includes("NEW MOCK")
   ){
-
     return {
       icon:"🔥",
       cls:"default"
     };
-
   }
-
 
   return {
     icon:"📁",
     cls:"default"
   };
-
 }
-
-
-/* ==================================================
-   NESTED FOLDERS (any depth)
-   Folders moved inside other folders (e.g. History -> Ancient / Medieval /
-   Modern -> chapters) now open level by level.
-   ================================================== */
 
 function folderById(id){
   return folders.find(f => String(f.id) === String(id));
@@ -1058,167 +1166,127 @@ function folderTrail(f){
   const out = [];
   const seen = new Set();
   let cur = f;
+
   while(cur && !seen.has(String(cur.id))){
     seen.add(String(cur.id));
     out.unshift(cur);
     cur = cur.parent_id ? folderById(cur.parent_id) : null;
   }
+
   return out;
 }
 
 function trailHtml(f){
-  return folderTrail(f).map(x => esc(x.display_name || x.name)).join(" › ");
+  return folderTrail(f)
+    .map(x => esc(x.display_name || x.name))
+    .join(" › ");
 }
 
 function hasChildFolders(id){
   return folders.some(c =>
-    String(c.parent_id || "") === String(id) && c.is_active !== false
+    String(c.parent_id || "") === String(id) &&
+    c.is_active !== false
   );
 }
 
 function descendantFolderIds(id){
   const out = [];
   const stack = [String(id)];
+
   while(stack.length){
     const cur = stack.pop();
+
     folders.forEach(c => {
-      if(String(c.parent_id || "") === cur && c.is_active !== false){
+      if(
+        String(c.parent_id || "") === cur &&
+        c.is_active !== false
+      ){
         out.push(String(c.id));
         stack.push(String(c.id));
       }
     });
   }
+
   return out;
 }
 
 function openChild(id){
-  if(hasChildFolders(id)) openFolder(id);
-  else openChapter(id);
+  if(hasChildFolders(id)){
+    openFolder(id);
+  }else{
+    openChapter(id);
+  }
 }
 
-
-/* ==================================================
-   BACK
-   ================================================== */
-
 function goBack(){
-
   if(currentChapter){
-
     currentChapter = null;
-
     renderFolderContents();
-
     return;
-
   }
 
-
   if(currentFolder){
-
     const parent = currentFolder.parent_id
       ? folderById(currentFolder.parent_id)
       : null;
 
     if(parent){
-
       currentFolder = parent;
-
       renderFolderContents();
-
       return;
-
     }
 
     currentFolder = null;
-
     renderFolders();
-
     return;
-
   }
 
-
   if(currentSubject){
-
     currentSubject = null;
     currentFolder = null;
     currentChapter = null;
     renderSubjects();
     return;
-
   }
 
-  // At the subject list, Back returns to the main Practice page.
   window.location.href = "practice.html";
-
 }
 
-
-/* ==================================================
-   CURRENT USER
-   ================================================== */
-
 async function loadCurrentUser(){
-
   try{
-
     const result =
       await db.auth.getUser();
 
     currentUser =
       result?.data?.user || null;
-
   }catch(error){
-
     console.warn(
       "Unable to load current user:",
       error
     );
 
     currentUser = null;
-
   }
-
 }
 
-
-/* ==================================================
-   LOAD ATTEMPT DATA
-   ================================================== */
-
 async function loadAttemptData(testIds){
-
   const uniqueIds = [
     ...new Set(
       testIds.map(id => String(id))
     )
   ];
 
-
-  if(!uniqueIds.length)
-    return;
-
+  if(!uniqueIds.length) return;
 
   const missingIds =
     uniqueIds.filter(
       id => !attemptCache.has(id)
     );
 
-
-  if(!missingIds.length)
-    return;
-
-
-  /*
-    User not logged in:
-    no database attempts available.
-  */
+  if(!missingIds.length) return;
 
   if(!currentUser){
-
     missingIds.forEach(id => {
-
       attemptCache.set(
         id,
         {
@@ -1227,16 +1295,12 @@ async function loadAttemptData(testIds){
           state:"new"
         }
       );
-
     });
 
     return;
-
   }
 
-
   try{
-
     const result =
       await db
         .from("test_attempts")
@@ -1274,64 +1338,39 @@ async function loadAttemptData(testIds){
           }
         );
 
-
-    if(result.error)
-      throw result.error;
-
+    if(result.error) throw result.error;
 
     const grouped =
       new Map();
 
-
     (result.data || [])
       .forEach(attempt => {
-
         const id =
           String(
             attempt.mock_test_id
           );
 
-
         if(!grouped.has(id)){
-
-          grouped.set(
-            id,
-            []
-          );
-
+          grouped.set(id,[]);
         }
-
 
         grouped
           .get(id)
           .push(attempt);
-
       });
 
-
     missingIds.forEach(id => {
-
       const attempts =
         grouped.get(id) || [];
-
 
       let state =
         attempts.length
           ? "completed"
           : "new";
 
-
-      /*
-        Existing test.html allows
-        maximum 4 completed attempts.
-      */
-
       if(attempts.length >= 4){
-
         state = "completed";
-
       }
-
 
       attemptCache.set(
         id,
@@ -1342,25 +1381,14 @@ async function loadAttemptData(testIds){
           state
         }
       );
-
     });
-
-
   }catch(error){
-
     console.error(
       "Attempt data error:",
       error
     );
 
-
-    /*
-      Do not break Practice Drill
-      if attempt query fails.
-    */
-
     missingIds.forEach(id => {
-
       attemptCache.set(
         id,
         {
@@ -1369,20 +1397,11 @@ async function loadAttemptData(testIds){
           state:"new"
         }
       );
-
     });
-
   }
-
 }
 
-
-/* ==================================================
-   GET ATTEMPT STATE
-   ================================================== */
-
 function getAttemptState(testId){
-
   return (
     attemptCache.get(
       String(testId)
@@ -1393,49 +1412,27 @@ function getAttemptState(testId){
       state:"new"
     }
   );
-
 }
-
-
-/* ==================================================
-   TEST URL
-   ================================================== */
 
 function testUrl(
   testId,
   reattempt = false
 ){
-
   let url =
     "test.html?id=" +
     encodeURIComponent(testId);
 
-
   if(reattempt){
-
     url += "&reattempt=1";
-
   }
-
 
   return url;
-
 }
 
-
-/* ==================================================
-   ANALYSIS URL
-   SAME FORMAT AS PRACTICE PAGE
-   ================================================== */
-
 function analysisUrl(attempt){
-
   if(!attempt){
-
     return "analysis.html";
-
   }
-
 
   return (
     "analysis.html" +
@@ -1448,55 +1445,31 @@ function analysisUrl(attempt){
       attempt.mock_test_id || ""
     )
   );
-
 }
-
-
-/* ==================================================
-   SOLUTIONS URL
-   ================================================== */
 
 function solutionsUrl(
   test,
   attempt
 ){
-
   let url =
     "solutions.html?test_id=" +
     encodeURIComponent(
       test.id
     );
 
-
   if(attempt?.id){
-
     url +=
       "&attempt_id=" +
       encodeURIComponent(
         attempt.id
       );
-
   }
 
-
   return url;
-
 }
 
-
-/* ==================================================
-   LOAD EVERYTHING
-   ================================================== */
-
 async function load(){
-
-  /*
-    Load user first so attempt data
-    is associated with correct account.
-  */
-
   await loadCurrentUser();
-
 
   const [
     s,
@@ -1504,7 +1477,6 @@ async function load(){
     f,
     t
   ] = await Promise.all([
-
     db
       .from("subjects")
       .select("*")
@@ -1544,9 +1516,7 @@ async function load(){
           ascending:false
         }
       )
-
   ]);
-
 
   if(
     s.error ||
@@ -1554,19 +1524,14 @@ async function load(){
     f.error ||
     t.error
   ){
-
     throw(
       s.error ||
       c.error ||
       f.error ||
       t.error
     );
-
   }
 
-
-  // BULK IMPORT is an internal staging subject used by Question Bank,
-  // not a student-facing Practice Drill subject.
   subjects =
     (s.data || []).filter(subject =>
       String(subject?.name || "").trim().toLowerCase() !== "bulk import"
@@ -1583,34 +1548,25 @@ async function load(){
 
   applyEnglishGroups();
 
-
-  try{ if(await restoreDrillRoute()) return; }catch(e){ console.error("Route restore failed",e); }
+  try{
+    if(await restoreDrillRoute()) return;
+  }catch(e){
+    console.error("Route restore failed",e);
+  }
 
   const sid =
     new URLSearchParams(
       location.search
     ).get("subject_id");
 
-
   if(sid){
-
     openSubject(sid);
-
   }else{
-
     renderSubjects();
-
   }
-
 }
 
-
-/* ==================================================
-   SUBJECT SCREEN
-   ================================================== */
-
 function renderSubjects(){
-
   currentSubject = null;
   currentFolder = null;
   currentChapter = null;
@@ -1631,7 +1587,11 @@ function renderSubjects(){
       const name = String(subject?.name || "").trim().toLowerCase();
       return item.keys.some(key => name === key || name.includes(key));
     });
-    return { ...item, subject:found };
+
+    return {
+      ...item,
+      subject:found
+    };
   }).filter(item => item.subject);
 
   document.getElementById("app").innerHTML = `
@@ -1649,13 +1609,7 @@ function renderSubjects(){
   `;
 }
 
-
-/* ==================================================
-   OPEN SUBJECT
-   ================================================== */
-
 function openSubject(id){
-
   currentSubject =
     subjects.find(
       s =>
@@ -1663,30 +1617,16 @@ function openSubject(id){
         String(id)
     );
 
-
   if(!currentSubject){
-
     renderSubjects();
-
     return;
-
   }
-
 
   currentFolder = null;
   currentChapter = null;
 
   renderFolders();
-
 }
-
-
-/* ==================================================
-   ENGLISH → Grammar / Vocabulary / Reading Comprehension
-   English has 3 fixed folders. Every chapter (Antonyms, Voice,
-   Cloze Test …) is placed in one of them automatically and keeps
-   its own folder of sets inside. Edit the keyword lists to move a chapter.
-   ================================================== */
 
 const ENGLISH_GROUPS = [
   { key:"grammar",    name:"Grammar",               icon:"✍️", words:[] },
@@ -1696,16 +1636,16 @@ const ENGLISH_GROUPS = [
 
 function englishGroupOf(name){
   const n = String(name || "").toLowerCase();
+
   for(const g of [ENGLISH_GROUPS[2], ENGLISH_GROUPS[1]]){
     if(g.words.some(w => n.includes(w))) return g;
   }
+
   return ENGLISH_GROUPS[0];
 }
 
 function applyEnglishGroups(){
-
   subjects.filter(s => /english/i.test(String(s.name||""))).forEach(sub => {
-
     const roots = folders.filter(f =>
       String(f.subject_id || "") === String(sub.id) &&
       !f.parent_id &&
@@ -1714,14 +1654,13 @@ function applyEnglishGroups(){
 
     if(!roots.length) return;
 
-    /* Real Grammar / Vocabulary / Reading Comprehension folders (created from the admin side)
-       replace this virtual grouping, so admin and students see the same folders. */
     const groupNames = new Set(ENGLISH_GROUPS.map(g => g.name.toLowerCase()));
     const hasRealGroups = folders.some(f =>
       String(f.subject_id || "") === String(sub.id) &&
       !f.parent_id &&
       groupNames.has(String(f.display_name || f.name || "").trim().toLowerCase())
     );
+
     if(hasRealGroups) return;
 
     const rootIds = new Set(roots.map(r => String(r.id)));
@@ -1730,7 +1669,6 @@ function applyEnglishGroups(){
     folders = folders.filter(f => !rootIds.has(String(f.id)));
 
     ENGLISH_GROUPS.forEach((g,i) => {
-
       const virtualId = "grp-" + g.key + "-" + sub.id;
 
       folders.push({
@@ -1751,25 +1689,21 @@ function applyEnglishGroups(){
         .filter(c => englishGroupOf(c.display_name || c.name) === g)
         .forEach(c => {
           const chapterName = String(c.display_name || c.name || "").toLowerCase();
-          if (chapterName.includes("mc sentence rearrangement") ||
-              chapterName.includes("mc sentence rearrange")) {
+
+          if(
+            chapterName.includes("mc sentence rearrangement") ||
+            chapterName.includes("mc sentence rearrange")
+          ){
             c.display_name = "Para Jumble [PQRS]";
           }
+
           c.parent_id = virtualId;
         });
-
     });
-
   });
-
 }
 
-/* ==================================================
-   SUBJECT FOLDERS
-   ================================================== */
-
 function subjectFolders(){
-
   return folders.filter(
     f =>
       String(
@@ -1781,27 +1715,18 @@ function subjectFolders(){
       &&
       !f.parent_id
   );
-
 }
 
-
-/* ==================================================
-   RENDER FOLDERS
-   ================================================== */
-
 function renderFolders(){
-
   const backNav = document.getElementById("backNav");
   if(backNav) backNav.style.display = "block";
 
   const fs =
     subjectFolders();
 
-
   document.getElementById(
     "app"
   ).innerHTML = `
-
     <div class="pd-breadcrumb">
       Practice Drill ›
       ${esc(currentSubject.name)}
@@ -1816,22 +1741,17 @@ function renderFolders(){
     </div>
 
     <div class="pd-list">
-
       ${
         fs.map(f => {
-
           const logo =
             folderLogo(f);
 
           return `
-
             <div
               class="pd-row"
               onclick="openFolder('${f.id}')"
             >
-
               <div class="pd-folder-line">
-
                 <div
                   class="pd-folder-logo ${logo.cls}"
                 >
@@ -1839,7 +1759,6 @@ function renderFolders(){
                 </div>
 
                 <div>
-
                   <strong>
                     ${esc(
                       f.display_name ||
@@ -1850,19 +1769,14 @@ function renderFolders(){
                   <small>
                     ${folderHint(f)}
                   </small>
-
                 </div>
-
               </div>
 
               <div class="pd-arrow">
                 →
               </div>
-
             </div>
-
           `;
-
         }).join("")
         ||
         `
@@ -1872,19 +1786,11 @@ function renderFolders(){
           </div>
         `
       }
-
     </div>
   `;
-
 }
 
-
-/* ==================================================
-   FOLDER HINT
-   ================================================== */
-
 function folderHint(f){
-
   if(f.virtual){
     const n = folders.filter(c => String(c.parent_id || "") === String(f.id)).length;
     return n + (n === 1 ? " topic" : " topics");
@@ -1895,33 +1801,19 @@ function folderHint(f){
       f.folder_type || ""
     ).toUpperCase();
 
+  if(x.includes("CHAPTER")) return "Chapter-wise practice";
 
-  if(x.includes("CHAPTER"))
-    return "Chapter-wise practice";
-
-
-  if(x.includes("QUIZ"))
-    return "Topic quizzes";
-
+  if(x.includes("QUIZ")) return "Topic quizzes";
 
   if(
     x.includes("REVISION") ||
     x.includes("BOOST")
-  )
-    return "Revision booster";
-
+  ) return "Revision booster";
 
   return "Practice tests";
-
 }
 
-
-/* ==================================================
-   OPEN FOLDER
-   ================================================== */
-
 function openFolder(id){
-
   currentFolder =
     folders.find(
       f =>
@@ -1929,26 +1821,15 @@ function openFolder(id){
         String(id)
     );
 
-
-  if(!currentFolder)
-    return;
-
+  if(!currentFolder) return;
 
   currentChapter = null;
 
   renderFolderContents();
-
 }
 
-
-/* ==================================================
-   CHILD FOLDERS
-   ================================================== */
-
 function childFolders(){
-
   return folders
-
     .filter(
       f =>
         String(
@@ -1960,22 +1841,14 @@ function childFolders(){
         &&
         f.is_active !== false
     )
-
     .sort(
       (a,b) =>
         (a.sort_order || 0) -
         (b.sort_order || 0)
     );
-
 }
 
-
-/* ==================================================
-   FOLDER TESTS
-   ================================================== */
-
 function folderTests(fid){
-
   return tests.filter(
     t =>
       String(
@@ -1983,16 +1856,9 @@ function folderTests(fid){
       ) ===
       String(fid)
   );
-
 }
 
-
-/* ==================================================
-   RENDER FOLDER CONTENTS
-   ================================================== */
-
 async function renderFolderContents(){
-
   const backNav = document.getElementById("backNav");
   if(backNav) backNav.style.display = "block";
 
@@ -2004,7 +1870,6 @@ async function renderFolderContents(){
       currentFolder.id
     );
 
-
   const isChapter =
     String(
       currentFolder.folder_type || ""
@@ -2012,68 +1877,42 @@ async function renderFolderContents(){
     .toUpperCase()
     .includes("CHAPTER");
 
-
-  /*
-    Load attempt data for direct tests
-    and child folder tests.
-  */
-
   const childTestIds = [];
 
   children.forEach(c => {
-
     [c.id].concat(descendantFolderIds(c.id)).forEach(fid =>
       folderTests(fid).forEach(t => childTestIds.push(t.id))
     );
-
   });
-
 
   direct.forEach(t =>
     childTestIds.push(t.id)
   );
 
-
   await loadAttemptData(
     childTestIds
   );
 
-
   let html = `
-
     <div class="pd-breadcrumb">
-
       Practice Drill ›
       ${esc(currentSubject.name)}
       ›
       ${trailHtml(currentFolder)}
-
     </div>
 
     <div class="pd-title">
-
       ${esc(
         currentFolder.display_name ||
         currentFolder.name
       )}
-
     </div>
-
   `;
 
-
-  /* =========================
-     CHILD CHAPTERS / TOPICS
-     ========================= */
-
   if(children.length){
-
     html += `
-
       <div class="pd-panel">
-
         <div class="pd-panel-head">
-
           <h2>
             ${
               isChapter
@@ -2081,21 +1920,16 @@ async function renderFolderContents(){
                 : "Topics"
             }
           </h2>
-
         </div>
 
         <div class="pd-list">
-
           ${
             children.map(c => `
-
               <div
                 class="pd-row"
                 onclick="openChild('${c.id}')"
               >
-
                 <div class="pd-folder-line">
-
                   <div
                     class="
                       pd-folder-logo
@@ -2106,86 +1940,57 @@ async function renderFolderContents(){
                       }
                     "
                   >
-
                     ${ customIcon(c) || String(c.display_name || c.name || "F").trim().charAt(0).toUpperCase() }
-
                   </div>
 
-                  <strong>
-                    ${esc(
-                      c.display_name ||
-                      c.name
-                    )}
-                  </strong>
-
+                  <div>
+                    <strong>
+                      ${esc(
+                        c.display_name ||
+                        c.name
+                      )}
+                    </strong>
+                  </div>
                 </div>
 
                 <div class="pd-arrow">
                   →
                 </div>
-
               </div>
-
             `).join("")
           }
-
         </div>
-
       </div>
-
     `;
-
   }
 
-
-  /* =========================
-     DIRECT TESTS
-     ========================= */
-
   if(direct.length){
-
     html +=
       renderTestList(
         direct
       );
-
   }
-
 
   if(
     !children.length &&
     !direct.length
   ){
-
     html += `
-
       <div class="pd-panel">
-
         <div class="pd-empty">
           No practice tests
           available yet.
         </div>
-
       </div>
-
     `;
-
   }
-
 
   document.getElementById(
     "app"
   ).innerHTML = html;
-
 }
 
-
-/* ==================================================
-   OPEN CHAPTER
-   ================================================== */
-
 async function openChapter(id){
-
   const backNav = document.getElementById("backNav");
   if(backNav) backNav.style.display = "block";
 
@@ -2196,34 +2001,27 @@ async function openChapter(id){
         String(id)
     );
 
-
-  if(!currentChapter)
-    return;
-
+  if(!currentChapter) return;
 
   if(currentChapter.parent_id){
     const par = folderById(currentChapter.parent_id);
+
     if(par) currentFolder = par;
   }
-
 
   const ts =
     folderTests(
       currentChapter.id
     );
 
-
   await loadAttemptData(
     ts.map(t => t.id)
   );
 
-
   document.getElementById(
     "app"
   ).innerHTML = `
-
     <div class="pd-breadcrumb">
-
       Practice Drill ›
       ${esc(currentSubject.name)}
       ›
@@ -2233,16 +2031,13 @@ async function openChapter(id){
         currentChapter.display_name ||
         currentChapter.name
       )}
-
     </div>
 
     <div class="pd-title">
-
       ${esc(
         currentChapter.display_name ||
         currentChapter.name
       )}
-
     </div>
 
     ${
@@ -2250,63 +2045,37 @@ async function openChapter(id){
       ||
       `
         <div class="pd-panel">
-
           <div class="pd-empty">
             No tests in this
             chapter yet.
           </div>
-
         </div>
       `
     }
-
   `;
-
 }
 
-
-/* ==================================================
-   TEST LIST
-   ================================================== */
-
 function renderTestList(ts){
-
-  if(!ts.length)
-    return "";
-
+  if(!ts.length) return "";
 
   return `
-
     <div class="pd-panel">
-
       <div class="pd-panel-head">
-
         <h2>
           Available Tests
         </h2>
-
       </div>
 
       <div class="pd-list">
-
         ${
           ts.map(t => {
-
             const status =
               getAttemptState(
                 t.id
               );
 
-
             const completedCount =
               status.completedCount;
-
-
-            /*
-              Latest attempt.
-              Data is ordered oldest → newest,
-              so last item is latest.
-            */
 
             const latest =
               status.attempts.length
@@ -2315,20 +2084,12 @@ function renderTestList(ts){
                   ]
                 : null;
 
-
             let actions = "";
-
-
-            /* =========================
-               NO ATTEMPT
-               ========================= */
 
             if(
               completedCount === 0
             ){
-
               actions = `
-
                 <a
                   class="pd-action primary"
                   href="${testUrl(
@@ -2338,28 +2099,12 @@ function renderTestList(ts){
                 >
                   START
                 </a>
-
               `;
-
-            }
-
-
-            /* =========================
-               ATTEMPTS EXIST
-               ========================= */
-
-            else{
-
-              /*
-                Maximum 4 attempts.
-              */
-
+            }else{
               if(
                 completedCount < 4
               ){
-
                 actions += `
-
                   <a
                     class="
                       pd-action
@@ -2372,22 +2117,11 @@ function renderTestList(ts){
                   >
                     RE-ATTEMPT
                   </a>
-
                 `;
-
               }
 
-
-              /*
-                Solutions + Analysis
-                always use latest completed
-                attempt.
-              */
-
               if(latest){
-
                 actions += `
-
                   <a
                     class="
                       pd-action
@@ -2412,25 +2146,18 @@ function renderTestList(ts){
                   >
                     ANALYSIS
                   </a>
-
                 `;
-
               }
-
             }
 
-
             return `
-
               <div
                 class="pd-row"
                 style="cursor:default"
               >
-
                 <div
                   class="pd-test-card"
                 >
-
                   <div
                     class="pd-test-title"
                   >
@@ -2440,11 +2167,9 @@ function renderTestList(ts){
                     )}
                   </div>
 
-
                   <div
                     class="pd-test-details"
                   >
-
                     ${esc(
                       t.description ||
                       "Practice Test"
@@ -2461,14 +2186,11 @@ function renderTestList(ts){
                     📝
                     ${t.total_questions || 0}
                     questions
-
                   </div>
-
 
                   ${
                     completedCount
                       ? `
-
                         <div
                           class="
                             pd-attempt-info
@@ -2477,79 +2199,70 @@ function renderTestList(ts){
                           ${completedCount}
                           / 4 attempts completed
                         </div>
-
                       `
                       : ""
                   }
-
 
                   <div
                     class="pd-actions"
                   >
                     ${actions}
                   </div>
-
                 </div>
-
               </div>
-
             `;
-
           }).join("")
         }
-
       </div>
-
     </div>
-
   `;
-
 }
 
-
-/* ==================================================
-   OPEN TEST
-   ================================================== */
-
 function openTest(id){
-
   location.href =
     "test.html?id=" +
     encodeURIComponent(id);
-
 }
-
-
-
-/* ==================================================
-   CLEAN URLS  (/practice/drill/quantitative-aptitude/chapter-wise/percentage)
-   Works for any subject / folder / chapter you add later:
-   the link is built from its name automatically.
-   ================================================== */
 
 function slugify(v){
-  return String(v||"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+  return String(v||"")
+    .toLowerCase()
+    .replace(/&/g," and ")
+    .replace(/[^a-z0-9]+/g,"-")
+    .replace(/^-+|-+$/g,"");
 }
-function folderSlug(f){ return slugify(f.display_name || f.name); }
+
+function folderSlug(f){
+  return slugify(f.display_name || f.name);
+}
 
 function syncUrl(){
   try{
     let path = "/practice/drill";
+
     if(currentSubject){
       path += "/" + slugify(currentSubject.name);
       const leaf = currentChapter || currentFolder;
+
       if(leaf){
-        folderTrail(leaf).forEach(f => { path += "/" + folderSlug(f); });
+        folderTrail(leaf).forEach(f => {
+          path += "/" + folderSlug(f);
+        });
       }
     }
-    if(location.pathname !== path) history.replaceState(null,"",path);
+
+    if(location.pathname !== path){
+      history.replaceState(null,"",path);
+    }
   }catch(e){}
 }
 
 (function wrapNav(){
   ["renderSubjects","renderFolders","renderFolderContents","openChapter"].forEach(name=>{
     const orig = window[name];
+
     if(typeof orig !== "function") return;
+
     window[name] = async function(){
       const r = await orig.apply(this,arguments);
       syncUrl();
@@ -2560,49 +2273,57 @@ function syncUrl(){
 
 async function restoreDrillRoute(){
   const mm = location.pathname.match(/^\/practice\/drill(?:\/(.+?))?\/?$/i);
+
   if(!mm || !mm[1]) return false;
+
   const segs = mm[1].split("/");
   const subj = subjects.find(s=>slugify(s.name)===segs[0])
     || subjects.find(s=>slugify(s.name).includes(segs[0]) || segs[0].includes(slugify(s.name)));
+
   if(!subj) return false;
+
   openSubject(subj.id);
+
   if(segs.length < 2) return true;
+
   let level = subjectFolders();
   let found = null;
+
   for(let i = 1; i < segs.length; i++){
     const f = level.find(x => folderSlug(x) === segs[i]);
+
     if(!f) break;
+
     found = f;
-    level = folders.filter(c => String(c.parent_id || "") === String(f.id) && c.is_active !== false);
+    level = folders.filter(c =>
+      String(c.parent_id || "") === String(f.id) &&
+      c.is_active !== false
+    );
   }
+
   if(!found) return true;
-  if(!found.parent_id || hasChildFolders(found.id)) openFolder(found.id);
-  else await openChapter(found.id);
+
+  if(!found.parent_id || hasChildFolders(found.id)){
+    openFolder(found.id);
+  }else{
+    await openChapter(found.id);
+  }
+
   return true;
 }
 
-/* ==================================================
-   START
-   ================================================== */
-
 load()
-
   .catch(error => {
-
     console.error(
       "Practice Drill load error:",
       error
     );
 
-
     document.getElementById(
       "app"
     ).innerHTML = `
-
       <div class="pd-panel">
-
         <div class="pd-empty">
-
           Error loading
           practice drill:
 
@@ -2612,15 +2333,10 @@ load()
             error?.message ||
             "Unknown error"
           )}
-
         </div>
-
       </div>
-
     `;
-
   });
-
 </script>
 
 </body>

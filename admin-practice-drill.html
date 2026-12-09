@@ -41,6 +41,13 @@ document.documentElement.dataset.theme =
   box-sizing:border-box;
 }
 
+html,
+body{
+  width:100%;
+  max-width:100%;
+  overflow-x:hidden;
+}
+
 body{
   margin:0;
   background:var(--a-bg);
@@ -100,6 +107,7 @@ button{
   max-width:1100px;
   margin:auto;
   padding:14px;
+  min-width:0;
 }
 
 .panel{
@@ -108,6 +116,8 @@ button{
   border-radius:15px;
   padding:14px;
   margin-bottom:14px;
+  min-width:0;
+  max-width:100%;
 }
 
 .headrow{
@@ -116,22 +126,28 @@ button{
   justify-content:space-between;
   gap:8px;
   margin-bottom:12px;
+  min-width:0;
 }
 
 .headrow h2{
   font-size:16px;
   margin:0;
+  overflow-wrap:anywhere;
+  word-break:break-word;
 }
 
 .muted{
   color:var(--a-muted);
   font-size:12px;
+  overflow-wrap:anywhere;
+  word-break:break-word;
 }
 
 .grid{
   display:grid;
   grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
   gap:9px;
+  min-width:0;
 }
 
 .btn{
@@ -168,6 +184,9 @@ button{
   border-radius:11px;
   padding:11px;
   text-align:left;
+  min-width:0;
+  max-width:100%;
+  overflow:hidden;
 }
 
 .exam.active,
@@ -183,6 +202,15 @@ button{
   color:var(--a-muted);
   font-size:10px;
   margin-top:4px;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+
+.exam b,
+.item b,
+.folder b{
+  overflow-wrap:anywhere;
+  word-break:break-word;
 }
 
 .row{
@@ -190,17 +218,21 @@ button{
   align-items:center;
   justify-content:space-between;
   gap:8px;
+  min-width:0;
+  max-width:100%;
 }
 
 .list{
   display:grid;
   gap:8px;
+  min-width:0;
 }
 
 .actions{
   display:flex;
   gap:6px;
   flex-wrap:wrap;
+  flex:0 0 auto;
 }
 
 .form{
@@ -213,6 +245,7 @@ button{
   display:flex;
   flex-direction:column;
   gap:5px;
+  min-width:0;
 }
 
 .field.full{
@@ -235,6 +268,7 @@ button{
   color:var(--a-text);
   border-radius:9px;
   outline:none;
+  min-width:0;
 }
 
 .field textarea{
@@ -254,6 +288,8 @@ button{
   color:var(--a-muted);
   padding:22px 8px;
   font-size:13px;
+  overflow-wrap:anywhere;
+  word-break:break-word;
 }
 
 .modal{
@@ -293,13 +329,14 @@ button{
   display:none;
   z-index:100;
   font-size:12px;
+  max-width:calc(100vw - 28px);
+  overflow-wrap:anywhere;
 }
 
 .toast.show{
   display:block;
 }
 
-/* Folder first-letter icon */
 .folder-icon{
   width:36px;
   height:36px;
@@ -314,7 +351,6 @@ button{
   flex:none;
 }
 
-/* Breadcrumb */
 .breadcrumb{
   display:flex;
   align-items:center;
@@ -323,6 +359,8 @@ button{
   color:var(--a-muted);
   font-size:11px;
   margin-bottom:10px;
+  overflow-wrap:anywhere;
+  word-break:break-word;
 }
 
 .breadcrumb span{
@@ -345,6 +383,11 @@ button{
 
   .row{
     align-items:flex-start;
+    flex-wrap:wrap;
+  }
+
+  .actions{
+    width:100%;
   }
 
   .actions .btn{
@@ -353,7 +396,6 @@ button{
   }
 }
 
-/* Generator tab */
 .tabs{display:flex;gap:8px;margin-bottom:14px}
 .tabs .btn{flex:1;padding:12px}
 #genView .grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
@@ -362,11 +404,12 @@ button{
 #genView .btn{background:var(--a-p);color:#fff}
 #genView .btn.secondary{background:var(--a-card2);color:var(--a-text)}
 #genView .btn:disabled{opacity:.5;cursor:not-allowed}
-#genView table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+#genView table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px;min-width:720px}
+#genView .panel{overflow-x:auto}
 #genView th,#genView td{padding:9px 6px;border-bottom:1px solid var(--a-border);text-align:left}
 #genView th{color:var(--a-muted);font-size:11px}
 #genView td.n,#genView th.n{text-align:right}
-#genView .msg{margin-top:12px;padding:10px;border-radius:8px;background:var(--a-card2);white-space:pre-wrap;line-height:1.6;font-size:13px}
+#genView .msg{margin-top:12px;padding:10px;border-radius:8px;background:var(--a-card2);white-space:pre-wrap;line-height:1.6;font-size:13px;overflow-wrap:anywhere}
 #genView .ok{color:#22c55e}#genView .err{color:#ef4444}#genView .warn{color:#f59e0b}
 #genView input[type=checkbox]{accent-color:var(--a-p);width:17px;height:17px}
 </style>
@@ -396,7 +439,6 @@ button{
 
   <div id="manageView">
 
-  <!-- EXAMS -->
   <section class="panel">
     <div class="headrow">
       <h2>Practice Drill Exam</h2>
@@ -410,7 +452,6 @@ button{
     </div>
   </section>
 
-  <!-- SUBJECTS -->
   <section
     class="panel"
     id="subjectPanel"
@@ -430,7 +471,6 @@ button{
     <div class="grid" id="subjectGrid"></div>
   </section>
 
-  <!-- ROOT FOLDERS -->
   <section
     class="panel"
     id="folderPanel"
@@ -453,7 +493,6 @@ button{
     <div class="list" id="folderList"></div>
   </section>
 
-  <!-- CURRENT FOLDER CONTENT -->
   <section
     class="panel"
     id="contentPanel"
@@ -512,7 +551,7 @@ button{
 <div id="genView" style="display:none">
 <section class="panel">
   <h2 style="margin:0 0 6px">Chapter-wise mocks from existing questions</h2>
-  <p class="muted">Pick a subject and chapters. For each chapter, its questions (that are not already in a mock of that chapter's Practice Drill folder) are split into sets of about 25 and shown in <b>Practice Drill → Subject → Group → Chapter</b>. Mocks are made in sets of 25. Extra questions go into the last mock (up to 30) or form a 20+ mock (52 = 25+27, 49 = 25+24, 45 = 25+20, 41 = 20+21, 62 = 25+30 and 7 stay free). Chapters with fewer than 20 free questions get no mock. Maths, English and Reasoning mocks go into their own group folder automatically. Nothing is imported again, so no duplicate questions are created.</p>
+  <p class="muted">Pick a subject and chapters. For each chapter, its questions (that are not already in any active Practice Drill mock for that subject) are split into sets of about 25 and shown in <b>Practice Drill → Subject → Group → Chapter</b>. Mocks are made in sets of 25. Extra questions go into the last mock (up to 30) or form a 20+ mock (52 = 25+27, 49 = 25+24, 45 = 25+20, 41 = 20+21, 62 = 25+30 and 7 stay free). Chapters with fewer than 20 free questions get no mock. Maths, English, Reasoning and GK mocks go into their current group folders automatically. Moving a folder does not make its questions free again, so no duplicate mocks are created.</p>
   <div class="grid">
     <div class="field"><label>Subject</label><select id="subject" onchange="loadSubject()"><option value="">Select Subject</option></select></div>
     <div class="field"><label>Questions per set (20–30, default 25)</label><input id="setSize" type="number" min="20" max="30" value="25" oninput="renderTable()"></div>
@@ -550,14 +589,10 @@ button{
 
 </main>
 
-<!-- MODAL -->
 <div class="modal" id="modal">
-
   <div class="box">
-
     <div class="headrow">
       <h2 id="modalTitle">Edit</h2>
-
       <button
         class="btn secondary"
         onclick="closeModal()"
@@ -586,9 +621,7 @@ button{
         Save
       </button>
     </div>
-
   </div>
-
 </div>
 
 <div class="toast" id="toast"></div>
@@ -596,7 +629,6 @@ button{
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
-
 const SUPABASE_URL =
   "https://dvvyoygahzzbnpqrfhen.supabase.co";
 
@@ -649,10 +681,7 @@ function toast(x){
   },2600);
 }
 
-/* ADMIN CHECK */
-
 async function checkAdmin(){
-
   const {
     data:{user}
   } = await db.auth.getUser();
@@ -670,11 +699,8 @@ async function checkAdmin(){
       .maybeSingle();
 
   if(r.error || !r.data){
-
     await db.auth.signOut();
-
     location.href = "admin.html";
-
     return false;
   }
 
@@ -684,10 +710,7 @@ async function checkAdmin(){
   return true;
 }
 
-/* LOAD DATA */
-
 async function load(){
-
   if(!(await checkAdmin())) return;
 
   const [
@@ -696,7 +719,6 @@ async function load(){
     f,
     t
   ] = await Promise.all([
-
     db
       .from("exams")
       .select("*")
@@ -720,7 +742,6 @@ async function load(){
       .order("created_at",{
         ascending:false
       })
-
   ]);
 
   const er =
@@ -731,7 +752,6 @@ async function load(){
 
   if(er) throw er;
 
-  /* Drill mocks can be made only under the "Practice Drill" exam (same rule as practice.html) */
   exams = (e.data || []).filter(isDrillExam);
   subjects = s.data || [];
   folders = f.data || [];
@@ -744,6 +764,7 @@ async function load(){
   const otherRoots = folders.filter(x =>
     !x.parent_id && x.subject_id &&
     !exams.some(d => String(d.id) === String(x.exam_id))).length;
+
   if(otherRoots){
     $("examGrid").insertAdjacentHTML("beforeend",
       `<div class="muted" style="grid-column:1/-1">Note: ${otherRoots} subject folder(s) doosre exams me bhi hain. Wo yahan nahi dikhenge; delete nahi hue hain.</div>`);
@@ -755,14 +776,9 @@ function isDrillExam(x){
   return [x.name, x.mock_type, x.stage].some(v => clean(v).includes("practicedrill"));
 }
 
-/* EXAMS */
-
 function renderExams(){
-
   $("examGrid").innerHTML =
-
     exams.map(e => `
-
       <button
         class="exam ${
           selectedExam &&
@@ -772,26 +788,19 @@ function renderExams(){
         }"
         onclick="selectExam('${e.id}')"
       >
-
         ${esc(e.name || e.title)}
-
         <small>
           ${esc(e.board || "Exam")}
         </small>
-
       </button>
-
     `).join("")
-
     ||
-
     `<div class="empty">
       "Practice Drill" naam ka exam nahi mila. Practice Admin me ye exam banao.
     </div>`;
 }
 
 function selectExam(id){
-
   selectedExam =
     exams.find(
       e => String(e.id) === String(id)
@@ -808,14 +817,9 @@ function selectExam(id){
   renderSubjects();
 }
 
-/* SUBJECTS */
-
 function renderSubjects(){
-
   $("subjectGrid").innerHTML =
-
     subjects.map(s => `
-
       <button
         class="exam ${
           selectedSubject &&
@@ -825,26 +829,19 @@ function renderSubjects(){
         }"
         onclick="selectSubject('${s.id}')"
       >
-
         ${esc(s.name)}
-
         <small>
           Manage drill folders
         </small>
-
       </button>
-
     `).join("")
-
     ||
-
     `<div class="empty">
       No subjects found.
     </div>`;
 }
 
 function selectSubject(id){
-
   selectedSubject =
     subjects.find(
       s => String(s.id) === String(id)
@@ -859,36 +856,26 @@ function selectSubject(id){
   renderFolders();
 }
 
-/* ROOT FOLDERS */
-
 function subjectFolders(){
-
   return folders.filter(f =>
-
     String(f.exam_id) ===
       String(selectedExam.id)
-
     &&
-
     String(f.subject_id || "") ===
       String(selectedSubject.id)
-
     &&
-
     !f.parent_id
-
   );
 }
 
 function renderFolders(){
   const ob = $("organizeBtn");
   if(ob) ob.style.display = (selectedSubject && drillGroupCfg(selectedSubject.name)) ? "inline-block" : "none";
+
   const fs = subjectFolders();
 
   $("folderList").innerHTML =
-
     fs.map(f => `
-
       <div
         class="folder ${
           selectedFolder &&
@@ -897,9 +884,7 @@ function renderFolders(){
             : ""
         }"
       >
-
         <div class="row">
-
           <div
             onclick="selectFolder('${f.id}')"
             style="
@@ -907,16 +892,15 @@ function renderFolders(){
               display:flex;
               align-items:center;
               gap:10px;
-              cursor:pointer
+              cursor:pointer;
+              min-width:0
             "
           >
-
             <div class="folder-icon">
               ${iconOf(f)}
             </div>
 
-            <div>
-
+            <div style="min-width:0">
               <b>
                 ${esc(
                   f.display_name || f.name
@@ -934,60 +918,25 @@ function renderFolders(){
                     : "Active"
                 }
               </small>
-
             </div>
-
           </div>
 
           <div class="actions">
-
-            <button
-              class="btn secondary"
-              onclick="moveFolder('${f.id}',-1)"
-            >
-              ↑
-            </button>
-
-            <button
-              class="btn secondary"
-              onclick="moveFolder('${f.id}',1)"
-            >
-              ↓
-            </button>
-
-            <button
-              class="btn secondary"
-              onclick="editFolder('${f.id}')"
-            >
-              Edit
-            </button>
-
-            <button
-              class="btn danger"
-              onclick="deleteFolder('${f.id}')"
-            >
-              Delete
-            </button>
-
+            <button class="btn secondary" onclick="moveFolder('${f.id}',-1)">↑</button>
+            <button class="btn secondary" onclick="moveFolder('${f.id}',1)">↓</button>
+            <button class="btn secondary" onclick="editFolder('${f.id}')">Edit</button>
+            <button class="btn danger" onclick="deleteFolder('${f.id}')">Delete</button>
           </div>
-
         </div>
-
       </div>
-
     `).join("")
-
     ||
-
     `<div class="empty">
       No folders created for this subject.
     </div>`;
 }
 
-/* SELECT ANY FOLDER INCLUDING CHILD FOLDER */
-
 function selectFolder(id){
-
   selectedFolder =
     folders.find(
       f => String(f.id) === String(id)
@@ -1005,10 +954,7 @@ function selectFolder(id){
   renderContents();
 }
 
-/* CURRENT FOLDER CHILDREN */
-
 function children(){
-
   if(!selectedFolder) return [];
 
   return folders
@@ -1023,10 +969,7 @@ function children(){
     );
 }
 
-/* BREADCRUMB */
-
 function renderBreadcrumb(){
-
   if(!selectedFolder){
     $("folderBreadcrumb").innerHTML = "";
     return;
@@ -1037,7 +980,6 @@ function renderBreadcrumb(){
   let current = selectedFolder;
 
   while(current){
-
     path.unshift(current);
 
     current =
@@ -1049,27 +991,19 @@ function renderBreadcrumb(){
   }
 
   $("folderBreadcrumb").innerHTML = `
-
     <div class="breadcrumb">
-
       <span>Practice Drill</span>
-
       <b>›</b>
-
       <span>
         ${esc(selectedExam?.name || "")}
       </span>
-
       <b>›</b>
-
       <span>
         ${esc(selectedSubject?.name || "")}
       </span>
 
       ${path.map((p,i) => `
-
         <b>›</b>
-
         <span
           style="cursor:pointer"
           onclick="selectFolder('${p.id}')"
@@ -1078,41 +1012,26 @@ function renderBreadcrumb(){
             p.display_name || p.name
           )}
         </span>
-
       `).join("")}
-
     </div>
-
   `;
 }
 
-/* PARENT FOLDER */
-
 function goToParent(){
-
   if(!selectedFolder) return;
 
   if(selectedFolder.parent_id){
-
     selectFolder(
       selectedFolder.parent_id
     );
-
   }else{
-
     selectedFolder = null;
-
     $("contentPanel").style.display = "none";
-
     renderFolders();
-
   }
 }
 
-/* RENDER CHILD FOLDERS + TESTS */
-
 function renderContents(){
-
   if(!selectedFolder) return;
 
   const cs = children();
@@ -1134,13 +1053,9 @@ function renderContents(){
       : "none";
 
   $("childList").innerHTML =
-
     cs.map(c => `
-
       <div class="item">
-
         <div class="row">
-
           <div
             onclick="selectFolder('${c.id}')"
             style="
@@ -1148,16 +1063,15 @@ function renderContents(){
               display:flex;
               align-items:center;
               gap:10px;
-              cursor:pointer
+              cursor:pointer;
+              min-width:0
             "
           >
-
             <div class="folder-icon">
               ${iconOf(c)}
             </div>
 
-            <div>
-
+            <div style="min-width:0">
               <b>
                 ${esc(
                   c.display_name || c.name
@@ -1172,61 +1086,30 @@ function renderContents(){
                     : "Active"
                 }
               </small>
-
             </div>
-
           </div>
 
           <div class="actions">
-
-            <button
-              class="btn secondary"
-              onclick="selectFolder('${c.id}')"
-            >
-              Open
-            </button>
-
+            <button class="btn secondary" onclick="selectFolder('${c.id}')">Open</button>
             <button class="btn secondary" onclick="moveChild('${c.id}',-1)">↑</button>
             <button class="btn secondary" onclick="moveChild('${c.id}',1)">↓</button>
             <button class="btn secondary" onclick="openMoveFolder('${c.id}')">Move</button>
-            <button
-              class="btn secondary"
-              onclick="editChild('${c.id}')"
-            >
-              Edit
-            </button>
-
-            <button
-              class="btn danger"
-              onclick="deleteFolder('${c.id}')"
-            >
-              Delete
-            </button>
-
+            <button class="btn secondary" onclick="editChild('${c.id}')">Edit</button>
+            <button class="btn danger" onclick="deleteFolder('${c.id}')">Delete</button>
           </div>
-
         </div>
-
       </div>
-
     `).join("")
-
     ||
-
     `<div class="empty">
       No child folders in this folder.
     </div>`;
 
   $("testList").innerHTML =
-
     ts.map(t => `
-
       <div class="item">
-
         <div class="row">
-
-          <div>
-
+          <div style="min-width:0">
             <b>
               ${esc(t.title)}
             </b>
@@ -1242,61 +1125,31 @@ function renderContents(){
                   : "Active"
               }
             </small>
-
           </div>
 
           <div class="actions">
-
             <button class="btn secondary" onclick="openMoveTest('${t.id}')">Move</button>
-            <button
-              class="btn secondary"
-              onclick="editTest('${t.id}')"
-            >
-              Edit
-            </button>
-
-            <button
-              class="btn secondary"
-              onclick="location.href='admin-mock.html?test_id=${t.id}'"
-            >
-              Questions
-            </button>
-
-            <button
-              class="btn danger"
-              onclick="deleteTest('${t.id}')"
-            >
-              Delete
-            </button>
-
+            <button class="btn secondary" onclick="editTest('${t.id}')">Edit</button>
+            <button class="btn secondary" onclick="location.href='admin-mock.html?test_id=${t.id}'">Questions</button>
+            <button class="btn danger" onclick="deleteTest('${t.id}')">Delete</button>
           </div>
-
         </div>
-
       </div>
-
     `).join("")
-
     ||
-
     `<div class="empty">
       No tests in this folder.
     </div>`;
 }
 
-/* ADD ROOT FOLDER */
-
 function openFolderModal(){
-
   editing = null;
   mode = "folder";
 
   showModal(
     "Add Folder",
-
     `
     <div class="form">
-
       <div class="field">
         <label>Folder Name *</label>
         <input id="fName">
@@ -1304,7 +1157,6 @@ function openFolderModal(){
 
       <div class="field">
         <label>Folder Type</label>
-
         <select id="fType">
           <option value="CHAPTER">Chapter Wise Practice</option>
           <option value="QUIZZES">Quizzes</option>
@@ -1319,24 +1171,18 @@ function openFolderModal(){
 
       <div class="field">
         <label>Active</label>
-
         <select id="fActive">
           <option value="true">Active</option>
           <option value="false">Inactive</option>
         </select>
       </div>
-
     </div>
     `,
-
     saveFolder
   );
 }
 
-/* ADD CHILD FOLDER AT ANY LEVEL */
-
 function openChildFolderModal(){
-
   if(!selectedFolder){
     return toast("Select a parent folder");
   }
@@ -1346,15 +1192,12 @@ function openChildFolderModal(){
 
   showModal(
     "Add Child Folder",
-
     `
     <div class="form">
-
       <div class="field full">
         <label>
           Parent Folder
         </label>
-
         <input
           value="${esc(
             selectedFolder.display_name ||
@@ -1376,24 +1219,18 @@ function openChildFolderModal(){
 
       <div class="field">
         <label>Active</label>
-
         <select id="fActive">
           <option value="true">Active</option>
           <option value="false">Inactive</option>
         </select>
       </div>
-
     </div>
     `,
-
     saveChild
   );
 }
 
-/* EDIT ROOT FOLDER */
-
 function editFolder(id){
-
   editing =
     folders.find(
       f => String(f.id) === String(id)
@@ -1405,10 +1242,8 @@ function editFolder(id){
 
   showModal(
     "Edit Folder",
-
     `
     <div class="form">
-
       <div class="field">
         <label>Folder Name *</label>
         <input
@@ -1419,7 +1254,6 @@ function editFolder(id){
 
       <div class="field">
         <label>Folder Type</label>
-
         <select id="fType">
           <option value="CHAPTER" ${/CHAPTER|DRILL/i.test(editing.folder_type || "DRILL") ? "selected" : ""}>Chapter Wise Practice</option>
           <option value="QUIZZES" ${editing.folder_type === "QUIZZES" ? "selected" : ""}>Quizzes</option>
@@ -1429,7 +1263,6 @@ function editFolder(id){
 
       <div class="field">
         <label>Display Name</label>
-
         <input
           id="fDisplay"
           value="${esc(
@@ -1440,9 +1273,7 @@ function editFolder(id){
 
       <div class="field">
         <label>Active</label>
-
         <select id="fActive">
-
           <option
             value="true"
             ${
@@ -1453,7 +1284,6 @@ function editFolder(id){
           >
             Active
           </option>
-
           <option
             value="false"
             ${
@@ -1464,21 +1294,15 @@ function editFolder(id){
           >
             Inactive
           </option>
-
         </select>
       </div>
-
     </div>
     `,
-
     saveFolder
   );
 }
 
-/* EDIT CHILD AT ANY LEVEL */
-
 function editChild(id){
-
   editing =
     folders.find(
       f => String(f.id) === String(id)
@@ -1490,13 +1314,10 @@ function editChild(id){
 
   showModal(
     "Edit Child Folder",
-
     `
     <div class="form">
-
       <div class="field full">
         <label>Folder Name *</label>
-
         <input
           id="fName"
           value="${esc(editing.name)}"
@@ -1505,7 +1326,6 @@ function editChild(id){
 
       <div class="field">
         <label>Display Name</label>
-
         <input
           id="fDisplay"
           value="${esc(
@@ -1516,9 +1336,7 @@ function editChild(id){
 
       <div class="field">
         <label>Active</label>
-
         <select id="fActive">
-
           <option
             value="true"
             ${
@@ -1529,7 +1347,6 @@ function editChild(id){
           >
             Active
           </option>
-
           <option
             value="false"
             ${
@@ -1540,44 +1357,33 @@ function editChild(id){
           >
             Inactive
           </option>
-
         </select>
       </div>
-
     </div>
     `,
-
     saveChild
   );
 }
 
-/* MODAL */
-
 function showModal(title,body,fn){
-
   $("modalTitle").textContent = title;
   $("modalBody").innerHTML = body;
+
   if((mode === "folder" || mode === "child") && $("modalBody").querySelector(".form")){
     $("modalBody").querySelector(".form").insertAdjacentHTML("beforeend",iconField(editing && editing.icon));
   }
 
   $("modal").classList.add("show");
-
   $("saveBtn").onclick = fn;
 }
 
 function closeModal(){
-
   $("modal").classList.remove("show");
-
   editing = null;
   mode = "";
 }
 
-/* SAVE ROOT FOLDER */
-
 async function saveFolder(){
-
   const name =
     $("fName").value.trim();
 
@@ -1586,43 +1392,32 @@ async function saveFolder(){
   }
 
   const payload = {
-
     exam_id:selectedExam.id,
-
     subject_id:selectedSubject.id,
-
     name:name,
-
     display_name:
       $("fDisplay").value.trim() || null,
-
     folder_type:
       (/^(DRILL|CHAPTER_WISE)$/i.test($("fType").value) ? "CHAPTER" : $("fType").value),
-
     sort_order:
       editing?.sort_order ?? 0,
-
     is_active:
       $("fActive").value === "true",
-
     parent_id:null
-
   };
 
   const iconVal = ($("fIcon") ? $("fIcon").value : "").trim();
   if(iconVal || (editing && editing.icon)) payload.icon = iconVal || null;
+
   let r;
 
   if(editing){
-
     r =
       await db
         .from("mock_folders")
         .update(payload)
         .eq("id",editing.id);
-
   }else{
-
     r =
       await db
         .from("mock_folders")
@@ -1640,14 +1435,7 @@ async function saveFolder(){
   toast("Folder saved");
 }
 
-/* SAVE CHILD FOLDER
-   IMPORTANT:
-   parent_id is always selectedFolder.id
-   Therefore child folder can contain another child folder
-*/
-
 async function saveChild(){
-
   const name =
     $("fName").value.trim();
 
@@ -1660,45 +1448,34 @@ async function saveChild(){
   }
 
   const payload = {
-
     exam_id:selectedExam.id,
-
     subject_id:selectedSubject.id,
-
     name:name,
-
     display_name:
       $("fDisplay").value.trim() || null,
-
     folder_type:"CHAPTER",
-
     sort_order:
       editing?.sort_order ?? 0,
-
     is_active:
       $("fActive").value === "true",
-
     parent_id:
       editing
         ? editing.parent_id
         : selectedFolder.id
-
   };
 
   const iconVal = ($("fIcon") ? $("fIcon").value : "").trim();
   if(iconVal || (editing && editing.icon)) payload.icon = iconVal || null;
+
   let r;
 
   if(editing){
-
     r =
       await db
         .from("mock_folders")
         .update(payload)
         .eq("id",editing.id);
-
   }else{
-
     r =
       await db
         .from("mock_folders")
@@ -1716,15 +1493,11 @@ async function saveChild(){
   toast("Child folder saved");
 }
 
-/* RELOAD */
-
 async function reload(){
-
   const [
     f,
     t
   ] = await Promise.all([
-
     db
       .from("mock_folders")
       .select("*")
@@ -1738,11 +1511,9 @@ async function reload(){
       .order("created_at",{
         ascending:false
       })
-
   ]);
 
   if(f.error || t.error){
-
     return toast(
       (f.error || t.error).message
     );
@@ -1754,7 +1525,6 @@ async function reload(){
   if(selectedSubject) renderFolders();
 
   if(selectedFolder){
-
     selectedFolder =
       folders.find(
         x =>
@@ -1768,10 +1538,7 @@ async function reload(){
   }
 }
 
-/* DELETE FOLDER */
-
 async function deleteFolder(id){
-
   if(!confirm(
     "Delete this folder? Child folders/tests may become inaccessible."
   )){
@@ -1792,7 +1559,6 @@ async function deleteFolder(id){
     selectedFolder &&
     String(selectedFolder.id) === String(id)
   ){
-
     $("contentPanel").style.display = "none";
     selectedFolder = null;
   }
@@ -1802,25 +1568,36 @@ async function deleteFolder(id){
   toast("Folder deleted");
 }
 
-/* REORDER (siblings are re-numbered 1..n so equal sort_order values never block a move) */
 async function reorderSiblings(list,id,dir){
   const i = list.findIndex(x => String(x.id) === String(id));
   const j = i + dir;
+
   if(i < 0 || j < 0 || j >= list.length) return;
+
   const arr = [...list];
+
   [arr[i],arr[j]] = [arr[j],arr[i]];
+
   const jobs = arr.map((f,k) => (Number(f.sort_order) === k + 1)
     ? null
     : db.from("mock_folders").update({sort_order:k + 1}).eq("id",f.id)).filter(Boolean);
+
   const res = await Promise.all(jobs);
   const bad = res.find(r => r.error);
+
   if(bad) return toast(bad.error.message);
+
   await reload();
 }
-function moveFolder(id,dir){ return reorderSiblings(subjectFolders(),id,dir); }
-function moveChild(id,dir){ return reorderSiblings(children(),id,dir); }
 
-/* ===== Practice Drill groups (same block is used in all Practice Drill pages) ===== */
+function moveFolder(id,dir){
+  return reorderSiblings(subjectFolders(),id,dir);
+}
+
+function moveChild(id,dir){
+  return reorderSiblings(children(),id,dir);
+}
+
 const DRILL_GROUP_SETS=[
   {subject:/english/i,groups:["Grammar","Vocabulary","Reading Comprehension"],fallback:"Grammar",rules:[
     ["Reading Comprehension",/comprehension|cloze|passage|para ?jumble|sentence rearrange|pqrs/],
@@ -1844,29 +1621,74 @@ const DRILL_GROUP_SETS=[
     ["Statement Based Questions",/syllogism|statement|assumption|argument|conclusion|course of action|inference|assertion|cause and effect|decision making/],
     ["Non Verbal Reasoning",/non ?verbal|figure|image|mirror|water|paper fold|paper cut|embedded|hidden|dice|cube|pattern|visual|shape|dot situation|rotation/]]}
 ];
+
 const gnorm=s=>String(s||"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim();
-function drillGroupCfg(subjectName){return DRILL_GROUP_SETS.find(c=>c.subject.test(String(subjectName||"")))||null}
+
+function drillGroupCfg(subjectName){
+  return DRILL_GROUP_SETS.find(c=>c.subject.test(String(subjectName||"")))||null;
+}
+
 function drillGroupFor(subjectName,chapterName){
-  const cfg=drillGroupCfg(subjectName);if(!cfg)return null;
+  const cfg=drillGroupCfg(subjectName);
+
+  if(!cfg) return null;
+
   const n=gnorm(chapterName);
-  for(const [g,re] of cfg.rules)if(re.test(n))return g;
+
+  for(const [g,re] of cfg.rules){
+    if(re.test(n)) return g;
+  }
+
   return cfg.fallback;
 }
 
-
-/* ===== Folder icons (admin editable; saved in mock_folders.icon) ===== */
 const DEFAULT_FOLDER_ICONS={
-  "grammar":"✍️","vocabulary":"📖","reading comprehension":"📄",
-  "arithmetic maths":"➗","advance maths":"📐","number system":"🔢",
-  "verbal reasoning":"💬","non verbal reasoning":"🔷","statement based questions":"📝"
+  "grammar":"✍️",
+  "vocabulary":"📖",
+  "reading comprehension":"📄",
+
+  "arithmetic maths":"➗",
+  "advance maths":"📐",
+  "number system":"🔢",
+
+  "verbal reasoning":"💬",
+  "non verbal reasoning":"🔷",
+  "statement based questions":"📝",
+
+  "history":"🏛️",
+  "polity":"⚖️",
+  "economy":"💹",
+  "geography":"🌍",
+  "physics":"⚛️",
+  "chemistry":"🧪",
+  "biology":"🧬",
+  "environment":"🌿",
+  "current affairs":"📰",
+  "art and culture":"🎨",
+  "static gk":"📚"
 };
-const ICON_CHOICES=["📚","📖","✍️","📄","➗","📐","🔢","💬","🔷","📝","🧠","🧩","🚀","🔥","⭐","🎯","📁"];
+
+const ICON_CHOICES=[
+  "📚","📖","✍️","📄",
+  "➗","📐","🔢",
+  "💬","🔷","📝",
+  "🏛️","⚖️","💹","🌍",
+  "⚛️","🧪","🧬","🌿",
+  "📰","🎨",
+  "🧠","🧩","🚀","🔥",
+  "⭐","🎯","📁"
+];
+
 function iconOf(f){
   const custom=String(f.icon||"").trim();
-  if(custom)return esc(custom);
+
+  if(custom) return esc(custom);
+
   const d=DEFAULT_FOLDER_ICONS[gnorm(f.display_name||f.name)];
+
   return d||firstLetter(f.display_name||f.name);
 }
+
 function iconField(value){
   return `<div class="field full">
     <label>Icon (shown to students instead of the first letter)</label>
@@ -1877,35 +1699,43 @@ function iconField(value){
     </div>
   </div>`;
 }
+
 function folderSaveError(e){
   const m=String(e&&e.message||e);
-  if(/icon/i.test(m))return "Icon column missing. Run once in Supabase SQL editor: alter table mock_folders add column if not exists icon text;";
+
+  if(/icon/i.test(m)) return "Icon column missing. Run once in Supabase SQL editor: alter table mock_folders add column if not exists icon text;";
+
   return m;
 }
 
-/* ===== MOVE a chapter/child folder (with all its mocks) or a single mock =====
-   Only parent_id / folder_id changes. Mocks, questions and attempts are never touched. */
 let moving = null;
 const nameOf = f => f.display_name || f.name;
+
 function scopeFolders(){
   return folders.filter(f =>
     String(f.exam_id) === String(selectedExam.id) &&
     String(f.subject_id || "") === String(selectedSubject.id));
 }
+
 function pathLabel(f){
   const parts = [];
   let cur = f, guard = 0;
+
   while(cur && guard++ < 20){
     parts.unshift(nameOf(cur));
     cur = folders.find(x => String(x.id) === String(cur.parent_id || ""));
   }
+
   return parts.join(" › ");
 }
+
 function descendantIds(id){
   const out = new Set([String(id)]);
   let grew = true;
+
   while(grew){
     grew = false;
+
     folders.forEach(f => {
       if(f.parent_id && out.has(String(f.parent_id)) && !out.has(String(f.id))){
         out.add(String(f.id));
@@ -1913,18 +1743,24 @@ function descendantIds(id){
       }
     });
   }
+
   return out;
 }
+
 function openMoveFolder(id){
   const f = folders.find(x => String(x.id) === String(id));
+
   if(!f) return;
+
   moving = {kind:"folder", id:f.id};
+
   const banned = descendantIds(f.id);
   const opts = scopeFolders()
     .filter(x => !banned.has(String(x.id)))
     .sort((a,b) => pathLabel(a).localeCompare(pathLabel(b)))
     .map(x => `<option value="${esc(x.id)}" ${String(x.id) === String(f.parent_id || "") ? "selected" : ""}>${esc(pathLabel(x))}</option>`)
     .join("");
+
   showModal("Move Folder", `
     <div class="form">
       <div class="field full"><label>Folder</label><input value="${esc(nameOf(f))}" disabled></div>
@@ -1938,14 +1774,19 @@ function openMoveFolder(id){
       <div class="field full muted">All mocks and child folders inside this folder move with it. Nothing is deleted or re-created.</div>
     </div>`, saveMove);
 }
+
 function openMoveTest(id){
   const t = tests.find(x => String(x.id) === String(id));
+
   if(!t) return;
+
   moving = {kind:"test", id:t.id};
+
   const opts = scopeFolders()
     .sort((a,b) => pathLabel(a).localeCompare(pathLabel(b)))
     .map(x => `<option value="${esc(x.id)}" ${String(x.id) === String(t.folder_id || "") ? "selected" : ""}>${esc(pathLabel(x))}</option>`)
     .join("");
+
   showModal("Move Mock", `
     <div class="form">
       <div class="field full"><label>Mock</label><input value="${esc(t.title)}" disabled></div>
@@ -1953,34 +1794,59 @@ function openMoveTest(id){
       <div class="field full muted">Only the folder changes. Questions and student attempts stay as they are.</div>
     </div>`, saveMove);
 }
+
 async function saveMove(){
   if(!moving) return;
+
   const target = $("mvTarget").value || null;
   let r;
+
   if(moving.kind === "folder"){
     if(target && descendantIds(moving.id).has(String(target))) return toast("Cannot move a folder into itself");
+
     const sibs = folders.filter(x => String(x.parent_id || "") === String(target || "") &&
       String(x.subject_id || "") === String(selectedSubject.id) &&
       String(x.exam_id) === String(selectedExam.id)).length;
+
     r = await db.from("mock_folders").update({parent_id:target,sort_order:sibs + 1}).eq("id",moving.id);
   }else{
     if(!target) return toast("Select a folder");
+
     r = await db.from("mock_tests").update({folder_id:target}).eq("id",moving.id);
   }
+
   if(r.error) return toast(r.error.message);
+
   const kind = moving.kind;
+
   closeModal();
   moving = null;
+
   await reload();
-  toast(kind === "folder" ? "Folder moved" : "Mock moved");
+
+  const generatorSubject=document.getElementById("subject");
+
+  if(
+    generatorSubject &&
+    generatorSubject.value &&
+    typeof window.loadSubject==="function"
+  ){
+    await window.loadSubject(true);
+  }
+
+  toast(
+    kind==="folder"
+      ? "Folder moved. Generator counts refreshed."
+      : "Mock moved. Generator counts refreshed."
+  );
 }
 
-/* ===== AUTO-ORGANIZE: put chapter folders into their group folders (Maths / English / Reasoning) =====
-   Chapter folders (with their mocks) are only re-parented, so no mock breaks. Every chapter can be
-   changed in the preview before applying, and any folder can be moved later with the Move button. */
+/* ===== AUTO-ORGANIZE: put chapter folders into their group folders (Maths / English / Reasoning / GK) ===== */
 function organizePlan(){
   const cfg = drillGroupCfg(selectedSubject.name);
+
   if(!cfg) return null;
+
   const scope = scopeFolders();
   const isCh = f => String(f.folder_type || "").toUpperCase().includes("CHAPTER");
   const groupKeys = new Set(cfg.groups.map(gnorm));
@@ -1990,13 +1856,21 @@ function organizePlan(){
     .filter(f => f.parent_id && rootIds.has(String(f.parent_id)))
     .map(f => ({f, target:drillGroupFor(selectedSubject.name,nameOf(f))}))
     .sort((a,b) => cfg.groups.indexOf(a.target) - cfg.groups.indexOf(b.target) || nameOf(a.f).localeCompare(nameOf(b.f)));
+
   return {cfg, scope, oldRoots, items};
 }
+
 function openOrganizeModal(){
   const plan = organizePlan();
-  if(!plan) return toast("Groups are defined for English, Maths and Reasoning only");
+
+  if(!plan){
+    return toast("Automatic groups are available for English, Maths, Reasoning and GK");
+  }
+
   if(!plan.items.length) return toast("Nothing to organize — chapters are already inside group folders");
+
   mode = "organize";
+
   showModal("Auto-Organize " + selectedSubject.name, `
     <div class="muted" style="margin-bottom:10px">
       ${plan.items.length} chapter folder(s) will move into: <b>${esc(plan.cfg.groups.join(", "))}</b>.
@@ -2011,66 +1885,86 @@ function openOrganizeModal(){
     <div class="list">
       ${plan.items.map(x => `
         <div class="item"><div class="row">
-          <div style="flex:1"><b>${esc(nameOf(x.f))}</b><small>${tests.filter(t => String(t.folder_id || "") === String(x.f.id)).length} mocks</small></div>
-          <select data-org="${esc(x.f.id)}" style="padding:8px;border-radius:8px;border:1px solid var(--a-border);background:var(--a-card2);color:var(--a-text)">
+          <div style="flex:1;min-width:0"><b>${esc(nameOf(x.f))}</b><small>${tests.filter(t => String(t.folder_id || "") === String(x.f.id)).length} mocks</small></div>
+          <select data-org="${esc(x.f.id)}" style="padding:8px;border-radius:8px;border:1px solid var(--a-border);background:var(--a-card2);color:var(--a-text);max-width:100%">
             ${plan.cfg.groups.map(g => `<option ${g === x.target ? "selected" : ""}>${esc(g)}</option>`).join("")}
           </select>
         </div></div>`).join("")}
     </div>`, applyOrganize);
 }
+
 async function applyOrganize(){
   const plan = organizePlan();
+
   if(!plan) return;
+
   const chosen = new Map();
   document.querySelectorAll("#modalBody select[data-org]").forEach(el => chosen.set(String(el.dataset.org), el.value));
+
   const btn = $("saveBtn");
   btn.disabled = true;
+
   try{
     const isCh = f => String(f.folder_type || "").toUpperCase().includes("CHAPTER");
     const needed = [...new Set(plan.items.map(x => chosen.get(String(x.f.id)) || x.target))];
     const groupId = {};
+
     for(const g of plan.cfg.groups){
       if(!needed.includes(g)) continue;
+
       let root = plan.scope.find(f => !f.parent_id && isCh(f) && gnorm(nameOf(f)) === gnorm(g));
+
       if(!root){
         const r = await db.from("mock_folders").insert({
           exam_id:selectedExam.id, subject_id:selectedSubject.id, name:g, display_name:g,
           folder_type:"CHAPTER", parent_id:null, is_active:true,
           sort_order:plan.cfg.groups.indexOf(g) + 1
         }).select("id").single();
+
         if(r.error) throw r.error;
+
         root = r.data;
       }else if(root.is_active === false){
         const r = await db.from("mock_folders").update({is_active:true}).eq("id",root.id);
+
         if(r.error) throw r.error;
       }
+
       groupId[g] = root.id;
     }
+
     for(const g of needed){
       const ids = plan.items.filter(x => (chosen.get(String(x.f.id)) || x.target) === g).map(x => x.f.id);
+
       if(!ids.length) continue;
+
       const r = await db.from("mock_folders").update({parent_id:groupId[g]}).in("id",ids);
+
       if(r.error) throw r.error;
     }
-    // same rename the student page used to do virtually
+
     for(const x of plan.items){
       if(gnorm(x.f.name).includes("mc sentence rearrange") && !x.f.display_name){
         await db.from("mock_folders").update({display_name:"Para Jumble [PQRS]"}).eq("id",x.f.id);
       }
     }
-    // remove the old "Chapter Wise" root only if it is now completely empty
+
     for(const root of plan.oldRoots){
       const hasTests = tests.some(t => String(t.folder_id || "") === String(root.id));
       const hasOtherKids = folders.some(f => String(f.parent_id || "") === String(root.id) &&
         !plan.items.some(x => String(x.f.id) === String(f.id)));
+
       if(!hasTests && !hasOtherKids){
         await db.from("mock_folders").delete().eq("id",root.id);
       }
     }
+
     closeModal();
     selectedFolder = null;
     $("contentPanel").style.display = "none";
+
     await reload();
+
     toast("Organized into group folders");
   }catch(e){
     toast(e.message || "Could not organize");
@@ -2079,12 +1973,7 @@ async function applyOrganize(){
   }
 }
 
-/* ADD TEST IN ANY SELECTED FOLDER
-   Parent folder OR child folder OR nested child
-*/
-
 function openTestModal(){
-
   if(!selectedFolder){
     return toast("Select folder");
   }
@@ -2093,15 +1982,12 @@ function openTestModal(){
 
   showModal(
     "Add Practice Test",
-
     testForm(),
-
     saveTest
   );
 }
 
 function editTest(id){
-
   editing =
     tests.find(
       t => String(t.id) === String(id)
@@ -2111,22 +1997,16 @@ function editTest(id){
 
   showModal(
     "Edit Practice Test",
-
     testForm(editing),
-
     saveTest
   );
 }
 
 function testForm(t = {}){
-
   return `
-
     <div class="form">
-
       <div class="field full">
         <label>Title *</label>
-
         <input
           id="tTitle"
           value="${esc(t.title || "")}"
@@ -2135,7 +2015,6 @@ function testForm(t = {}){
 
       <div class="field full">
         <label>Description</label>
-
         <textarea id="tDesc">${esc(
           t.description || ""
         )}</textarea>
@@ -2143,7 +2022,6 @@ function testForm(t = {}){
 
       <div class="field">
         <label>Duration Minutes</label>
-
         <input
           id="tDuration"
           type="number"
@@ -2153,7 +2031,6 @@ function testForm(t = {}){
 
       <div class="field">
         <label>Total Questions</label>
-
         <input
           id="tTotal"
           type="number"
@@ -2163,7 +2040,6 @@ function testForm(t = {}){
 
       <div class="field">
         <label>Marks / Question</label>
-
         <input
           id="tMarks"
           type="number"
@@ -2174,7 +2050,6 @@ function testForm(t = {}){
 
       <div class="field">
         <label>Negative Marks</label>
-
         <input
           id="tNeg"
           type="number"
@@ -2185,9 +2060,7 @@ function testForm(t = {}){
 
       <div class="field">
         <label>Active</label>
-
         <select id="tActive">
-
           <option
             value="true"
             ${
@@ -2198,7 +2071,6 @@ function testForm(t = {}){
           >
             Active
           </option>
-
           <option
             value="false"
             ${
@@ -2209,19 +2081,13 @@ function testForm(t = {}){
           >
             Inactive
           </option>
-
         </select>
       </div>
-
     </div>
-
   `;
 }
 
-/* SAVE TEST IN CURRENT SELECTED FOLDER */
-
 async function saveTest(){
-
   const title =
     $("tTitle").value.trim();
 
@@ -2234,44 +2100,30 @@ async function saveTest(){
   }
 
   const payload = {
-
     exam_id:selectedExam.id,
-
     folder_id:selectedFolder.id,
-
     subject_id:selectedSubject.id,
-
     title:title,
-
     description:
       $("tDesc").value.trim() || null,
-
     test_type:"FULL",
-
     duration_minutes:
       Number($("tDuration").value) || 15,
-
     total_questions:
       Number($("tTotal").value) || 0,
-
     marks_per_question:
       Number($("tMarks").value) || 1,
-
     negative_marks_per_question:
       Number($("tNeg").value) || 0,
-
     is_active:
       $("tActive").value === "true",
-
     sort_order:
       editing?.sort_order ?? 0
-
   };
 
   let r;
 
   if(editing){
-
     r =
       await db
         .from("mock_tests")
@@ -2279,9 +2131,7 @@ async function saveTest(){
         .eq("id",editing.id)
         .select()
         .single();
-
   }else{
-
     r =
       await db
         .from("mock_tests")
@@ -2296,10 +2146,7 @@ async function saveTest(){
 
   const savedTest = r.data;
 
-  /* Create section only for new test */
-
   if(savedTest && !editing){
-
     const existingSection =
       await db
         .from("mock_test_sections")
@@ -2314,24 +2161,17 @@ async function saveTest(){
         !existingSection.data.length
       )
     ){
-
       await db
         .from("mock_test_sections")
         .insert({
-
           mock_test_id:savedTest.id,
-
           subject_id:selectedSubject.id,
-
           section_name:selectedSubject.name,
-
           duration_minutes:
             Number(
               $("tDuration").value
             ) || 15,
-
           section_order:1
-
         });
     }
   }
@@ -2347,10 +2187,7 @@ async function saveTest(){
   );
 }
 
-/* DELETE TEST */
-
 async function deleteTest(id){
-
   if(!confirm("Delete this test?")){
     return;
   }
@@ -2370,54 +2207,158 @@ async function deleteTest(id){
   toast("Test deleted");
 }
 
-/* SUBJECT MODAL */
-
 function openSubjectModal(){
-
   toast(
     "Subjects are managed from existing subject/admin system"
   );
 }
 
-/* ===== CHAPTER MOCK GENERATOR (own scope so names do not clash) ===== */
 (function(){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>String(s||"").trim().toLowerCase().replace(/\s+/g," ");
 
+function generatorFolderName(f){
+  return String(f?.display_name || f?.name || "").trim();
+}
+
+function folderMatchesChapter(f,chapterName){
+  return (
+    norm(generatorFolderName(f)) === norm(chapterName) ||
+    norm(f?.name) === norm(chapterName)
+  );
+}
+
+function chapterFolderCandidates(allFolders,subjectName,chapterName){
+  const cfg=drillGroupCfg(subjectName);
+  const groupNames=new Set(
+    (cfg?.groups || []).map(gnorm)
+  );
+
+  return allFolders.filter(f=>{
+    if(!folderMatchesChapter(f,chapterName)){
+      return false;
+    }
+
+    if(
+      !f.parent_id &&
+      groupNames.has(gnorm(generatorFolderName(f)))
+    ){
+      return false;
+    }
+
+    return true;
+  });
+}
+
+function folderParent(allFolders,folder){
+  if(!folder?.parent_id){
+    return null;
+  }
+
+  return allFolders.find(
+    f=>String(f.id)===String(folder.parent_id)
+  ) || null;
+}
+
+function folderPathLabel(allFolders,folder){
+  const parts=[];
+  const seen=new Set();
+  let current=folder;
+
+  while(current && !seen.has(String(current.id))){
+    seen.add(String(current.id));
+    parts.unshift(generatorFolderName(current));
+
+    current=current.parent_id
+      ? allFolders.find(
+          f=>String(f.id)===String(current.parent_id)
+        )
+      : null;
+  }
+
+  return parts.join(" › ");
+}
+
+async function activateFolderAndParents(folder,allFolders){
+  const seen=new Set();
+  let current=folder;
+
+  while(current && !seen.has(String(current.id))){
+    seen.add(String(current.id));
+
+    if(current.is_active===false){
+      const result=await db
+        .from("mock_folders")
+        .update({is_active:true})
+        .eq("id",current.id);
+
+      if(result.error){
+        throw result.error;
+      }
+
+      current.is_active=true;
+    }
+
+    current=current.parent_id
+      ? allFolders.find(
+          f=>String(f.id)===String(current.parent_id)
+        )
+      : null;
+  }
+}
+
 const MIN_Q_PER_MOCK=20,MAX_Q_PER_MOCK=30;
 const MIN_PER_Q=0.6,MAX_PER_Q=0.8;
 const clampPerQ=v=>{const n=parseFloat(v);return Math.min(MAX_PER_Q,Math.max(MIN_PER_Q,Number.isFinite(n)?n:0.8))};
-/* Mock plan for the NEW (free) questions of a chapter. Returns the size of each mock ([] = no mock).
-   Under 20: skip.  20-30: 1 mock.  31-39: 1 mock of 30 (rest stays free).  40-50: 2 mocks (e.g. 40=20+20, 45=25+20, 50=25+25).
-   Over 50: mocks of `size` (25) each; the left-over goes only into the LAST mock (up to 30) or, with 20+, becomes its own mock;
-   anything that still does not fit stays free for later.  Examples: 51=25+26, 69=25+30 (14 free), 70=25+25+20, 95=25+25+25+20. */
+
 function planSets(total,size){
   const S=Math.min(MAX_Q_PER_MOCK,Math.max(MIN_Q_PER_MOCK,parseInt(size)||25));
-  if(total<MIN_Q_PER_MOCK)return [];
-  if(total<=MAX_Q_PER_MOCK)return [total];
-  if(total<2*MIN_Q_PER_MOCK)return [MAX_Q_PER_MOCK];
-  if(total<=50){const first=Math.min(S,total-MIN_Q_PER_MOCK);return [first,total-first]}
+
+  if(total<MIN_Q_PER_MOCK) return [];
+  if(total<=MAX_Q_PER_MOCK) return [total];
+  if(total<2*MIN_Q_PER_MOCK) return [MAX_Q_PER_MOCK];
+
+  if(total<=50){
+    const first=Math.min(S,total-MIN_Q_PER_MOCK);
+    return [first,total-first];
+  }
+
   const k=Math.floor(total/S);
   const L=total-k*S;
   const sizes=Array(k).fill(S);
-  if(L>=MIN_Q_PER_MOCK){sizes.push(L);return sizes}
-  if(L>0)sizes[k-1]=Math.min(MAX_Q_PER_MOCK,S+L);
+
+  if(L>=MIN_Q_PER_MOCK){
+    sizes.push(L);
+    return sizes;
+  }
+
+  if(L>0) sizes[k-1]=Math.min(MAX_Q_PER_MOCK,S+L);
+
   return sizes;
 }
 
-let subjects=[],chapters=[],stats=new Map(); // chapterId -> {freeIds:[],total,assigned}
+let subjects=[],chapters=[],stats=new Map();
 
-function say(html,show=true){const m=$("msg");m.style.display=show?"block":"none";m.innerHTML=html}
+function say(html,show=true){
+  const m=$("msg");
+  m.style.display=show?"block":"none";
+  m.innerHTML=html;
+}
 
 async function fetchAll(build){
   const out=[],size=1000;
+
   for(let from=0;;from+=size){
     const {data,error}=await build().range(from,from+size-1);
-    if(error)throw error;
+
+    if(error) throw error;
+
     out.push(...(data||[]));
-    if(!data||data.length<size)break;
+
+    if(!data||data.length<size) break;
   }
+
   return out;
 }
 
@@ -2425,164 +2366,601 @@ async function init(){
   try{
     subjects=(await fetchAll(()=>db.from("subjects").select("id,name").order("id"))).filter(s=>norm(s.name)!=="bulk import");
     subjects.sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+
     $("subject").innerHTML='<option value="">Select Subject</option>'+subjects.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
     $("fixSubject").innerHTML='<option value="">All subjects</option>'+subjects.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
-  }catch(e){alert("Could not load subjects: "+e.message)}
+  }catch(e){
+    alert("Could not load subjects: "+e.message);
+  }
 }
 
-/* Existing chapter-wise folder + assigned questions for each chapter of the subject */
 async function loadSubject(keepMsg){
   const sid=$("subject").value;
+
   $("chapPanel").style.display=sid?"block":"none";
-  stats.clear();if(!keepMsg)say("",false);
-  if(!sid){const sb=$("subjSummary");if(sb)sb.style.display="none";return}
-  $("rows").innerHTML='<tr><td colspan="6" class="muted">Loading…</td></tr>';
+  stats.clear();
+
+  if(!keepMsg){
+    say("",false);
+  }
+
+  if(!sid){
+    const sb=$("subjSummary");
+
+    if(sb){
+      sb.style.display="none";
+    }
+
+    return;
+  }
+
+  $("rows").innerHTML=
+    '<tr><td colspan="6" class="muted">Loading…</td></tr>';
+
   try{
-    chapters=await fetchAll(()=>db.from("chapters").select("id,name").eq("subject_id",sid).order("id"));
-    const qs=await fetchAll(()=>db.from("questions").select("id,chapter_id").eq("subject_id",sid).order("id"));
-    const folders=await fetchAll(()=>db.from("mock_folders").select("id,name,display_name,parent_id,folder_type").eq("subject_id",sid).eq("exam_id",drillExamId()).order("id"));
-    const folderMocks=folders.length?await fetchAll(()=>db.from("mock_tests").select("id,folder_id,is_active").in("folder_id",folders.map(f=>f.id)).order("id")):[];
-    // questions already assigned, per mock
-    const mockIds=folderMocks.filter(m=>m.is_active!==false).map(m=>m.id);
+    chapters=await fetchAll(
+      ()=>db
+        .from("chapters")
+        .select("id,name")
+        .eq("subject_id",sid)
+        .order("id")
+    );
+
+    const qs=await fetchAll(
+      ()=>db
+        .from("questions")
+        .select("id,chapter_id")
+        .eq("subject_id",sid)
+        .order("id")
+    );
+
+    const subjectFolders=await fetchAll(
+      ()=>db
+        .from("mock_folders")
+        .select("id,name,display_name,parent_id,folder_type,is_active")
+        .eq("subject_id",sid)
+        .eq("exam_id",drillExamId())
+        .order("id")
+    );
+
+    const folderMocks=subjectFolders.length
+      ? await fetchAll(
+          ()=>db
+            .from("mock_tests")
+            .select("id,folder_id,is_active")
+            .in(
+              "folder_id",
+              subjectFolders.map(f=>f.id)
+            )
+            .order("id")
+        )
+      : [];
+
+    const activeMocks=folderMocks.filter(
+      m=>m.is_active!==false
+    );
+
+    const mockIds=activeMocks.map(m=>m.id);
     let assignedRows=[];
+
     for(let i=0;i<mockIds.length;i+=100){
-      const part=await fetchAll(()=>db.from("mock_test_questions").select("mock_test_id,question_id").in("mock_test_id",mockIds.slice(i,i+100)).order("id"));
+      const part=await fetchAll(
+        ()=>db
+          .from("mock_test_questions")
+          .select("mock_test_id,question_id")
+          .in(
+            "mock_test_id",
+            mockIds.slice(i,i+100)
+          )
+          .order("id")
+      );
+
       assignedRows=assignedRows.concat(part);
     }
-    const mockFolder=new Map(folderMocks.filter(m=>m.is_active!==false).map(m=>[String(m.id),String(m.folder_id)]));
-    const rowsInFolder=new Map();
-    assignedRows.forEach(r=>{const f=mockFolder.get(String(r.mock_test_id));if(f)rowsInFolder.set(f,(rowsInFolder.get(f)||0)+1)});
-    const assignedByFolder=new Map();
-    assignedRows.forEach(r=>{const f=mockFolder.get(String(r.mock_test_id));if(!f)return;if(!assignedByFolder.has(f))assignedByFolder.set(f,new Set());assignedByFolder.get(f).add(String(r.question_id))});
 
-    const subjName=(subjects.find(x=>String(x.id)===String(sid))||{}).name||"";
-    const isCh=f=>String(f.folder_type||"").toUpperCase().includes("CHAPTER");
-    const rootIds=new Set(folders.filter(f=>!f.parent_id&&isCh(f)).map(f=>String(f.id)));
-    const nameOf=f=>f.display_name||f.name;
-    chapters.forEach(ch=>{
-      if(/^(shift import|unassigned)$/i.test(String(ch.name||"").trim()))return;   /* placeholder chapters of the shift import, not real chapters */
-      const ids=qs.filter(q=>String(q.chapter_id)===String(ch.id)).map(q=>q.id);
-      // the chapter's folder wherever the admin has put it (group folder or old "Chapter Wise")
-      const folder=folders.find(f=>f.parent_id&&rootIds.has(String(f.parent_id))&&(norm(nameOf(f))===norm(ch.name)||norm(f.name)===norm(ch.name)));
-      const assigned=folder?(assignedByFolder.get(String(folder.id))||new Set()):new Set();
-      const free=ids.filter(id=>!assigned.has(String(id)));
-      const parent=folder?folders.find(f=>String(f.id)===String(folder.parent_id)):null;
-      const group=parent?nameOf(parent):(drillGroupFor(subjName,ch.name)||"Chapter Wise");
-      stats.set(String(ch.id),{ch,total:ids.length,assigned:ids.length-free.length,freeIds:free,checked:false,group,mockRows:folder?(rowsInFolder.get(String(folder.id))||0):0});
+    const mockFolder=new Map(
+      activeMocks.map(
+        m=>[
+          String(m.id),
+          String(m.folder_id)
+        ]
+      )
+    );
+
+    const rowsInFolder=new Map();
+
+    assignedRows.forEach(row=>{
+      const folderId=mockFolder.get(
+        String(row.mock_test_id)
+      );
+
+      if(!folderId){
+        return;
+      }
+
+      rowsInFolder.set(
+        folderId,
+        (rowsInFolder.get(folderId) || 0) + 1
+      );
     });
-    {
-      const isPh=c=>/^(shift import|unassigned)$/i.test(String(c.name||"").trim());
-      const phIds=new Set(chapters.filter(isPh).map(c=>String(c.id)));
-      const noCh=qs.filter(q=>q.chapter_id==null||phIds.has(String(q.chapter_id))).length;
-      const withCh=qs.length-noCh;
-      const real=[...stats.values()].filter(x=>x.total>0);
-      const inMocks=real.reduce((a,x)=>a+x.assigned,0);
-      const freeQ=real.reduce((a,x)=>a+x.freeIds.length,0);
-      const box=$("subjSummary");box.style.display="block";
-      box.innerHTML=`📚 <b>${esc(subjName)}</b>: <b>${qs.length}</b> questions in total\n`
-        +`✅ Chapter added: <b>${withCh}</b> questions (in <b>${real.length}</b> chapters)\n`
-        +`⏳ Chapter not added yet (Shift Import): <b>${noCh}</b> questions\n`
-        +`🧩 Already in chapter mocks: <b>${inMocks}</b> · Not in any mock yet: <b>${freeQ}</b>`;
-    }
-    renderTable();
-  }catch(e){$("rows").innerHTML="";say(`<span class="err">Could not load data: ${esc(e.message)}</span>`)}
+
+    const assignedAnywhere=new Set(
+      assignedRows.map(
+        row=>String(row.question_id)
+      )
+    );
+
+    const subjName=(
+      subjects.find(
+        x=>String(x.id)===String(sid)
+      ) || {}
+    ).name || "";
+
+    chapters.forEach(ch=>{
+      if(
+        /^(shift import|unassigned)$/i.test(
+          String(ch.name || "").trim()
+        )
+      ){
+        return;
+      }
+
+      const ids=qs
+        .filter(
+          q=>String(q.chapter_id)===String(ch.id)
+        )
+        .map(q=>q.id);
+
+      const matches=chapterFolderCandidates(
+        subjectFolders,
+        subjName,
+        ch.name
+      );
+
+      matches.sort(
+        (a,b)=>
+          (rowsInFolder.get(String(b.id)) || 0) -
+          (rowsInFolder.get(String(a.id)) || 0)
+      );
+
+      const folder=matches[0] || null;
+
+      const assignedIds=ids.filter(
+        id=>assignedAnywhere.has(String(id))
+      );
+
+      const assigned=new Set(
+        assignedIds.map(String)
+      );
+
+      const free=ids.filter(
+        id=>!assigned.has(String(id))
+      );
+
+      const parent=folder
+        ? folderParent(subjectFolders,folder)
+        : null;
+
+      const group=folder
+        ? (
+            parent
+              ? folderPathLabel(subjectFolders,parent)
+              : "Top Level"
+          )
+        : (
+            drillGroupFor(subjName,ch.name) ||
+            "Chapter Wise"
+          );
+
+      const mockRows=matches.reduce(
+        (total,item)=>
+          total +
+          (rowsInFolder.get(String(item.id)) || 0),
+        0
+      );
+
+      stats.set(
+        String(ch.id),
+        {
+          ch,
+          total:ids.length,
+          assigned:assigned.size,
+          freeIds:free,
+          checked:false,
+          group,
+          folderId:folder?.id || null,
+          folderPath:folder
+            ? folderPathLabel(subjectFolders,folder)
+            : "",
+          mockRows
+        }
+      );
+    });
+
+    const isPlaceholder=chapter=>
+      /^(shift import|unassigned)$/i.test(
+        String(chapter.name || "").trim()
+      );
+
+    const placeholderIds=new Set(
+      chapters
+        .filter(isPlaceholder)
+        .map(chapter=>String(chapter.id))
+    );
+
+    const noChapter=qs.filter(
+      q=>
+        q.chapter_id==null ||
+        placeholderIds.has(String(q.chapter_id))
+    ).length;
+
+    const withChapter=qs.length-noChapter;
+
+    const real=[...stats.values()].filter(
+      item=>item.total>0
+    );
+
+    const inMocks=real.reduce(
+      (total,item)=>total+item.assigned,
+      0
+    );
+
+    const freeQuestions=real.reduce(
+      (total,item)=>total+item.freeIds.length,
+      0
+    );
+
+    const box=$("subjSummary");
+    box.style.display="block";
+
+    box.innerHTML=
+      `📚 <b>${esc(subjName)}</b>: <b>${qs.length}</b> questions in total\n`+
+      `✅ Chapter added: <b>${withChapter}</b> questions (in <b>${real.length}</b> chapters)\n`+
+      `⏳ Chapter not added yet (Shift Import): <b>${noChapter}</b> questions\n`+
+      `🧩 Already in any active Practice Drill mock: <b>${inMocks}</b> · Not in a mock yet: <b>${freeQuestions}</b>`;
+  }catch(e){
+    $("rows").innerHTML="";
+
+    say(
+      `<span class="err">Could not load data: ${esc(e.message)}</span>`
+    );
+
+    return;
+  }
+
+  renderTable();
 }
 
-function size(){return Math.min(MAX_Q_PER_MOCK,Math.max(MIN_Q_PER_MOCK,parseInt($("setSize").value)||25))}
-function mockPlan(s){return planSets(s.freeIds.length,size())}
+function size(){
+  return Math.min(MAX_Q_PER_MOCK,Math.max(MIN_Q_PER_MOCK,parseInt($("setSize").value)||25));
+}
+
+function mockPlan(s){
+  return planSets(s.freeIds.length,size());
+}
 
 function renderTable(){
   const list=[...stats.values()].filter(s=>s.total>0).sort((a,b)=>a.group.localeCompare(b.group)||a.ch.name.localeCompare(b.ch.name));
+
   $("rows").innerHTML=list.map(s=>{
     const plan=mockPlan(s);
     const left=s.freeIds.length-plan.reduce((a,b)=>a+b,0);
     const cell=plan.length?`${plan.length}${left>0?` <span class="warn">(+${left} left)</span>`:""}`:(s.freeIds.length?`– <span class="warn">(${s.freeIds.length} &lt; ${MIN_Q_PER_MOCK})${s.mockRows>0?" use Fix":""}</span>`:"–");
+
     return `<tr><td><input type="checkbox" ${s.checked?"checked":""} ${plan.length?"":"disabled"} onchange="stats.get('${esc(s.ch.id)}').checked=this.checked"></td>
       <td>${esc(s.ch.name)}</td><td class="muted">${esc(s.group)}</td><td class="n">${s.total}</td><td class="n">${s.assigned}${s.mockRows!==s.assigned&&s.mockRows>0?` <span class="warn">(mocks hold ${s.mockRows})</span>`:""}</td><td class="n">${cell}</td></tr>`;
   }).join("")||'<tr><td colspan="6" class="muted">No chapters with questions for this subject.</td></tr>';
 }
 
-function toggleAll(on){stats.forEach(s=>{s.checked=on&&mockPlan(s).length>0});renderTable()}
+function toggleAll(on){
+  stats.forEach(s=>{
+    s.checked=on&&mockPlan(s).length>0;
+  });
 
-/* Practice Drill structure (same as Chapter-wise Mock Manager) */
+  renderTable();
+}
+
 function drillExamId(){
   const x=selectedExam||exams[0];
-  if(!x)throw new Error('"Practice Drill" naam ka exam nahi mila.');
+
+  if(!x) throw new Error('"Practice Drill" naam ka exam nahi mila.');
+
   return x.id;
 }
-async function getChapterFolder(sid,subjName,chName,examId){
-  const {data,error}=await db.from("mock_folders").select("id,name,display_name,parent_id,folder_type,is_active").eq("subject_id",sid).eq("exam_id",examId);
-  if(error)throw error;
-  const all=data||[];
-  const isCh=f=>String(f.folder_type||"").toUpperCase().includes("CHAPTER");
-  const nameOf=f=>f.display_name||f.name;
-  const roots=all.filter(f=>!f.parent_id&&isCh(f));
-  const rootIds=new Set(roots.map(f=>String(f.id)));
-  const found=all.find(f=>f.parent_id&&rootIds.has(String(f.parent_id))&&(norm(nameOf(f))===norm(chName)||norm(f.name)===norm(chName)));
-  if(found){if(found.is_active===false){await db.from("mock_folders").update({is_active:true}).eq("id",found.id)}return found.id}
-  const gname=drillGroupFor(subjName,chName);
-  let root=gname?roots.find(f=>gnorm(nameOf(f))===gnorm(gname)):(roots.find(f=>f.is_active!==false)||roots[0]);
-  if(root&&root.is_active===false){await db.from("mock_folders").update({is_active:true}).eq("id",root.id)}
-  if(!root){
-    const rname=gname||"Chapter Wise";
-    const {data:c,error:e1}=await db.from("mock_folders").insert({exam_id:examId,subject_id:sid,name:rname,display_name:rname,folder_type:"CHAPTER",parent_id:null,is_active:true,sort_order:all.filter(f=>!f.parent_id).length+1}).select("id").single();
-    if(e1)throw e1;root={id:c.id};
+
+async function getChapterFolder(
+  sid,
+  subjName,
+  chName,
+  examId
+){
+  const {
+    data,
+    error
+  }=await db
+    .from("mock_folders")
+    .select(
+      "id,name,display_name,parent_id,folder_type,is_active,sort_order"
+    )
+    .eq("subject_id",sid)
+    .eq("exam_id",examId);
+
+  if(error){
+    throw error;
   }
-  const sibs=all.filter(f=>String(f.parent_id||"")===String(root.id)).length;
-  const {data:c2,error:e2}=await db.from("mock_folders").insert({exam_id:examId,subject_id:sid,name:chName,display_name:chName,folder_type:"CHAPTER",parent_id:root.id,is_active:true,sort_order:sibs+1}).select("id").single();
-  if(e2)throw e2;return c2.id;
+
+  const all=data || [];
+
+  const isChapterFolder=f=>
+    String(f.folder_type || "")
+      .toUpperCase()
+      .includes("CHAPTER");
+
+  const nameOf=f=>
+    f.display_name || f.name;
+
+  const matches=chapterFolderCandidates(
+    all,
+    subjName,
+    chName
+  );
+
+  if(matches.length){
+    const found=matches[0];
+
+    await activateFolderAndParents(
+      found,
+      all
+    );
+
+    return found.id;
+  }
+
+  const roots=all.filter(
+    f=>!f.parent_id && isChapterFolder(f)
+  );
+
+  const groupName=drillGroupFor(
+    subjName,
+    chName
+  );
+
+  let root=groupName
+    ? roots.find(
+        f=>gnorm(nameOf(f))===gnorm(groupName)
+      )
+    : (
+        roots.find(f=>f.is_active!==false) ||
+        roots[0]
+      );
+
+  if(root){
+    await activateFolderAndParents(
+      root,
+      all
+    );
+  }
+
+  if(!root){
+    const rootName=groupName || "Chapter Wise";
+
+    const {
+      data:createdRoot,
+      error:createRootError
+    }=await db
+      .from("mock_folders")
+      .insert({
+        exam_id:examId,
+        subject_id:sid,
+        name:rootName,
+        display_name:rootName,
+        folder_type:"CHAPTER",
+        parent_id:null,
+        is_active:true,
+        sort_order:
+          all.filter(f=>!f.parent_id).length + 1
+      })
+      .select("id")
+      .single();
+
+    if(createRootError){
+      throw createRootError;
+    }
+
+    root={
+      id:createdRoot.id,
+      name:rootName,
+      display_name:rootName,
+      parent_id:null,
+      is_active:true
+    };
+  }
+
+  const siblingCount=all.filter(
+    f=>String(f.parent_id || "")===String(root.id)
+  ).length;
+
+  const {
+    data:latestFolders,
+    error:latestError
+  }=await db
+    .from("mock_folders")
+    .select(
+      "id,name,display_name,parent_id,folder_type,is_active"
+    )
+    .eq("subject_id",sid)
+    .eq("exam_id",examId);
+
+  if(latestError){
+    throw latestError;
+  }
+
+  const latestMatch=chapterFolderCandidates(
+    latestFolders || [],
+    subjName,
+    chName
+  )[0];
+
+  if(latestMatch){
+    await activateFolderAndParents(
+      latestMatch,
+      latestFolders || []
+    );
+
+    return latestMatch.id;
+  }
+
+  const {
+    data:createdChapter,
+    error:createChapterError
+  }=await db
+    .from("mock_folders")
+    .insert({
+      exam_id:examId,
+      subject_id:sid,
+      name:chName,
+      display_name:chName,
+      folder_type:"CHAPTER",
+      parent_id:root.id,
+      is_active:true,
+      sort_order:siblingCount + 1
+    })
+    .select("id")
+    .single();
+
+  if(createChapterError){
+    throw createChapterError;
+  }
+
+  return createdChapter.id;
 }
 
 async function generate(){
   const sid=$("subject").value;
   const picked=[...stats.values()].filter(s=>s.checked&&mockPlan(s).length);
-  if(!sid||!picked.length){alert("Select at least one chapter with 20+ new questions.");return}
-  const total=picked.reduce((a,s)=>a+mockPlan(s).length,0);
-  if(!confirm(`Create ${total} mock(s) for ${picked.length} chapter(s)?`))return;
 
-  const btn=$("go");btn.disabled=true;
-  const lines=[];let created=0;
+  if(!sid||!picked.length){
+    alert("Select at least one chapter with 20+ new questions.");
+    return;
+  }
+
+  const total=picked.reduce((a,s)=>a+mockPlan(s).length,0);
+
+  if(!confirm(`Create ${total} mock(s) for ${picked.length} chapter(s)?`)) return;
+
+  const btn=$("go");
+  btn.disabled=true;
+
+  const lines=[];
+  let created=0;
+
   try{
     const examId=drillExamId();
     const perQ=clampPerQ($("minPerQ").value);
+
     $("minPerQ").value=perQ;
+
     const subjName=(subjects.find(x=>String(x.id)===String(sid))||{}).name||"";
 
     for(const s of picked){
       say(`Creating mocks for ${esc(s.ch.name)}…\n${lines.join("\n")}`);
+
       try{
         const folderId=await getChapterFolder(sid,subjName,s.ch.name,examId);
-        const {data:old0,error:oErr}=await db.from("mock_tests").select("id,sort_order,is_active").eq("folder_id",folderId);
-        const old=(old0||[]).filter(m=>m.is_active!==false);   /* inactive mocks do not count, so numbering has no gaps */
-        if(oErr)throw oErr;
+
+        const {data:old0,error:oErr}=await db
+          .from("mock_tests")
+          .select("id,sort_order,is_active")
+          .eq("folder_id",folderId);
+
+        if(oErr) throw oErr;
+
+        const old=(old0||[]).filter(m=>m.is_active!==false);
+
         let setNo=(old?.length||0)+1;
         let sort=Math.max(0,...(old||[]).map(m=>Number(m.sort_order)||0))+1;
+
         const ids=[...s.freeIds].sort((a,b)=>a-b);
         let pos=0;
+
         for(const n of mockPlan(s)){
-          const chunk=ids.slice(pos,pos+n);pos+=n;
+          const chunk=ids.slice(pos,pos+n);
+          pos+=n;
+
           const title=`${s.ch.name} Set ${setNo}`;
           const dur=Math.max(1,Math.round(chunk.length*perQ));
+
           let mockId=null;
+
           try{
-            const {data:m,error:mErr}=await db.from("mock_tests").insert({exam_id:examId,folder_id:folderId,title,description:"Chapter-wise practice mock",duration_minutes:dur,total_questions:chunk.length,marks_per_question:2,negative_marks_per_question:0.5,unattempted_marks_per_question:0,is_active:true,test_type:"FULL",sort_order:sort}).select("id").single();
-            if(mErr)throw mErr;mockId=m.id;
-            const {data:sec,error:sErr}=await db.from("mock_test_sections").insert({mock_test_id:mockId,subject_id:sid,section_name:"Chapter Questions",duration_minutes:dur,question_count:chunk.length,section_order:1}).select("id").single();
-            if(sErr)throw sErr;
-            const {error:qErr}=await db.from("mock_test_questions").insert(chunk.map((qid,k)=>({mock_test_id:mockId,question_id:qid,section_id:sec.id,question_order:k+1})));
-            if(qErr)throw qErr;
-            lines.push(`✓ ${s.group} › ${title} (${chunk.length} questions, ${dur} min)`);created++;setNo++;sort++;
+            const {data:m,error:mErr}=await db
+              .from("mock_tests")
+              .insert({
+                exam_id:examId,
+                folder_id:folderId,
+                title,
+                description:"Chapter-wise practice mock",
+                duration_minutes:dur,
+                total_questions:chunk.length,
+                marks_per_question:2,
+                negative_marks_per_question:0.5,
+                unattempted_marks_per_question:0,
+                is_active:true,
+                test_type:"FULL",
+                sort_order:sort
+              })
+              .select("id")
+              .single();
+
+            if(mErr) throw mErr;
+
+            mockId=m.id;
+
+            const {data:sec,error:sErr}=await db
+              .from("mock_test_sections")
+              .insert({
+                mock_test_id:mockId,
+                subject_id:sid,
+                section_name:"Chapter Questions",
+                duration_minutes:dur,
+                question_count:chunk.length,
+                section_order:1
+              })
+              .select("id")
+              .single();
+
+            if(sErr) throw sErr;
+
+            const {error:qErr}=await db
+              .from("mock_test_questions")
+              .insert(chunk.map((qid,k)=>({
+                mock_test_id:mockId,
+                question_id:qid,
+                section_id:sec.id,
+                question_order:k+1
+              })));
+
+            if(qErr) throw qErr;
+
+            lines.push(`✓ ${s.group} › ${title} (${chunk.length} questions, ${dur} min)`);
+            created++;
+            setNo++;
+            sort++;
           }catch(err){
             if(mockId){
               await db.from("mock_test_questions").delete().eq("mock_test_id",mockId);
               await db.from("mock_test_sections").delete().eq("mock_test_id",mockId);
               await db.from("mock_tests").delete().eq("id",mockId);
             }
+
             lines.push(`✕ ${title}: ${err.message}`);
           }
         }
-      }catch(err){lines.push(`✕ ${s.ch.name}: ${err.message}`)}
+      }catch(err){
+        lines.push(`✕ ${s.ch.name}: ${err.message}`);
+      }
     }
+
     say(`<b class="ok">${created} mock(s) created.</b>\n${esc(lines.join("\n"))}`);
   }catch(err){
     say(`<span class="err">Failed: ${esc(err.message)}</span>\n${esc(lines.join("\n"))}`);
@@ -2593,247 +2971,625 @@ async function generate(){
   }
 }
 
-
-/* ===== FIX EXISTING CHAPTER MOCKS (timer + 20-30 questions per mock) ===== */
 let fixPlan=null;
-function fmsg(html,show=true){const m=$("fixMsg");m.style.display=show?"block":"none";m.innerHTML=html}
+
+function fmsg(html,show=true){
+  const m=$("fixMsg");
+  m.style.display=show?"block":"none";
+  m.innerHTML=html;
+}
+
 async function inQuery(table,cols,col,ids){
+  if(!ids || !ids.length) return [];
+
   let out=[];
+
   for(let i=0;i<ids.length;i+=100){
     const part=ids.slice(i,i+100);
     out=out.concat(await fetchAll(()=>db.from(table).select(cols).in(col,part).order("id")));
   }
+
   return out;
 }
+
 async function scanFix(){
   const scanBtn=$("scanBtn"),applyBtn=$("applyFixBtn");
-  scanBtn.disabled=true;applyBtn.disabled=true;fixPlan=null;
+
+  scanBtn.disabled=true;
+  applyBtn.disabled=true;
+  fixPlan=null;
+
   fmsg("Scanning mocks…");
+
   try{
     const perQ=clampPerQ($("minPerQ").value);
     const sidSel=$("fixSubject").value;
     const subs=sidSel?subjects.filter(x=>String(x.id)===String(sidSel)):subjects;
-    const folders=await inQuery("mock_folders","id,name,display_name,parent_id,folder_type,subject_id,exam_id","subject_id",subs.map(x=>x.id));
-    const isCh=f=>String(f.folder_type||"").toUpperCase().includes("CHAPTER");
-    const rootIds=new Set(folders.filter(f=>!f.parent_id&&isCh(f)).map(f=>String(f.id)));
-    const chFolders=folders.filter(f=>f.parent_id&&rootIds.has(String(f.parent_id))&&String(f.exam_id)===String(drillExamId()));
-    const mocks=await inQuery("mock_tests","id,title,folder_id,exam_id,description,duration_minutes,total_questions,sort_order,is_active,marks_per_question,negative_marks_per_question,unattempted_marks_per_question,test_type","folder_id",chFolders.map(f=>f.id));
+
+    const folders=await inQuery(
+      "mock_folders",
+      "id,name,display_name,parent_id,folder_type,subject_id,exam_id",
+      "subject_id",
+      subs.map(x=>x.id)
+    );
+
+    const isCh=f=>
+      String(f.folder_type || "")
+        .toUpperCase()
+        .includes("CHAPTER");
+
+    const drillFolders=folders.filter(
+      f=>String(f.exam_id)===String(drillExamId())
+    );
+
+    const rootIds=new Set(
+      drillFolders
+        .filter(f=>!f.parent_id && isCh(f))
+        .map(f=>String(f.id))
+    );
+
+    function isBelowChapterRoot(folder){
+      const seen=new Set();
+      let current=folder;
+
+      while(
+        current?.parent_id &&
+        !seen.has(String(current.id))
+      ){
+        seen.add(String(current.id));
+
+        if(rootIds.has(String(current.parent_id))){
+          return true;
+        }
+
+        current=drillFolders.find(
+          f=>String(f.id)===String(current.parent_id)
+        );
+      }
+
+      return false;
+    }
+
+    const chFolders=drillFolders.filter(
+      f=>f.parent_id && isBelowChapterRoot(f)
+    );
+
+    const mocks=await inQuery(
+      "mock_tests",
+      "id,title,folder_id,exam_id,description,duration_minutes,total_questions,sort_order,is_active,marks_per_question,negative_marks_per_question,unattempted_marks_per_question,test_type",
+      "folder_id",
+      chFolders.map(f=>f.id)
+    );
+
     const ids=mocks.map(m=>m.id);
-    const qrows=await inQuery("mock_test_questions","id,mock_test_id,question_id,section_id,question_order","mock_test_id",ids);
-    const secs=await inQuery("mock_test_sections","id,mock_test_id,duration_minutes,question_count,section_order","mock_test_id",ids);
+
+    const qrows=await inQuery(
+      "mock_test_questions",
+      "id,mock_test_id,question_id,section_id,question_order",
+      "mock_test_id",
+      ids
+    );
+
+    const secs=await inQuery(
+      "mock_test_sections",
+      "id,mock_test_id,duration_minutes,question_count,section_order",
+      "mock_test_id",
+      ids
+    );
+
     const rowsBy=new Map(),secBy=new Map();
-    qrows.forEach(r=>{const k=String(r.mock_test_id);if(!rowsBy.has(k))rowsBy.set(k,[]);rowsBy.get(k).push(r)});
-    secs.forEach(r=>{const k=String(r.mock_test_id);if(!secBy.has(k))secBy.set(k,[]);secBy.get(k).push(r)});
+
+    qrows.forEach(r=>{
+      const k=String(r.mock_test_id);
+      if(!rowsBy.has(k)) rowsBy.set(k,[]);
+      rowsBy.get(k).push(r);
+    });
+
+    secs.forEach(r=>{
+      const k=String(r.mock_test_id);
+      if(!secBy.has(k)) secBy.set(k,[]);
+      secBy.get(k).push(r);
+    });
+
     const secsOf=m=>(secBy.get(String(m.id))||[]).sort((a,b)=>(a.section_order||0)-(b.section_order||0));
     const nameOf=f=>f.display_name||f.name;
     const subjOf=id=>(subs.find(x=>String(x.id)===String(id))||{}).name||"";
     const dur=n=>Math.max(1,Math.round(n*perQ));
 
-    /* chapters + questions of the scanned subjects: a chapter mock must only hold that chapter's questions */
     fmsg("Scanning mocks… reading questions");
-    const chapRows=await inQuery("chapters","id,name,subject_id","subject_id",subs.map(x=>x.id));
-    const qRows=await inQuery("questions","id,chapter_id,subject_id","subject_id",subs.map(x=>x.id));
-    const qChap=new Map(qRows.map(q=>[String(q.id),String(q.chapter_id)]));
-    const chapQ=new Map();
-    qRows.forEach(q=>{const k=String(q.chapter_id);if(!chapQ.has(k))chapQ.set(k,[]);chapQ.get(k).push(q.id)});
-    const isPh=c=>/^(shift import|unassigned)$/i.test(String(c.name||"").trim());
-    const chapOf=f=>chapRows.find(c=>String(c.subject_id)===String(f.subject_id)&&!isPh(c)&&(norm(nameOf(f))===norm(c.name)||norm(f.name)===norm(c.name)));
 
-    const plan={folders:[],scanned:0,timer:0,rebalanced:0,created:0,dropped:0,hidden:0,freed:0,added:0,junk:0,renumbered:0};
+    const chapRows=await inQuery(
+      "chapters",
+      "id,name,subject_id",
+      "subject_id",
+      subs.map(x=>x.id)
+    );
+
+    const qRows=await inQuery(
+      "questions",
+      "id,chapter_id,subject_id",
+      "subject_id",
+      subs.map(x=>x.id)
+    );
+
+    const qChap=new Map(qRows.map(q=>[String(q.id),String(q.chapter_id)]));
+
+    const chapQ=new Map();
+
+    qRows.forEach(q=>{
+      const k=String(q.chapter_id);
+      if(!chapQ.has(k)) chapQ.set(k,[]);
+      chapQ.get(k).push(q.id);
+    });
+
+    const isPh=c=>/^(shift import|unassigned)$/i.test(String(c.name||"").trim());
+
+    const chapOf=f=>chapRows.find(c=>
+      String(c.subject_id)===String(f.subject_id) &&
+      !isPh(c) &&
+      (
+        norm(nameOf(f))===norm(c.name) ||
+        norm(f.name)===norm(c.name)
+      )
+    );
+
+    const plan={
+      folders:[],
+      scanned:0,
+      timer:0,
+      rebalanced:0,
+      created:0,
+      dropped:0,
+      hidden:0,
+      freed:0,
+      added:0,
+      junk:0,
+      renumbered:0
+    };
+
     const lines=[];
+
     for(const f of chFolders){
       const all=mocks.filter(m=>String(m.folder_id)===String(f.id));
       const live0=all.filter(m=>m.is_active!==false)
         .sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0))
-        .map(m=>({m,secs:secsOf(m),rows:[...(rowsBy.get(String(m.id))||[])].sort((a,b)=>(a.question_order||0)-(b.question_order||0))}));
-      if(!live0.length)continue;
+        .map(m=>({
+          m,
+          secs:secsOf(m),
+          rows:[...(rowsBy.get(String(m.id))||[])].sort((a,b)=>(a.question_order||0)-(b.question_order||0))
+        }));
+
+      if(!live0.length) continue;
+
       plan.scanned+=live0.length;
-      const label=`${subjOf(f.subject_id)} › ${nameOf(f)}`;
+
+      const label=`${subjOf(f.subject_id)} › ${folderPathLabel(drillFolders,f) || nameOf(f)}`;
       const ch=chapOf(f);
-      /* valid rows = question really belongs to this chapter and is not repeated; the rest is junk (wrong chapter / duplicate) */
       const junk=[],seenQ=new Set();
+
       live0.forEach(x=>{
         x.valid=[];
+
         x.rows.forEach(r=>{
           const k=String(r.question_id);
-          if(ch&&(qChap.get(k)!==String(ch.id)||seenQ.has(k))){junk.push(r);return}
-          if(!ch&&seenQ.has(k)){junk.push(r);return}
-          seenQ.add(k);x.valid.push(r);
+
+          if(ch&&(qChap.get(k)!==String(ch.id)||seenQ.has(k))){
+            junk.push(r);
+            return;
+          }
+
+          if(!ch&&seenQ.has(k)){
+            junk.push(r);
+            return;
+          }
+
+          seenQ.add(k);
+          x.valid.push(r);
         });
       });
-      /* questions of this chapter that are in no live mock of this folder yet */
+
       const free=ch?(chapQ.get(String(ch.id))||[]).filter(id=>!seenQ.has(String(id))).sort((a,b)=>a-b):[];
       const vTotal=live0.reduce((a,x)=>a+x.valid.length,0);
       const T=vTotal+free.length;
-      const want=planSets(T,size());   /* target: every mock = 25, only the LAST one 20-30 */
+      const want=planSets(T,size());
       const curSizes=live0.map(x=>x.rows.length);
       const wantTotal=want.reduce((a,b)=>a+b,0);
-      const smallOk=T<=50&&!junk.length&&!free.length&&want.length>0&&curSizes.length===want.length&&curSizes.every(n=>n>=MIN_Q_PER_MOCK&&n<=MAX_Q_PER_MOCK);   /* 20-50 questions: already the right number of valid mocks */
+      const smallOk=T<=50&&!junk.length&&!free.length&&want.length>0&&curSizes.length===want.length&&curSizes.every(n=>n>=MIN_Q_PER_MOCK&&n<=MAX_Q_PER_MOCK);
       const bad=!want.length||junk.length>0||wantTotal>vTotal||(!smallOk&&curSizes.join()!==want.join());
-      const fp={label,f,template:live0[0].m,allCount:all.length,maxSort:Math.max(0,...all.map(m=>Number(m.sort_order)||0)),containers:[],moves:[],adds:[],dropped:[],remove:[],hide:false};
+
+      const fp={
+        label,
+        f,
+        template:live0[0].m,
+        allCount:all.length,
+        maxSort:Math.max(0,...all.map(m=>Number(m.sort_order)||0)),
+        containers:[],
+        moves:[],
+        adds:[],
+        dropped:[],
+        remove:[],
+        hide:false
+      };
 
       if(bad&&!want.length){
-        fp.hide=true;fp.dropped=live0.map(x=>x.m);plan.hidden++;
+        fp.hide=true;
+        fp.dropped=live0.map(x=>x.m);
+        plan.hidden++;
         lines.push(`✕ ${label}: only ${T} question(s) in total → ${live0.length} mock(s) turned inactive`);
-        plan.folders.push(fp);continue;
+        plan.folders.push(fp);
+        continue;
       }
 
-      let conts=live0.map(x=>({m:x.m,secs:x.secs,rows:x.rows,keep:[...x.rows],isNew:false}));
+      let conts=live0.map(x=>({
+        m:x.m,
+        secs:x.secs,
+        rows:x.rows,
+        keep:[...x.rows],
+        isNew:false
+      }));
+
       if(bad){
         const n=want.length;
-        const keepC=live0.slice(0,n),dropC=live0.slice(n);   /* mocks keep their order (Set 1, Set 2 ...) */
-        const c2=keepC.map((x,i)=>({m:x.m,secs:x.secs,rows:x.valid,size:want[i],isNew:false}));
-        while(c2.length<n)c2.push({m:null,secs:[],rows:[],size:want[c2.length],isNew:true});
+        const keepC=live0.slice(0,n),dropC=live0.slice(n);
+        const c2=keepC.map((x,i)=>({
+          m:x.m,
+          secs:x.secs,
+          rows:x.valid,
+          size:want[i],
+          isNew:false
+        }));
+
+        while(c2.length<n){
+          c2.push({
+            m:null,
+            secs:[],
+            rows:[],
+            size:want[c2.length],
+            isNew:true
+          });
+        }
+
         const pool=[];
+
         dropC.forEach(x=>pool.push(...x.valid));
-        c2.forEach(c=>{if(c.rows.length>c.size){pool.push(...c.rows.slice(c.size));c.keep=c.rows.slice(0,c.size)}else c.keep=[...c.rows]});
+
+        c2.forEach(c=>{
+          if(c.rows.length>c.size){
+            pool.push(...c.rows.slice(c.size));
+            c.keep=c.rows.slice(0,c.size);
+          }else{
+            c.keep=[...c.rows];
+          }
+        });
+
         const freeQ=[...free];
         const moves=[],adds=[];
+
         c2.forEach((c,idx)=>{
           let order=Math.max(0,...c.keep.map(r=>Number(r.question_order)||0));
-          while(c.keep.length<c.size&&pool.length){const r=pool.shift();order++;c.keep.push(r);moves.push({rowId:r.id,to:idx,order})}
-          while(c.keep.length<c.size&&freeQ.length){const q=freeQ.shift();order++;c.keep.push({id:null,question_id:q,question_order:order});adds.push({qid:q,to:idx,order})}
+
+          while(c.keep.length<c.size&&pool.length){
+            const r=pool.shift();
+            order++;
+            c.keep.push(r);
+            moves.push({rowId:r.id,to:idx,order});
+          }
+
+          while(c.keep.length<c.size&&freeQ.length){
+            const q=freeQ.shift();
+            order++;
+            c.keep.push({id:null,question_id:q,question_order:order});
+            adds.push({qid:q,to:idx,order});
+          }
         });
+
         const leftoverRows=pool.slice();
         const changed=moves.length||adds.length||junk.length||dropC.length||leftoverRows.length||c2.some(c=>c.isNew);
+
         if(changed){
-          conts=c2;fp.moves=moves;fp.adds=adds;fp.dropped=dropC.map(x=>x.m);fp.remove=[...junk.map(r=>r.id),...leftoverRows.map(r=>r.id)];
-          plan.freed+=leftoverRows.length;plan.junk+=junk.length;plan.added+=adds.length;
-          plan.rebalanced++;plan.created+=c2.filter(c=>c.isNew).length;plan.dropped+=dropC.length;
+          conts=c2;
+          fp.moves=moves;
+          fp.adds=adds;
+          fp.dropped=dropC.map(x=>x.m);
+          fp.remove=[...junk.map(r=>r.id),...leftoverRows.map(r=>r.id)];
+
+          plan.freed+=leftoverRows.length;
+          plan.junk+=junk.length;
+          plan.added+=adds.length;
+          plan.rebalanced++;
+          plan.created+=c2.filter(c=>c.isNew).length;
+          plan.dropped+=dropC.length;
+
           lines.push(`↦ ${label}: ${curSizes.join(" + ")} → ${c2.map(c=>c.size).join(" + ")} questions${adds.length?` (+${adds.length} free question(s) added)`:""}${junk.length?` (${junk.length} wrong-chapter/repeated removed)`:""}${c2.some(c=>c.isNew)?" (new mock(s) created)":""}${(freeQ.length+leftoverRows.length)?` (${freeQ.length+leftoverRows.length} left free)`:""}`);
         }else{
           lines.push(`ℹ ${label}: ${T} questions cannot be re-balanced, kept as is`);
         }
       }
+
       conts.forEach((c,idx)=>{
         const nq=c.keep.length,d=dur(nq);
-        if(c.isNew){fp.containers.push(c);return}
+
+        if(c.isNew){
+          fp.containers.push(c);
+          return;
+        }
+
         const secBad=c.secs.length===1&&(Number(c.secs[0].duration_minutes)!==d||Number(c.secs[0].question_count)!==nq);
-        if(Number(c.m.duration_minutes)!==d){plan.timer++;lines.push(`⏱ ${label}: "${c.m.title}" ${c.m.duration_minutes} min → ${d} min, ${nq} questions`)}
+
+        if(Number(c.m.duration_minutes)!==d){
+          plan.timer++;
+          lines.push(`⏱ ${label}: "${c.m.title}" ${c.m.duration_minutes} min → ${d} min, ${nq} questions`);
+        }
+
         c.needFix=Number(c.m.duration_minutes)!==d||Number(c.m.total_questions)!==nq||secBad||fp.moves.length>0||fp.remove.length>0||fp.adds.length>0;
         fp.containers.push(c);
       });
-      /* keep the numbering clean: active mocks become Set 1, Set 2, Set 3 ... in their order (no gaps like 1 2 3 5 6) */
+
       fp.renames=[];
+
       fp.containers.forEach((c,idx)=>{
-        if(c.isNew)return;
+        if(c.isNew) return;
+
         const no=idx+1,t0=String(c.m.title||"");
         const t1=/Set\s*\d+\s*$/i.test(t0)?t0.replace(/Set\s*\d+\s*$/i,`Set ${no}`):t0;
-        if(t1!==t0||Number(c.m.sort_order)!==no)fp.renames.push({id:c.m.id,title:t1,sort:no});
+
+        if(t1!==t0||Number(c.m.sort_order)!==no){
+          fp.renames.push({id:c.m.id,title:t1,sort:no});
+        }
       });
-      if(fp.renames.length){plan.renumbered+=fp.renames.length;lines.push(`🔢 ${label}: ${fp.renames.length} mock(s) renumbered → Set 1 … Set ${fp.containers.length}`)}
-      if(fp.moves.length||fp.adds.length||fp.dropped.length||fp.remove.length||fp.renames.length||fp.containers.some(c=>c.isNew||c.needFix))plan.folders.push(fp);
+
+      if(fp.renames.length){
+        plan.renumbered+=fp.renames.length;
+        lines.push(`🔢 ${label}: ${fp.renames.length} mock(s) renumbered → Set 1 … Set ${fp.containers.length}`);
+      }
+
+      if(fp.moves.length||fp.adds.length||fp.dropped.length||fp.remove.length||fp.renames.length||fp.containers.some(c=>c.isNew||c.needFix)){
+        plan.folders.push(fp);
+      }
     }
+
     fixPlan={...plan,perQ};
+
     const shown=lines.slice(0,300);
+
     fmsg(`<b>${plan.scanned} active chapter mock(s) scanned.</b>\n⏱ ${plan.timer} timer fix(es) · ↦ ${plan.rebalanced} chapter(s) re-balanced to 25 per mock (last 20–30) · + ${plan.created} new mock(s) · ${plan.dropped} mock(s) no longer needed (inactive) · 🔢 ${plan.renumbered} mock(s) renumbered · ${plan.added} free question(s) added to mocks · ${plan.junk} wrong-chapter/repeated question(s) removed · ${plan.freed} question(s) left free · ✕ ${plan.hidden} chapter(s) under 20 questions hidden\n\n${esc(shown.join("\n")||"Everything is already correct.")}${lines.length>shown.length?"\n… and "+(lines.length-shown.length)+" more":""}`);
+
     applyBtn.disabled=!plan.folders.length;
-  }catch(e){fmsg(`<span class="err">Scan failed: ${esc(e.message)}</span>`)}
-  finally{scanBtn.disabled=false}
+  }catch(e){
+    fmsg(`<span class="err">Scan failed: ${esc(e.message)}</span>`);
+  }finally{
+    scanBtn.disabled=false;
+  }
 }
+
 async function applyFix(){
-  if(!fixPlan||!fixPlan.folders.length)return;
-  if(!confirm(`Apply fixes?\n\n${fixPlan.timer} timer fix(es), ${fixPlan.rebalanced} chapter(s) re-balanced, ${fixPlan.created} new mock(s), ${fixPlan.hidden} hidden, ${fixPlan.added} free question(s) added, ${fixPlan.renumbered} renumbered, ${fixPlan.junk} wrong-chapter/repeated removed.\n\nNote: a mock whose question list changes may show older attempts with a different question count.`))return;
+  if(!fixPlan||!fixPlan.folders.length) return;
+
+  if(!confirm(`Apply fixes?\n\n${fixPlan.timer} timer fix(es), ${fixPlan.rebalanced} chapter(s) re-balanced, ${fixPlan.created} new mock(s), ${fixPlan.hidden} hidden, ${fixPlan.added} free question(s) added, ${fixPlan.renumbered} renumbered, ${fixPlan.junk} wrong-chapter/repeated removed.\n\nNote: a mock whose question list changes may show older attempts with a different question count.`)) return;
+
   const scanBtn=$("scanBtn"),applyBtn=$("applyFixBtn");
-  scanBtn.disabled=true;applyBtn.disabled=true;
+
+  scanBtn.disabled=true;
+  applyBtn.disabled=true;
+
   const perQ=fixPlan.perQ,dur=n=>Math.max(1,Math.round(n*perQ));
-  const out=[];let ok=0;
+  const out=[];
+  let ok=0;
+
   try{
     for(const fp of fixPlan.folders){
       fmsg(`Applying… ${ok}/${fixPlan.folders.length}\n${esc(out.join("\n"))}`);
+
       try{
         if(!fp.hide){
-          let newNo=0;
           for(let ci=0;ci<fp.containers.length;ci++){
             const c=fp.containers[ci];
+
             if(c.isNew){
-              newNo++;
               const t=fp.template,n=c.size,d=dur(n);
               const title=`${fp.f.display_name||fp.f.name} Set ${ci+1}`;
-              const {data:m,error:mErr}=await db.from("mock_tests").insert({exam_id:t.exam_id,folder_id:fp.f.id,title,description:t.description||"Chapter-wise practice mock",duration_minutes:d,total_questions:n,marks_per_question:t.marks_per_question??2,negative_marks_per_question:t.negative_marks_per_question??0.5,unattempted_marks_per_question:t.unattempted_marks_per_question??0,is_active:true,test_type:t.test_type||"FULL",sort_order:ci+1}).select("id").single();
-              if(mErr)throw mErr;
+
+              const {data:m,error:mErr}=await db
+                .from("mock_tests")
+                .insert({
+                  exam_id:t.exam_id,
+                  folder_id:fp.f.id,
+                  title,
+                  description:t.description||"Chapter-wise practice mock",
+                  duration_minutes:d,
+                  total_questions:n,
+                  marks_per_question:t.marks_per_question??2,
+                  negative_marks_per_question:t.negative_marks_per_question??0.5,
+                  unattempted_marks_per_question:t.unattempted_marks_per_question??0,
+                  is_active:true,
+                  test_type:t.test_type||"FULL",
+                  sort_order:ci+1
+                })
+                .select("id")
+                .single();
+
+              if(mErr) throw mErr;
+
               c.id=m.id;
-              const {data:sec,error:sErr}=await db.from("mock_test_sections").insert({mock_test_id:m.id,subject_id:fp.f.subject_id,section_name:"Chapter Questions",duration_minutes:d,question_count:n,section_order:1}).select("id").single();
-              if(sErr)throw sErr;
+
+              const {data:sec,error:sErr}=await db
+                .from("mock_test_sections")
+                .insert({
+                  mock_test_id:m.id,
+                  subject_id:fp.f.subject_id,
+                  section_name:"Chapter Questions",
+                  duration_minutes:d,
+                  question_count:n,
+                  section_order:1
+                })
+                .select("id")
+                .single();
+
+              if(sErr) throw sErr;
+
               c.secId=sec.id;
             }else{
-              c.id=c.m.id;c.secId=c.secs[0]?c.secs[0].id:null;
+              c.id=c.m.id;
+              c.secId=c.secs[0]?c.secs[0].id:null;
             }
           }
+
           for(let i=0;i<fp.moves.length;i+=20){
             const res=await Promise.all(fp.moves.slice(i,i+20).map(mv=>{
               const c=fp.containers[mv.to];
-              return db.from("mock_test_questions").update({mock_test_id:c.id,section_id:c.secId,question_order:mv.order}).eq("id",mv.rowId);
+
+              return db
+                .from("mock_test_questions")
+                .update({
+                  mock_test_id:c.id,
+                  section_id:c.secId,
+                  question_order:mv.order
+                })
+                .eq("id",mv.rowId);
             }));
-            const bad=res.find(x=>x.error);if(bad)throw bad.error;
+
+            const bad=res.find(x=>x.error);
+            if(bad) throw bad.error;
           }
+
           for(let i=0;i<fp.remove.length;i+=100){
-            const r=await db.from("mock_test_questions").delete().in("id",fp.remove.slice(i,i+100));
-            if(r.error)throw r.error;
+            const r=await db
+              .from("mock_test_questions")
+              .delete()
+              .in("id",fp.remove.slice(i,i+100));
+
+            if(r.error) throw r.error;
           }
+
           for(let i=0;i<fp.adds.length;i+=100){
-            const part=fp.adds.slice(i,i+100).map(a=>{const c=fp.containers[a.to];return {mock_test_id:c.id,question_id:a.qid,section_id:c.secId,question_order:a.order}});
-            const r=await db.from("mock_test_questions").insert(part);
-            if(r.error)throw r.error;
+            const part=fp.adds.slice(i,i+100).map(a=>{
+              const c=fp.containers[a.to];
+
+              return {
+                mock_test_id:c.id,
+                question_id:a.qid,
+                section_id:c.secId,
+                question_order:a.order
+              };
+            });
+
+            const r=await db
+              .from("mock_test_questions")
+              .insert(part);
+
+            if(r.error) throw r.error;
           }
+
           for(const c of fp.containers){
-            if(c.isNew||!c.needFix)continue;
+            if(c.isNew||!c.needFix) continue;
+
             const n=c.keep.length,d=dur(n);
-            const r1=await db.from("mock_tests").update({duration_minutes:d,total_questions:n}).eq("id",c.m.id);
-            if(r1.error)throw r1.error;
-            if(c.secs.length===1){const r2=await db.from("mock_test_sections").update({duration_minutes:d,question_count:n}).eq("id",c.secs[0].id);if(r2.error)throw r2.error}
+
+            const r1=await db
+              .from("mock_tests")
+              .update({
+                duration_minutes:d,
+                total_questions:n
+              })
+              .eq("id",c.m.id);
+
+            if(r1.error) throw r1.error;
+
+            if(c.secs.length===1){
+              const r2=await db
+                .from("mock_test_sections")
+                .update({
+                  duration_minutes:d,
+                  question_count:n
+                })
+                .eq("id",c.secs[0].id);
+
+              if(r2.error) throw r2.error;
+            }
           }
         }
+
         for(const rn of (fp.renames||[])){
-          const r=await db.from("mock_tests").update({title:rn.title,sort_order:rn.sort}).eq("id",rn.id);
-          if(r.error)throw r.error;
+          const r=await db
+            .from("mock_tests")
+            .update({
+              title:rn.title,
+              sort_order:rn.sort
+            })
+            .eq("id",rn.id);
+
+          if(r.error) throw r.error;
         }
+
         for(const m of fp.dropped){
-          const r1=await db.from("mock_tests").update({is_active:false,total_questions:0}).eq("id",m.id);
-          if(r1.error)throw r1.error;
-          await db.from("mock_test_sections").update({question_count:0}).eq("mock_test_id",m.id);
+          const r1=await db
+            .from("mock_tests")
+            .update({
+              is_active:false,
+              total_questions:0
+            })
+            .eq("id",m.id);
+
+          if(r1.error) throw r1.error;
+
+          await db
+            .from("mock_test_sections")
+            .update({question_count:0})
+            .eq("mock_test_id",m.id);
         }
+
         ok++;
-      }catch(err){out.push(`✕ ${fp.label}: ${err.message} (run Scan again to retry)`)}
+      }catch(err){
+        out.push(`✕ ${fp.label}: ${err.message} (run Scan again to retry)`);
+      }
     }
+
     fmsg(`<b class="ok">${ok} of ${fixPlan.folders.length} chapter folder(s) fixed.</b>\n${esc(out.join("\n"))}`);
   }finally{
-    fixPlan=null;scanBtn.disabled=false;
+    fixPlan=null;
+    scanBtn.disabled=false;
     await reload();
   }
 }
 
 Object.assign(window,{loadSubject,renderTable,toggleAll,generate,scanFix,applyFix,stats,clampPerQ});
+
 let started=false;
+
 window.showDrillTab=function(name){
   const gen=name==="generator";
-  if(gen&&!exams.length){toast("Practice Drill exam load nahi hua");return}
+
+  if(gen&&!exams.length){
+    toast("Practice Drill exam load nahi hua");
+    return;
+  }
+
   $("genView").style.display=gen?"block":"none";
   $("manageView").style.display=gen?"none":"block";
   $("tabGen").className="btn "+(gen?"primary":"secondary");
   $("tabManage").className="btn "+(gen?"secondary":"primary");
-  if(!gen)return;
-  if(!started){started=true;init()}
-  else if($("subject").value)loadSubject(true);
+
+  if(!gen) return;
+
+  if(!started){
+    started=true;
+    init();
+  }else if($("subject").value){
+    loadSubject(true);
+  }
 };
 })();
 
-/* START */
-
 load().catch(e => {
-
   $("authStatus").textContent = "Error";
 
   $("examGrid").innerHTML = `
-
     <div class="empty">
       ${esc(e.message)}
     </div>
-
   `;
 });
-
 </script>
 
 </body>
-  </html>
+</html>
