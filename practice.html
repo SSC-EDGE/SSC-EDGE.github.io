@@ -1592,6 +1592,26 @@ async function loadExams(){
     exams =
       result.data || [];
 
+    /* Exam Pattern is loaded on its own, so it is always available
+       (even when the compatibility fallback above dropped it) */
+    try{
+      const pat = await supabaseClient
+        .from("exams")
+        .select("id,exam_pattern");
+      if(!pat.error && pat.data){
+        const byId = new Map(pat.data.map(x=>[String(x.id),x.exam_pattern]));
+        exams.forEach(e=>{
+          let p = byId.get(String(e.id));
+          if(typeof p === "string"){
+            try{ p = JSON.parse(p); }catch(err){ p = null; }
+          }
+          e.exam_pattern = p || null;
+        });
+      }
+    }catch(err){
+      console.warn("Exam pattern unavailable:",err);
+    }
+
     examsLoaded = true;
 
     renderExams("SSC");
