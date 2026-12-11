@@ -760,6 +760,17 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
   .pd-test-card>.pd-actions{grid-column:2;grid-row:1 / span 4;margin:0;padding:0;align-self:start;flex-wrap:nowrap}
 }
 </style>
+<style id="drill-overflow-fix">
+/* long folder / chapter names must never push the row outside the screen */
+.pd-row{min-width:0}
+.pd-folder-text{min-width:0;flex:1 1 auto}
+.pd-folder-text strong{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-folder-line > strong{flex:1 1 auto}
+@media(max-width:959.98px){
+  .pd-list{grid-template-columns:minmax(0,1fr)}
+  .pd-qcount{font-size:10px;padding:2px 7px}
+}
+</style>
 </head>
 
 <body>
@@ -1851,7 +1862,7 @@ function renderFolders(){
                   ${logo.icon}
                 </div>
 
-                <div>
+                <div class="pd-folder-text">
 
                   <strong>
                     ${esc(
