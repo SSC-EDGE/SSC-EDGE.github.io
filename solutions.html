@@ -478,7 +478,7 @@ html body .brand .brand-edge{font-family:Arial,Helvetica,sans-serif!important; f
 
 <div class="header-actions">
 <select id="attemptSelect" class="attempt-select" aria-label="Select attempt"></select>
-<a class="pause-btn" href="practice.html" style="text-decoration:none;">Back</a>
+<a class="pause-btn" href="practice.html" onclick="sscGoBack();return false" style="text-decoration:none;">Back</a>
 </div>
 
 </div>
@@ -586,6 +586,38 @@ const db=supabase.createClient(
 const params=new URLSearchParams(location.search),
 testId=params.get("test_id")||params.get("id"),
 requestedAttemptId=params.get("attempt_id");
+
+/* ===== BACK BUTTON =====
+   opened from Test History   -> back to Test History
+   opened from Saved Questions -> back to Saved Questions
+   opened from Practice / Practice Drill (or anywhere else) -> back to the mock list
+   this mock belongs to (practice.html / practice-drill.html open that exact list) */
+function sscOrigin(){
+  const key = "ssc-edge-origin-" + testId;
+  let ref = "";
+  try{ ref = new URL(document.referrer).pathname.toLowerCase(); }catch(e){}
+  const from = new URLSearchParams(location.search).get("from");
+  let o = null;
+  if(from === "history" || /test[-_]?history/.test(ref)){
+    o = { type:"history", url: /test[-_]?history/.test(ref) ? document.referrer : "" };
+  }else if(/saved[-_]?questions/.test(ref)){
+    o = { type:"saved", url: document.referrer };
+  }else if(from === "list" || /^\/practice/.test(ref)){
+    o = { type:"list" };
+  }
+  try{
+    if(o) sessionStorage.setItem(key, JSON.stringify(o));
+    else o = JSON.parse(sessionStorage.getItem(key) || "null");
+  }catch(e){}
+  return o || { type:"list" };
+}
+function sscGoBack(){
+  const o = sscOrigin();
+  if(o.type === "history"){ location.href = o.url || "testhistory.html"; return; }
+  if(o.type === "saved"){ location.href = o.url || "saved_questions.html"; return; }
+  location.href = "practice.html" + (testId ? "?open_mock=" + encodeURIComponent(testId) : "");
+}
+sscOrigin();
 
 function preferredLanguage(){
 try{

@@ -340,6 +340,24 @@ body{
   padding:18px 15px;
 }
 
+.start-back{
+  display:inline-flex;
+  align-items:center;
+  margin:0 0 12px;
+  padding:7px 14px;
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:var(--card2);
+  color:var(--purple2);
+  font-size:12px;
+  font-weight:900;
+  cursor:pointer;
+}
+
+.start-back:active{
+  transform:scale(.97);
+}
+
 .start-title{
   margin:0;
   color:var(--text);
@@ -1943,6 +1961,13 @@ html body .brand .brand-edge{font-family:Arial,Helvetica,sans-serif!important; f
     id="startScreen"
     class="start-screen hidden"
   >
+    <button
+      id="startBackBtn"
+      class="start-back"
+      type="button"
+    >
+      ← Back
+    </button>
 
     <h2
       id="startTitle"
@@ -3030,6 +3055,9 @@ async function initializeTest(){
 
   testId = getTestIdFromUrl();
   reattemptRequested = isReattemptRequested();
+
+  /* Analysis / Solutions opened from here must go back to the mock list */
+  try{ sessionStorage.setItem("ssc-edge-origin-" + testId, JSON.stringify({ type:"list" })); }catch(e){}
 
   if(!testId){
 
@@ -4362,22 +4390,22 @@ function resumeTest(){
 
 }
 
+/* The mock list this mock belongs to (practice.html / practice-drill.html open it) */
+function mockListUrl(){
+  if(isSavedMock()) return "saved_questions.html";
+  return "practice.html" + (testId ? "?open_mock=" + encodeURIComponent(testId) : "");
+}
+
+/* Back button of the start page */
+function backFromStart(){
+  window.location.href = mockListUrl();
+}
+
 function backToMocks(){
-
   isPaused = true;
-
   stopAllTimers();
-
   saveLocalProgress();
-
-  /*
-    Change this URL only if your actual
-    mock listing page has another filename.
-  */
-
-  window.location.href =
-    isSavedMock() ? "saved_questions.html" : "practice.html";
-
+  window.location.href = mockListUrl();
 }
 
 /* ==================================================
@@ -5212,6 +5240,11 @@ function setupEventListeners(){
       "click",
       backToMocks
     );
+  $("startBackBtn")
+    ?.addEventListener(
+      "click",
+      backFromStart
+    );
 
   $("previousBtn")
     ?.addEventListener(
@@ -5542,7 +5575,7 @@ function showRetryButtons(timeOver){
   }
 
   add(isSavedMock() ? "Back to Saved Questions" : "Back to Practice", false, () => {
-    window.location.href = isSavedMock() ? "saved_questions.html" : "practice.html";
+    window.location.href = mockListUrl();
   });
 
   document.body.classList.add("submit-failed");

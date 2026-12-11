@@ -4565,6 +4565,84 @@ window.openChapterById =
    START
 ========================================================= */
 
+/* =========================================================
+   OPEN THE MOCK LIST OF A MOCK   (practice.html?open_mock=ID)
+   Used by the Back buttons of Test / Analysis / Solutions:
+   opens exam -> branch -> Full / Sectional -> year / subject,
+   so the user lands on the list where this mock is shown.
+========================================================= */
+async function restoreOpenMock(){
+  const id = new URLSearchParams(location.search).get("open_mock");
+  if(!id) return false;
+  try{ history.replaceState(null,"",location.pathname); }catch(e){}
+
+  const r = await supabaseClient
+    .from("mock_tests")
+    .select("id,exam_id,folder_id")
+    .eq("id",id)
+    .maybeSingle();
+  const t = r && r.data;
+  if(!t) return false;
+
+  if(!examsLoaded){
+    if(!examsLoadPromise) examsLoadPromise = loadExams();
+    await examsLoadPromise;
+  }
+  const exam = exams.find(e=>String(e.id)===String(t.exam_id));
+  if(!exam) return false;
+
+  /* Practice Drill mocks have their own page */
+  if(isPracticeDrillExam(exam)){
+    location.replace("practice-drill.html?open_mock="+encodeURIComponent(id));
+    return true;
+  }
+
+  if(getExamGroup(exam)==="RRB") await openRRB(); else await openSSC();
+  await openExam(exam.id);
+
+  const byId = new Map(examFolders().map(f=>[String(f.id),f]));
+  const chain = [];
+  const seen = new Set();
+  let cur = byId.get(String(t.folder_id));
+  while(cur && !seen.has(String(cur.id))){
+    seen.add(String(cur.id));
+    chain.push(cur);
+    cur = cur.parent_id ? byId.get(String(cur.parent_id)) : null;
+  }
+  if(!chain.length) return true;
+
+  const root = chain[chain.length-1];
+  const kind = folderType(root);
+  const branch = kind==="new" ? "new" : kind==="pyq" ? "pyq" : "custom";
+  openMockBranch(root.id,branch);
+
+  const isFull = f=>{
+    const n = normalize(folderName(f));
+    return folderType(f)==="full" || n==="full" || n==="full mocks";
+  };
+  const isSect = f=>{
+    const n = normalize(folderName(f));
+    return folderType(f)==="sectional" || n==="sectional" || n==="sectional mocks";
+  };
+  const type = chain.some(isSect) ? "sectional" : "full";
+  showMockType(type);
+
+  /* year chip (PYQ full) or subject chip (sectional) */
+  const at = chain.findIndex(type==="sectional" ? isSect : isFull);
+  const chipFolder = at > 0 ? chain[at-1] : null;
+  if(chipFolder){
+    const sel = type==="sectional"
+      ? "#sectionSubjectList .mock-chip"
+      : "#fullMockFolders .mock-chip";
+    const chip = [...document.querySelectorAll(sel)].find(c=>{
+      const m = String(c.getAttribute("onclick")||"").match(/'([^']*)'/);
+      return m && m[1].split(",").includes(String(chipFolder.id));
+    });
+    if(chip) chip.click();
+  }
+  return true;
+}
+
 async function startPracticePage(){
 
   /*
@@ -4598,6 +4676,7 @@ async function startPracticePage(){
     practice.html#ssc
   */
 
+  try{ if(await restoreOpenMock())return; }catch(e){ console.error('Open mock failed',e); }
   try{ if(await restoreRoute())return; }catch(e){ console.error('Route restore failed',e); }
 
   const hash =
