@@ -917,6 +917,15 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
 }
 </style>
 <!-- /ssc-shared -->
+<style id="footer-legal-style">
+.footer-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;margin-top:10px;font-size:12px;font-weight:800}
+.footer-links a{color:#7c3aed;text-decoration:none}
+.footer-links a:hover{text-decoration:underline}
+.footer-note{margin:6px auto 0;max-width:330px;font-size:10.5px;line-height:1.5;font-weight:600}
+:root[data-theme="dark"] .footer-links a{color:#b487ff}
+.footer-copy{margin-top:10px;color:var(--text);font-size:12px;font-weight:800}
+.footer-note{color:var(--muted)}
+</style>
 </head>
 
 <body>
@@ -1208,18 +1217,19 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
 </main>
 
 <footer class="footer-brand">
-
   <div class="footer-main">
     SSC <span class="edge">EDGE</span>
   </div>
-
-  <div class="footer-rights">
-  </div>
-
   <div class="footer-motto">
     LEARN • PRACTICE • IMPROVE
   </div>
-
+  <div class="footer-links">
+    <a href="privacy.html">Privacy Policy</a>
+    <a href="terms.html">Terms &amp; Conditions</a>
+    <a href="https://t.me/SscEdge_bot" target="_blank" rel="noopener noreferrer">Contact</a>
+  </div>
+  <div class="footer-copy">&copy; 2026 SSC EDGE. All rights reserved.</div>
+  <div class="footer-note">SSC EDGE is an independent practice platform and is not affiliated with or endorsed by the Staff Selection Commission.</div>
 </footer>
 
 <nav class="bottom-nav">
@@ -1534,29 +1544,21 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
         <div class="about-title">
           About SSC EDGE
         </div>
-
-        SSC EDGE is a dedicated learning platform designed to help SSC aspirants prepare smarter and more effectively.
-
+        SSC EDGE is a learning platform made for SSC aspirants who want to prepare in a smarter, more organised way, with everything they need in one place.
         <br><br>
-
-        It brings study material, notes, e-books, video classes, and practice resources together in one place.
-
+        <b>What you get</b>
+        <br>📚 Study material: subject-wise notes and e-books
+        <br>🎬 Video classes: learn every concept step by step
+        <br>📝 Mock tests: full mocks, sectional mocks and live mocks
+        <br>🎯 Practice Drill: chapter-wise practice to build strong basics
+        <br>📊 Analysis and solutions: see where you stand and learn from every question
+        <br>🔖 Saved questions: keep the questions you want to revise
         <br><br>
-
-        The platform focuses on making preparation simple, organised, and easy to access.
-
+        Our idea is simple: <b>Learn • Practice • Improve</b>. Learn the concept, practise it regularly, then improve with every mock.
         <br><br>
-
-        Students can study subject-wise and strengthen their concepts through regular practice.
-
+        Study smart, stay consistent, and let SSC EDGE be with you all the way to your goal. 🚀
         <br><br>
-
-        SSC EDGE is built around the idea of Learn • Practice • Improve.
-
-        <br><br>
-
-        Study smart, practice consistently, and keep improving with SSC EDGE. 🚀📚
-
+        <span style="font-size:11px;opacity:.75">SSC EDGE is an independent platform and is not affiliated with the Staff Selection Commission.</span>
       </div>
 
       <button
@@ -1591,7 +1593,7 @@ const db =
   );
 
 const YOUTUBE_URL =
-  "https://youtube.com/@sscedge07?si=G3GngIGL79XRy3PK";
+  "https://youtube.com/@edge_ssc?si=2JWbVJB83Ej15Zeh";
 
 function $(id){
   return document.getElementById(id);

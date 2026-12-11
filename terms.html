@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+document.documentElement.dataset.theme = localStorage.getItem("ssc-edge-theme") || "light";
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Terms &amp; Conditions - SSC EDGE</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#faf8fc;--card:#ffffff;--text:#191525;--muted:#6f6679;--border:#e6dfeb;--accent:#7c3aed}
+:root[data-theme="dark"]{--bg:#140c1c;--card:#1a1024;--text:#ffffff;--muted:#b5acc0;--border:#352640;--accent:#b487ff}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;line-height:1.7}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px 40px}
+.back{display:inline-block;margin-bottom:14px;color:var(--accent);font-size:14px;font-weight:800;text-decoration:none}
+.card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:22px 20px}
+h1{margin:0 0 4px;font-size:24px}
+.upd{margin:0 0 18px;color:var(--muted);font-size:12px}
+h2{margin:22px 0 6px;font-size:16px;color:var(--accent)}
+p,li{font-size:14px;color:var(--text)}
+p{margin:0 0 10px}
+ul{margin:0 0 10px;padding-left:20px}
+a{color:var(--accent)}
+.foot{margin-top:18px;text-align:center;color:var(--muted);font-size:12px}
+.foot a{margin:0 8px;font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="back" href="home.html" onclick="return goBack()">&larr; Back</a>
+<div class="card">
+<h1>Terms &amp; Conditions</h1>
+<p class="upd">Last updated: 11 December 2026</p>
+<p>Welcome to SSC EDGE. By using this website you agree to these Terms &amp; Conditions. If you do not agree, please do not use SSC EDGE.</p>
+
+<h2>1. About SSC EDGE</h2>
+<p>SSC EDGE is an independent learning and practice platform for SSC exam preparation. It is <b>not affiliated with, endorsed by or connected to the Staff Selection Commission</b> or any government body.</p>
+
+<h2>2. Your account</h2>
+<ul>
+<li>You sign in with your Google account. Keep your account secure; you are responsible for activity on it.</li>
+<li>Give correct information and do not use another person's account.</li>
+</ul>
+
+<h2>3. Use of content</h2>
+<ul>
+<li>Mocks, questions, solutions, notes, videos, design and software on SSC EDGE are for your <b>personal, non-commercial</b> preparation.</li>
+<li>You may not copy, record, download, share, resell or publish our content without written permission.</li>
+<li>Names such as "SSC" and exam names belong to their respective owners and are used only to describe the exams we help you prepare for.</li>
+</ul>
+
+<h2>4. Fair use</h2>
+<ul>
+<li>Do not cheat, share live test questions during a live window, use bots or scrapers, or try to break, overload or gain unauthorised access to the service.</li>
+<li>We may limit or close accounts that misuse SSC EDGE.</li>
+</ul>
+
+<h2>5. Accuracy and results</h2>
+<p>We work to keep questions, answers and solutions correct, but mistakes can happen. Content is for practice and learning. We do not promise any exam result, rank or selection.</p>
+
+<h2>6. Availability</h2>
+<p>We may change, pause or remove features, and the service may be unavailable at times for maintenance or technical reasons.</p>
+
+<h2>7. Third-party services</h2>
+<p>SSC EDGE uses services such as Google sign-in, Supabase, Cloudflare, YouTube and Telegram. Their own terms and policies apply when you use them.</p>
+
+<h2>8. Limitation of liability</h2>
+<p>SSC EDGE is provided "as is". To the extent allowed by law, we are not liable for any loss arising from your use of the platform or from interruptions, errors or data loss.</p>
+
+<h2>9. Privacy</h2>
+<p>Please read our <a href="privacy.html">Privacy Policy</a> to see how we handle your information.</p>
+
+<h2>10. Changes to these terms</h2>
+<p>We may update these terms from time to time. The date at the top shows the latest version. Continuing to use SSC EDGE means you accept the updated terms.</p>
+
+<h2>11. Governing law</h2>
+<p>These terms are governed by the laws of India.</p>
+
+<h2>12. Contact us</h2>
+<p>Questions about these terms? Contact us on Telegram: <a href="https://t.me/SscEdge_bot" target="_blank" rel="noopener noreferrer">SSC EDGE Support</a>.</p>
+</div>
+<div class="foot">
+<a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a><a href="https://t.me/SscEdge_bot" target="_blank" rel="noopener noreferrer">Contact</a>
+<div style="margin-top:8px">&copy; 2026 SSC EDGE. All rights reserved.</div>
+</div>
+</div>
+<script>
+function goBack(){
+  try{
+    var r = document.referrer ? new URL(document.referrer) : null;
+    if(r && r.origin === location.origin && history.length > 1){ history.back(); return false; }
+  }catch(e){}
+  return true;
+}
+</script>
+</body>
+</html>
