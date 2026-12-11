@@ -32,6 +32,19 @@ body{padding-bottom:60px}
 .empty{text-align:center;color:var(--p-muted);padding:44px 10px;font-size:14px;line-height:1.7}
 .note{font-size:11.5px;color:var(--p-muted);margin-top:18px;line-height:1.6;text-align:center}
 
+/* ===== 2 clips: Live Mocks / Attempted ===== */
+.live-tabs{display:flex;gap:8px;margin:0 0 6px}
+.live-tab{flex:1;min-height:40px;border:1px solid var(--p-border);border-radius:12px;background:var(--p-card2);color:var(--p-muted);font-family:inherit;font-size:12px;font-weight:900;letter-spacing:.3px;cursor:pointer}
+.live-tab.active{background:#7c3aed;border-color:#7c3aed;color:#fff}
+.card.done{border-color:var(--p-border)}
+.badge.ok{background:#22c55e;color:#fff}
+.meta .m2{display:flex;flex-wrap:wrap;gap:2px 18px}
+.meta .m2 span{white-space:nowrap}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn.pri{background:#7c3aed}
+.btn.sec{background:var(--p-card);color:var(--p-text);border:1px solid var(--p-border)}
+@media(min-width:960px){.live-tabs{max-width:520px;gap:12px}.live-tab{min-height:46px;font-size:13px}}
+
 /* ===== Back button (mobile + desktop) ===== */
 .ssc-back{display:inline-block; margin:0 0 14px; font-size:14px; font-weight:800; color:var(--purple,#8b45ee); text-decoration:none;}
 .d-top,.d-foot{display:none;}
@@ -244,9 +257,13 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
       <rect class="cap" x="2.5" y="1" width="19" height="3.2" rx="1.4"/>
       <rect class="cap" x="2.5" y="27.8" width="19" height="3.2" rx="1.4"/>
     </svg> Live Tests</h1>
-  <p class="page-subtitle">All live and upcoming mock tests</p>
+  <p class="page-subtitle" id="pageSub">All live and upcoming mock tests</p>
+  <div class="live-tabs" id="liveTabs">
+    <button type="button" class="live-tab active" data-tab="live">Live Mocks</button>
+    <button type="button" class="live-tab" data-tab="attempted">Attempted</button>
+  </div>
   <div id="app"><div class="empty">Loading…</div></div>
-  <div class="note">Analysis and solutions open after the live window ends.</div>
+  <div class="note" id="liveNote">Analysis and solutions open after the live window ends.</div>
 </main>
 <footer class="d-foot">
   <h2>SSC <span>EDGE</span></h2>
@@ -257,6 +274,7 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
 const db=supabase.createClient("https://dvvyoygahzzbnpqrfhen.supabase.co","sb_publishable_2uiQtIIUylApCJSCpnaDkg_Ihh09v8s");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let tests=[],exams=[],done=new Set(),timer=null;
+let tab=location.hash==="#attempted"?"attempted":"live",attempted=null;
 async function load(){
   try{
     await SSCLive.sync(db);
@@ -266,7 +284,7 @@ async function load(){
       db.from("exams").select("id,name,stage")
     ]);
     if(t.error)throw t.error;
-    tests=t.data||[];exams=e.data||[];done=new Set();
+    tests=t.data||[];exams=e.data||[];done=new Set();attempted=null;
     if(tests.length){
       try{
         const u=await db.auth.getUser(),uid=u?.data?.user?.id;
@@ -292,9 +310,61 @@ function card(t){
     <div class="meta">${ex?esc(ex.name+(ex.stage?" · "+ex.stage:""))+"<br>":""}⏱ ${t.duration_minutes||0} min · 📝 ${t.total_questions||0} questions<br>
     ${esc(SSCLive.fmt(t.live_start))} → ${esc(SSCLive.fmt(t.live_end))}${st==="live"?"<br>Ends in "+SSCLive.left(new Date(t.live_end)-now):""}</div>${act}</div>`;
 }
+/* previous live mocks (window ended) that this user attempted */
+async function loadAttempted(){
+  try{
+    const u=await db.auth.getUser(),uid=u?.data?.user?.id;
+    if(!uid){attempted={guest:true,items:[]};return}
+    const a=await db.from("test_attempts").select("id,mock_test_id,completed_at").eq("user_id",uid).not("completed_at","is",null).order("completed_at",{ascending:false});
+    if(a.error)throw a.error;
+    const latest=new Map();
+    (a.data||[]).forEach(x=>{const k=String(x.mock_test_id);if(!latest.has(k))latest.set(k,x)});
+    const ids=[...latest.keys()];
+    let rows=[];
+    for(let i=0;i<ids.length;i+=100){
+      const r=await db.from("mock_tests").select("id,exam_id,title,duration_minutes,total_questions,is_live,live_start,live_end").eq("is_live",true).in("id",ids.slice(i,i+100));
+      if(r.error)throw r.error;
+      rows=rows.concat(r.data||[]);
+    }
+    const items=rows.filter(t=>SSCLive.state(t)==="ended")
+      .sort((x,y)=>new Date(y.live_end)-new Date(x.live_end))
+      .map(t=>({t,a:latest.get(String(t.id))}));
+    attempted={items};
+  }catch(err){attempted={error:err.message||String(err),items:[]}}
+}
+function attemptedCard(x){
+  const t=x.t,a=x.a,ex=exams.find(e=>String(e.id)===String(t.exam_id));
+  const q="test_id="+encodeURIComponent(t.id)+"&attempt_id="+encodeURIComponent(a.id);
+  return `<div class="card done"><span class="badge ok">ATTEMPTED ✓</span>
+    <h3>${esc(t.title||"Live Test")}</h3>
+    <div class="meta">${ex?esc(ex.name+(ex.stage?" · "+ex.stage:""))+"<br>":""}<div class="m2"><span>⏱ Time ${t.duration_minutes||0} min</span><span>📝 Questions ${t.total_questions||0}</span></div>
+    Live: ${esc(SSCLive.fmt(t.live_start))} → ${esc(SSCLive.fmt(t.live_end))}<br>Attempted: ${esc(SSCLive.fmt(a.completed_at))}</div>
+    <div class="acts"><a class="btn pri" href="analysis.html?${q}">View Analysis</a><a class="btn sec" href="solutions.html?${q}">View Solutions</a></div></div>`;
+}
+function renderAttempted(){
+  const box=document.getElementById("app");
+  if(!attempted){box.innerHTML='<div class="empty">Loading…</div>';loadAttempted().then(render);return}
+  if(attempted.guest){box.innerHTML='<div class="empty">Sign in to see the live mocks you attempted.</div>';return}
+  if(attempted.error){box.innerHTML='<div class="empty">Could not load attempted live mocks.<br>'+esc(attempted.error)+'</div>';return}
+  if(!attempted.items.length){box.innerHTML='<div class="empty">✅ No attempted live mocks yet.<br>Live mocks you attempt will appear here after the live window ends.</div>';return}
+  box.innerHTML=attempted.items.map(attemptedCard).join("");
+}
+function setTab(t){
+  tab=t;
+  try{history.replaceState(null,"",t==="attempted"?"#attempted":location.pathname+location.search)}catch(_){}
+  render();
+}
+document.getElementById("liveTabs").addEventListener("click",e=>{
+  const b=e.target.closest("[data-tab]");
+  if(b&&b.dataset.tab!==tab)setTab(b.dataset.tab);
+});
 function render(){
   const live=tests.filter(t=>SSCLive.state(t)==="live"),up=tests.filter(t=>SSCLive.state(t)==="upcoming");
   document.getElementById("hourglass").classList.toggle("running",live.length>0);
+  document.querySelectorAll("#liveTabs .live-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+  document.getElementById("pageSub").textContent=tab==="attempted"?"Your previous live mocks":"All live and upcoming mock tests";
+  document.getElementById("liveNote").style.display=tab==="attempted"?"none":"";
+  if(tab==="attempted"){renderAttempted();return}
   if(!live.length&&!up.length){
     document.getElementById("app").innerHTML='<div class="empty">🕐 No live tests right now.<br>Check back soon — new live mocks are announced here.</div>';return;
   }
