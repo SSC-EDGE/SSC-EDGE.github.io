@@ -851,6 +851,18 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
 }
 </style>
 <!-- /ssc-shared -->
+<style id="mock-row-style">
+/* time + questions on ONE line */
+.test-info{display:flex;flex-wrap:wrap;gap:2px 18px}
+.test-info span{white-space:nowrap}
+/* desktop: one mock per row, buttons on the right side of the mock name line */
+@media(min-width:960px){
+  .test-list{grid-template-columns:1fr !important}
+  .test-card{display:grid !important;grid-template-columns:minmax(0,1fr) auto;column-gap:24px;align-items:start}
+  .test-card>*{grid-column:1}
+  .test-card>.test-actions{grid-column:2;grid-row:1 / span 4;margin:0;padding:0;align-self:start;flex-wrap:nowrap;justify-content:flex-end}
+}
+</style>
 </head>
 
 <body>
@@ -3874,23 +3886,8 @@ async function renderTests(
           }
 
           <div class="test-info">
-
-            ⏱
-            ${escapeHtml(
-              test.duration_minutes ||
-              "-"
-            )}
-            minutes
-
-            <br>
-
-            📝
-            ${escapeHtml(
-              test.total_questions ||
-              "-"
-            )}
-            questions
-
+            <span>⏱ Time ${escapeHtml(test.duration_minutes || "-")} min</span>
+            <span>📝 Questions ${escapeHtml(test.total_questions || "-")}</span>
           </div>
 
           <div
@@ -4318,23 +4315,8 @@ async function renderChapterTests(
           </div>
 
           <div class="test-info">
-
-            ⏱
-            ${escapeHtml(
-              test.duration_minutes ||
-              "-"
-            )}
-            minutes
-
-            <br>
-
-            📝
-            ${escapeHtml(
-              test.total_questions ||
-              "-"
-            )}
-            questions
-
+            <span>⏱ Time ${escapeHtml(test.duration_minutes || "-")} min</span>
+            <span>📝 Questions ${escapeHtml(test.total_questions || "-")}</span>
           </div>
 
           <div

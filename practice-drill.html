@@ -748,6 +748,18 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
 }
 </style>
 <!-- /ssc-shared -->
+<style id="drill-card-style">
+.pd-test-meta2{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:2px}
+.pd-test-meta2 span{white-space:nowrap}
+.pd-qcount{margin-left:auto;flex-shrink:0;padding:3px 9px;border-radius:99px;background:rgba(124,58,237,.16);color:var(--pd-purple2);font-size:11px;font-weight:800;white-space:nowrap}
+@media(min-width:960px){
+  .pd-qcount{font-size:12px;padding:4px 11px}
+  .pd-list.pd-test-list{grid-template-columns:1fr}
+  .pd-test-card{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:24px;align-items:start;height:auto}
+  .pd-test-card>*{grid-column:1}
+  .pd-test-card>.pd-actions{grid-column:2;grid-row:1 / span 4;margin:0;padding:0;align-self:start;flex-wrap:nowrap}
+}
+</style>
 </head>
 
 <body>
@@ -1851,8 +1863,8 @@ function renderFolders(){
                   <small>
                     ${folderHint(f)}
                   </small>
-
                 </div>
+                ${qCountHtml(f)}
 
               </div>
 
@@ -1883,6 +1895,21 @@ function renderFolders(){
 /* ==================================================
    FOLDER HINT
    ================================================== */
+
+/* total questions inside a folder (all its tests, including sub folders) */
+function folderQuestionTotal(f){
+  const ids = [String(f.id)].concat(descendantFolderIds(f.id));
+  let n = 0;
+  ids.forEach(id => folderTests(id).forEach(t => { n += Number(t.total_questions) || 0; }));
+  return n;
+}
+
+function qCountHtml(f){
+  const n = folderQuestionTotal(f);
+  return n > 0
+    ? `<span class="pd-qcount">${n} ${n === 1 ? "Question" : "Questions"}</span>`
+    : "";
+}
 
 function folderHint(f){
 
@@ -2118,6 +2145,7 @@ async function renderFolderContents(){
                       c.name
                     )}
                   </strong>
+                  ${qCountHtml(c)}
 
                 </div>
 
@@ -2285,10 +2313,8 @@ function renderTestList(ts){
         <h2>
           Available Tests
         </h2>
-
       </div>
-
-      <div class="pd-list">
+      <div class="pd-list pd-test-list">
 
         ${
           ts.map(t => {
@@ -2450,18 +2476,10 @@ function renderTestList(ts){
                       t.description ||
                       "Practice Test"
                     )}
-
-                    <br>
-
-                    ⏱
-                    ${t.duration_minutes || 0}
-                    min
-
-                    &nbsp; · &nbsp;
-
-                    📝
-                    ${t.total_questions || 0}
-                    questions
+                    <div class="pd-test-meta2">
+                      <span>⏱ Time ${t.duration_minutes || 0} min</span>
+                      <span>📝 Questions ${t.total_questions || 0}</span>
+                    </div>
 
                   </div>
 
