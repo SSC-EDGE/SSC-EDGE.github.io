@@ -22,6 +22,8 @@ label{display:block;color:var(--muted);font-size:12px;font-weight:800;margin:12p
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.form-actions{display:flex;gap:8px;margin-top:15px}
 .note{background:#241b31;color:#d6c9e8;padding:11px;border-radius:10px;font-size:12px;line-height:1.5;margin:12px 0}
 .empty{text-align:center;padding:20px;color:var(--muted);border:1px dashed var(--border);border-radius:10px;font-size:13px}
+select{width:100%;background:#100b19;border:1px solid var(--border);border-radius:9px;color:#fff;padding:12px;font-size:14px;outline:none}
+select.lvl{width:auto;padding:7px 9px;font-size:12px;font-weight:800;border-radius:9px;background:#302044}
 .hidden{display:none!important}
 @media(max-width:520px){main{padding:18px 11px}.form-grid{grid-template-columns:1fr}.item{align-items:flex-start}.actions{justify-content:flex-end}}
 </style><script src="admin-nav.js"></script>
@@ -30,7 +32,7 @@ label{display:block;color:var(--muted);font-size:12px;font-weight:800;margin:12p
 <header><div class="row"><button class="back" id="backHome">‹</button><div><div class="brand">SSC <span>EDGE</span></div><div class="muted">Typing Management</div></div></div><button class="secondary" id="refresh">↻ Refresh</button></header>
 <main>
 <h1 class="title">Typing Test Admin</h1><p class="sub">Manage typing exams and each exam's independent mock tests.</p>
-<div class="note">Manage typing exams, mocks, duration, keystrokes and the passage candidates must type. Run typing-passage-migration.sql once in Supabase before saving passages. Existing practice exams and mock tests are not modified.</div>
+<div class="note">Manage typing exams, mocks, duration, keystrokes and the passage candidates must type. Run typing-passage-migration.sql once in Supabase before saving passages, and typing-level-migration.sql once before using Easy / Medium / Hard levels. Existing practice exams and mock tests are not modified.</div>
 <section class="panel">
 <div class="row"><div><h2>Exams</h2><div class="muted">Add, edit, delete and reorder exams.</div></div><button class="primary" id="addExam">+ Add Exam</button></div>
 <div id="examList" class="list"><div class="empty">Loading...</div></div>
@@ -43,6 +45,7 @@ label{display:block;color:var(--muted);font-size:12px;font-weight:800;margin:12p
 <h2>Import Mocks from .txt</h2>
 <div class="note">Each paragraph in the file becomes one typing mock in the selected exam. Separate paragraphs by a blank line, or put each paragraph on its own line. Lines like "Passage 1" are ignored. Timer is applied to every mock.</div>
 <div class="form-grid"><div><label>Timer (minutes)</label><input id="impDuration" type="number" min="1" max="240" value="15"></div><div><label>Keystrokes (blank = paragraph length)</label><input id="impKeys" type="number" min="1" max="100000" placeholder="Auto"></div></div>
+<label>Level for all imported mocks</label><select id="impLevel"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select>
 <label>Mock name prefix (auto from exam name, you can edit)</label><input id="impPrefix" maxlength="80" placeholder="e.g. CGL TYPING TEST">
 <label>Choose .txt file</label><input id="importFile" type="file" accept=".txt,text/plain">
 <div id="importPreview" class="muted" style="margin-top:12px;line-height:1.6"></div>
@@ -56,6 +59,7 @@ label{display:block;color:var(--muted);font-size:12px;font-weight:800;margin:12p
 <div id="mockFields" class="hidden">
 <label>Mock name</label><input id="mockName" maxlength="100" placeholder="e.g. TYPING MOCK TEST 01">
 <div class="form-grid"><div><label>Time (minutes)</label><input id="mockDuration" type="number" min="1" max="240" value="10"></div><div><label>Keystrokes</label><input id="mockKeystrokes" type="number" min="1" max="100000" value="2000"></div></div>
+<label>Level</label><select id="mockLevel"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select>
  <label>Typing passage</label><textarea id="mockPassage" rows="9" maxlength="30000" placeholder="Paste the passage candidates will type..." style="width:100%;resize:vertical;background:#100b19;border:1px solid var(--border);border-radius:9px;color:#fff;padding:12px;font:14px/1.6 Arial,sans-serif;outline:none"></textarea>
 </div>
 <div class="form-actions"><button class="primary" id="saveForm">Save</button><button class="secondary" id="cancelForm">Cancel</button></div>
@@ -111,8 +115,9 @@ async function loadMocks(){
  const {data,error}=await db.from("typing_mocks").select("*").eq("exam_id",selectedExam.id).order("sort_order").order("created_at");
  if(error){$("mockList").innerHTML='<div class="empty">Unable to load mocks.</div>';console.error(error);return;}
  if(!data.length){$("mockList").innerHTML='<div class="empty">No mocks for this exam yet.</div>';return;}
- $("mockList").innerHTML=data.map((m,i)=>`<div class="item"><div class="item-info"><div class="item-name">${esc(m.name)}</div><div class="item-meta">${m.duration_minutes} min · ${Number(m.keystrokes).toLocaleString()} keystrokes · ${m.is_active?"Visible":"Hidden"}</div></div><div class="actions"><button class="secondary" data-act="up" data-id="${m.id}" ${i===0?"disabled":""}>↑</button><button class="secondary" data-act="down" data-id="${m.id}" ${i===data.length-1?"disabled":""}>↓</button><button class="secondary" data-act="toggle" data-id="${m.id}">${m.is_active?"Hide":"Show"}</button><button class="secondary" data-act="edit" data-id="${m.id}">Edit</button><button class="danger" data-act="delete" data-id="${m.id}">Delete</button></div></div>`).join("");
+ $("mockList").innerHTML=data.map((m,i)=>`<div class="item"><div class="item-info"><div class="item-name">${esc(m.name)}</div><div class="item-meta">${m.duration_minutes} min · ${Number(m.keystrokes).toLocaleString()} keystrokes · ${m.is_active?"Visible":"Hidden"} · ${String(m.level||"medium").toUpperCase()}</div></div><div class="actions"><select class="lvl" data-id="${m.id}" title="Level">${["easy","medium","hard"].map(l=>`<option value="${l}" ${(m.level||"medium")===l?"selected":""}>${l[0].toUpperCase()+l.slice(1)}</option>`).join("")}</select><button class="secondary" data-act="up" data-id="${m.id}" ${i===0?"disabled":""}>↑</button><button class="secondary" data-act="down" data-id="${m.id}" ${i===data.length-1?"disabled":""}>↓</button><button class="secondary" data-act="toggle" data-id="${m.id}">${m.is_active?"Hide":"Show"}</button><button class="secondary" data-act="edit" data-id="${m.id}">Edit</button><button class="danger" data-act="delete" data-id="${m.id}">Delete</button></div></div>`).join("");
  $("mockList").querySelectorAll("button").forEach(b=>b.onclick=()=>mockAction(b.dataset.act,b.dataset.id,data));
+ $("mockList").querySelectorAll("select.lvl").forEach(sel=>sel.onchange=async()=>{const r=await db.from("typing_mocks").update({level:sel.value}).eq("id",sel.dataset.id);if(r.error)alert("Level update failed: "+r.error.message+" (run typing-level-migration.sql once)");await loadMocks();});
 }
 async function mockAction(act,id,data){
  const i=data.findIndex(m=>m.id===id),m=data[i];if(!m)return;
@@ -131,7 +136,7 @@ function showForm(type,item=null){
  $("formPanel").classList.remove("hidden");$("examFields").classList.toggle("hidden",type!=="exam");$("mockFields").classList.toggle("hidden",type!=="mock");
  $("formTitle").textContent=(item?"Edit ":"Add ")+(type==="exam"?"Exam":"Mock");
  if(type==="exam")$("examName").value=item?.name||"";
- else{$("mockName").value=item?.name||"";$("mockDuration").value=item?.duration_minutes??10;$("mockKeystrokes").value=item?.keystrokes??2000;$("mockPassage").value=item?.passage_text||"";}
+ else{$("mockName").value=item?.name||"";$("mockDuration").value=item?.duration_minutes??10;$("mockKeystrokes").value=item?.keystrokes??2000;$("mockLevel").value=item?.level||"medium";$("mockPassage").value=item?.passage_text||"";}
  $("formPanel").scrollIntoView({behavior:"smooth"});
 }
 function hideForm(){$("formPanel").classList.add("hidden");editingId=null;}
@@ -145,7 +150,7 @@ async function saveForm(){
   if(!selectedExam)return alert("Select an exam first.");
   const name=$("mockName").value.trim(),duration=Number($("mockDuration").value),keys=Number($("mockKeystrokes").value),passage=$("mockPassage").value.trim();
   if(!name||duration<1||keys<1||!passage)return alert("Enter mock name, valid time/keystrokes and typing passage.");
-  const payload={name,duration_minutes:duration,keystrokes:keys,passage_text:passage};
+  const payload={name,duration_minutes:duration,keystrokes:keys,passage_text:passage,level:$("mockLevel").value};
   if(editingId){({error}=await db.from("typing_mocks").update(payload).eq("id",editingId));}
   else{const {count}=await db.from("typing_mocks").select("id",{count:"exact",head:true}).eq("exam_id",selectedExam.id);payload.exam_id=selectedExam.id;payload.sort_order=(count||0)+1;({error}=await db.from("typing_mocks").insert(payload));}
  }
@@ -195,7 +200,7 @@ $("importGo").onclick=async()=>{
  const {count,error:ce}=await db.from("typing_mocks").select("id",{count:"exact",head:true}).eq("exam_id",selectedExam.id);
  if(ce){alert("Import failed: "+ce.message);$("importGo").textContent="Import";$("importGo").disabled=false;return;}
  const start=count||0;
- const rows=paras.map((p,i)=>({exam_id:selectedExam.id,name:prefix+" "+String(start+i+1).padStart(2,"0"),duration_minutes:duration,keystrokes:keysRaw?Number(keysRaw):p.length,passage_text:p,sort_order:start+i+1}));
+ const rows=paras.map((p,i)=>({exam_id:selectedExam.id,name:prefix+" "+String(start+i+1).padStart(2,"0"),duration_minutes:duration,keystrokes:keysRaw?Number(keysRaw):p.length,passage_text:p,level:$("impLevel").value,sort_order:start+i+1}));
  for(let i=0;i<rows.length;i+=50){
   const {error}=await db.from("typing_mocks").insert(rows.slice(i,i+50));
   if(error){alert("Import stopped after "+i+" mock(s): "+error.message);$("importGo").textContent="Import";$("importGo").disabled=false;await loadMocks();return;}

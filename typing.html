@@ -60,6 +60,17 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
 .start-btn{min-height:38px;padding:0 20px;border-radius:9px;border:1px solid var(--purple);background:var(--purple);color:#fff;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer}
 .start-btn.result-btn{background:var(--card2);color:var(--purple2);border-color:var(--border)}
 
+/* level cards */
+.level-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 20px}
+.level-tabs:empty{display:none}
+.level-card{padding:12px 8px;text-align:center;border:1px solid var(--border);border-radius:13px;background:var(--card);color:var(--text);font-family:inherit;cursor:pointer;transition:border-color .15s,transform .15s}
+.level-card b{display:block;font-size:14px;font-weight:900}
+.level-card small{display:block;margin-top:4px;font-size:11px;font-weight:800;color:var(--muted)}
+.level-card.easy b{color:#1fa35c}.level-card.medium b{color:#d98a00}.level-card.hard b{color:#e0483f}
+.level-card:hover{border-color:var(--purple)}
+.level-card.active{background:var(--card2);border-width:2px;padding:11px 7px}
+.level-card.easy.active{border-color:#1fa35c}.level-card.medium.active{border-color:#d98a00}.level-card.hard.active{border-color:#e0483f}
+
 /* mode popup */
 .mode-modal{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:18px;background:#000b}
 .mode-box{position:relative;width:min(430px,100%);padding:22px;border-radius:18px;background:var(--card);color:var(--text);border:1px solid var(--border);box-shadow:0 18px 60px #0006}
@@ -110,13 +121,18 @@ body{display:flex;flex-direction:column;min-height:100vh;padding:0}
 .exam-card:hover{transform:translateY(-3px)}
 .exam-card h3{font-size:18px}
 .exam-card p{font-size:13px}
-.mock-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-.mock-card{padding:22px;gap:16px}
+.mock-list{grid-template-columns:minmax(0,1fr);gap:14px}
+.mock-card{padding:20px 24px;gap:18px;align-items:center}
 .mock-icon{width:52px;height:52px;font-size:26px}
 .mock-main h3{font-size:18px}
 .mock-meta{font-size:14px}
 .attempt-info{font-size:13px}
-.mock-actions{padding-top:16px}
+.mock-main{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:28px;align-items:center;align-self:center}
+.mock-main h3,.mock-main .mock-meta,.mock-main .attempt-info{grid-column:1}
+.mock-main .mock-actions{grid-column:2;grid-row:1 / span 3;margin:0;padding:0;flex-wrap:nowrap;justify-content:flex-end;align-self:center}
+.level-tabs{gap:16px;margin-bottom:26px}
+.level-card{padding:16px 10px}.level-card.active{padding:15px 9px}
+.level-card b{font-size:18px}.level-card small{font-size:13px}
 .start-btn{min-height:42px;font-size:13px}
 .home-footer{display:block;text-align:center;padding:32px 20px;background:var(--card);border-top:1px solid var(--border)}
 .home-footer h2{margin:0;font-size:19px;font-weight:800}
@@ -318,6 +334,7 @@ d="M21.6 3.5 18.4 20c-.2 1-.8 1.4-1.6.9l-4.8-3.6-2.4 2.3c-.3.3-.5.5-.9.5l.3-4.9 
 <div class="back" id="backBtn">← Back</div>
 <h1 class="page-title" id="examHeading">Typing Mocks</h1>
 <p class="page-subtitle">Select a mock test to begin.</p>
+<div id="levelTabs" class="level-tabs"></div>
 <div class="section-title">AVAILABLE MOCKS</div>
 <div id="mockList" class="mock-list"></div>
 </section>
@@ -359,25 +376,50 @@ async function typingIds(){
  const ids=window.SSCGuest?await window.SSCGuest.typingIds():[];
  return ids.length?ids:[localStorage.getItem("ssc_edge_typing_candidate_id")||candidateId];
 }
+const LEVELS=[["easy","Easy"],["medium","Medium"],["hard","Hard"]];
+let mockData=[],attemptMap={},attemptCount={},currentLevel="easy",hasLevels=true;
+const lvlOf=m=>{const l=String(m.level||"medium").toLowerCase();return LEVELS.some(x=>x[0]===l)?l:"medium";};
+const lvlKey=()=>"ssc_typing_level_"+(selectedExam?selectedExam.id:"");
 async function openExam(exam){
  selectedExam=exam;$("examHeading").textContent=exam.name;$("examScreen").classList.add("hidden");$("mockScreen").classList.remove("hidden");
- const list=$("mockList");list.innerHTML='<div class="empty">Loading mocks...</div>';
- const {data,error}=await db.from("typing_mocks").select("id,name,duration_minutes,keystrokes").eq("exam_id",exam.id).eq("is_active",true).order("sort_order").order("created_at");
+ const list=$("mockList");$("levelTabs").innerHTML="";list.innerHTML='<div class="empty">Loading mocks...</div>';
+ const q=cols=>db.from("typing_mocks").select(cols).eq("exam_id",exam.id).eq("is_active",true).order("sort_order").order("created_at");
+ hasLevels=true;
+ let res=await q("id,name,duration_minutes,keystrokes,level");
+ if(res.error){hasLevels=false;res=await q("id,name,duration_minutes,keystrokes");} /* level column not added yet */
+ const {data,error}=res;
  if(error){list.innerHTML='<div class="empty">Unable to load mocks.</div>';console.error(error);return;}
  if(!data.length){list.innerHTML='<div class="empty">No mocks added for this exam yet.</div>';return;}
- const attemptMap={},attemptCount={};
+ attemptMap={};attemptCount={};
  {
   const ids=data.map(m=>m.id);
   const {data:rows,error:attemptError}=await db.from("typing_attempts").select("id,mock_id,created_at,candidate_id").in("candidate_id",await typingIds()).in("mock_id",ids).order("created_at",{ascending:false});
   if(!attemptError)(rows||[]).forEach(r=>{if(!attemptMap[r.mock_id])attemptMap[r.mock_id]=r;attemptCount[r.mock_id]=(attemptCount[r.mock_id]||0)+1;});
  }
- list.innerHTML=data.map(m=>{
+ mockData=data;
+ if(hasLevels){
+  let saved="";try{saved=sessionStorage.getItem(lvlKey())||"";}catch(e){}
+  const has=l=>mockData.some(m=>lvlOf(m)===l);
+  currentLevel=(saved&&has(saved))?saved:((LEVELS.find(x=>has(x[0]))||LEVELS[0])[0]);
+ }
+ renderLevels();renderMocks();
+}
+function renderLevels(){
+ const box=$("levelTabs");
+ if(!hasLevels){box.innerHTML="";return;}
+ box.innerHTML=LEVELS.map(([k,label])=>{const n=mockData.filter(m=>lvlOf(m)===k).length;return `<button type="button" class="level-card ${k}${k===currentLevel?" active":""}" data-level="${k}"><b>${label}</b><small>${n} mock${n===1?"":"s"}</small></button>`;}).join("");
+ box.querySelectorAll(".level-card").forEach(b=>b.addEventListener("click",()=>{currentLevel=b.dataset.level;try{sessionStorage.setItem(lvlKey(),currentLevel);}catch(e){}renderLevels();renderMocks();}));
+}
+function renderMocks(){
+ const list=$("mockList");
+ const shown=hasLevels?mockData.filter(m=>lvlOf(m)===currentLevel):mockData;
+ if(!shown.length){list.innerHTML='<div class="empty">No mocks in this level yet.</div>';return;}
+ list.innerHTML=shown.map(m=>{
   const last=attemptMap[m.id];
   return `<article class="mock-card"><div class="mock-icon">⌨️</div><div class="mock-main"><h3>${escapeHtml(m.name)}</h3><div class="mock-meta"><span>⏱ ${Number(m.duration_minutes)||0} min</span><span>⌨ ${Number(m.keystrokes)||0} keystrokes</span></div>${last?`<div class="attempt-info">${attemptCount[m.id]} attempt${attemptCount[m.id]>1?"s":""} completed</div>`:""}<div class="mock-actions">${last?`<button class="start-btn" type="button" data-id="${m.id}">RETAKE</button><button class="start-btn result-btn" type="button" data-id="${m.id}">RESULT</button>`:`<button class="start-btn" type="button" data-id="${m.id}">START</button>`}</div></div></article>`;
  }).join("");
  list.querySelectorAll(".start-btn:not(.result-btn)").forEach(btn=>btn.addEventListener("click",()=>{pendingMockId=btn.dataset.id;$("modeModal").classList.remove("hidden");}));
  list.querySelectorAll(".result-btn").forEach(btn=>btn.addEventListener("click",()=>{const own=attemptMap[btn.dataset.id].candidate_id;if(own)localStorage.setItem("ssc_edge_typing_candidate_id",own);location.href="typinganalysis.html?attempt_id="+encodeURIComponent(attemptMap[btn.dataset.id].id)+"&mock_id="+encodeURIComponent(btn.dataset.id);}));
-
 }
 $("backBtn").addEventListener("click",()=>{$("mockScreen").classList.add("hidden");$("examScreen").classList.remove("hidden");selectedExam=null;});
  $("closeMode").addEventListener("click",()=>{$("modeModal").classList.add("hidden");pendingMockId=null;});
