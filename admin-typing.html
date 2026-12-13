@@ -36,8 +36,17 @@ label{display:block;color:var(--muted);font-size:12px;font-weight:800;margin:12p
 <div id="examList" class="list"><div class="empty">Loading...</div></div>
 </section>
 <section class="panel hidden" id="mockPanel">
-<div class="row"><div><h2 id="selectedTitle">Exam Mocks</h2><div class="muted">Mocks shown here belong only to this exam.</div></div><button class="primary" id="addMock">+ Add Mock</button></div>
+<div class="row"><div><h2 id="selectedTitle">Exam Mocks</h2><div class="muted">Mocks shown here belong only to this exam.</div></div><div class="actions"><button class="secondary" id="importMock">⬆ Import .txt</button><button class="primary" id="addMock">+ Add Mock</button></div></div>
 <div id="mockList" class="list"></div>
+</section>
+<section class="panel hidden" id="importPanel">
+<h2>Import Mocks from .txt</h2>
+<div class="note">Each paragraph in the file becomes one typing mock in the selected exam. Separate paragraphs by a blank line, or put each paragraph on its own line. Lines like "Passage 1" are ignored. Timer is applied to every mock.</div>
+<div class="form-grid"><div><label>Timer (minutes)</label><input id="impDuration" type="number" min="1" max="240" value="15"></div><div><label>Keystrokes (blank = paragraph length)</label><input id="impKeys" type="number" min="1" max="100000" placeholder="Auto"></div></div>
+<label>Mock name prefix (auto from exam name, you can edit)</label><input id="impPrefix" maxlength="80" placeholder="e.g. CGL TYPING TEST">
+<label>Choose .txt file</label><input id="importFile" type="file" accept=".txt,text/plain">
+<div id="importPreview" class="muted" style="margin-top:12px;line-height:1.6"></div>
+<div class="form-actions"><button class="primary" id="importGo" disabled>Import</button><button class="secondary" id="cancelImport">Cancel</button></div>
 </section>
 <section class="panel hidden" id="formPanel">
 <h2 id="formTitle">Add Exam</h2>
@@ -118,7 +127,7 @@ async function mockAction(act,id,data){
  }
 }
 function showForm(type,item=null){
- formType=type;editingId=item?.id||null;
+ formType=type;editingId=item?.id||null;if(typeof hideImport==="function")hideImport();
  $("formPanel").classList.remove("hidden");$("examFields").classList.toggle("hidden",type!=="exam");$("mockFields").classList.toggle("hidden",type!=="mock");
  $("formTitle").textContent=(item?"Edit ":"Add ")+(type==="exam"?"Exam":"Mock");
  if(type==="exam")$("examName").value=item?.name||"";
@@ -147,6 +156,54 @@ async function saveForm(){
  alert(savedType==="exam"?"Exam saved successfully.":"Typing mock and passage saved successfully.");
 }
 $("saveForm").onclick=saveForm;
+/* ---- Import mocks from .txt ---- */
+let importParas=[];
+function parseParagraphs(text){
+ text=text.replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n");
+ const hdr=/^(passage|paragraph|mock|test)\s*(no\.?|number)?\s*\d+\s*[:.\-–—]?\s*$/i;
+ const blocks=text.split(/\n\s*\n/).map(b=>b.split("\n").map(l=>l.trim()).filter(l=>l&&!hdr.test(l))).filter(b=>b.length);
+ const paras=(blocks.length===1&&blocks[0].length>1)?blocks[0]:blocks.map(b=>b.join(" "));
+ return paras.map(p=>p.replace(/\s+/g," ").trim()).filter(Boolean);
+}
+function autoPrefix(name){const n=String(name||"").trim().replace(/^SSC\s+/i,"").trim();return ((n||String(name||"").trim())+" TYPING TEST").toUpperCase();}
+function hideImport(){$("importPanel").classList.add("hidden");importParas=[];$("importFile").value="";$("importPreview").innerHTML="";$("importGo").disabled=true;}
+$("importMock").onclick=()=>{
+ if(!selectedExam)return alert("Select an exam first.");
+ hideForm();hideImport();$("impPrefix").value=autoPrefix(selectedExam.name);$("importPanel").classList.remove("hidden");$("importPanel").scrollIntoView({behavior:"smooth"});
+};
+$("cancelImport").onclick=hideImport;
+$("importFile").onchange=async e=>{
+ const f=e.target.files[0];importParas=[];$("importGo").disabled=true;
+ if(!f){$("importPreview").innerHTML="";return;}
+ try{importParas=parseParagraphs(await f.text());}catch(err){$("importPreview").textContent="Could not read file.";return;}
+ if(!importParas.length){$("importPreview").textContent="No paragraphs found in this file.";return;}
+ const long=importParas.filter(p=>p.length>30000).length;
+ $("importPreview").innerHTML="<b>"+importParas.length+" paragraph"+(importParas.length>1?"s":"")+" found</b> &rarr; "+importParas.length+" mock"+(importParas.length>1?"s":"")+" will be created.<br>"+
+  importParas.slice(0,5).map((p,i)=>(i+1)+". "+esc(p.slice(0,70))+(p.length>70?"…":"")+" <span style='opacity:.7'>("+p.length+" chars)</span>").join("<br>")+
+  (importParas.length>5?"<br>…and "+(importParas.length-5)+" more":"")+(long?"<br><span style='color:#ff8b8b'>"+long+" paragraph(s) exceed 30,000 characters and will be skipped.</span>":"");
+ $("importGo").disabled=false;
+};
+$("importGo").onclick=async()=>{
+ if(!selectedExam)return alert("Select an exam first.");
+ const duration=Number($("impDuration").value),keysRaw=$("impKeys").value.trim(),prefix=$("impPrefix").value.trim()||autoPrefix(selectedExam.name);
+ if(!(duration>=1))return alert("Enter a valid timer in minutes.");
+ if(keysRaw&&!(Number(keysRaw)>=1))return alert("Enter valid keystrokes or leave it blank.");
+ const paras=importParas.filter(p=>p.length<=30000);
+ if(!paras.length)return alert("No valid paragraphs to import.");
+ if(!confirm("Create "+paras.length+" mock(s) in \""+selectedExam.name+"\" with a "+duration+" minute timer?"))return;
+ $("importGo").disabled=true;$("importGo").textContent="Importing...";
+ const {count,error:ce}=await db.from("typing_mocks").select("id",{count:"exact",head:true}).eq("exam_id",selectedExam.id);
+ if(ce){alert("Import failed: "+ce.message);$("importGo").textContent="Import";$("importGo").disabled=false;return;}
+ const start=count||0;
+ const rows=paras.map((p,i)=>({exam_id:selectedExam.id,name:prefix+" "+String(start+i+1).padStart(2,"0"),duration_minutes:duration,keystrokes:keysRaw?Number(keysRaw):p.length,passage_text:p,sort_order:start+i+1}));
+ for(let i=0;i<rows.length;i+=50){
+  const {error}=await db.from("typing_mocks").insert(rows.slice(i,i+50));
+  if(error){alert("Import stopped after "+i+" mock(s): "+error.message);$("importGo").textContent="Import";$("importGo").disabled=false;await loadMocks();return;}
+ }
+ $("importGo").textContent="Import";hideImport();await loadMocks();
+ alert(rows.length+" typing mock(s) imported successfully.");
+};
+
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 loadExams();
 </script></body></html>
