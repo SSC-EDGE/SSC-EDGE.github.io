@@ -38,7 +38,7 @@ select.lvl{width:auto;padding:7px 9px;font-size:12px;font-weight:800;border-radi
 <div id="examList" class="list"><div class="empty">Loading...</div></div>
 </section>
 <section class="panel hidden" id="mockPanel">
-<div class="row"><div><h2 id="selectedTitle">Exam Mocks</h2><div class="muted">Mocks shown here belong only to this exam.</div></div><div class="actions"><button class="secondary" id="importMock">⬆ Import .txt</button><button class="primary" id="addMock">+ Add Mock</button></div></div>
+<div class="row"><div><h2 id="selectedTitle">Exam Mocks</h2><div class="muted">Mocks shown here belong only to this exam.</div></div><div class="actions"><button class="secondary" id="autoLevel">⚙ Auto levels</button><button class="secondary" id="importMock">⬆ Import .txt</button><button class="primary" id="addMock">+ Add Mock</button></div></div>
 <div id="mockList" class="list"></div>
 </section>
 <section class="panel hidden" id="importPanel">
@@ -161,6 +161,37 @@ async function saveForm(){
  alert(savedType==="exam"?"Exam saved successfully.":"Typing mock and passage saved successfully.");
 }
 $("saveForm").onclick=saveForm;
+/* ---- Auto level (Easy / Medium / Hard) from passage difficulty ---- */
+function difficultyScore(t){
+ t=String(t||"");const n=t.length;if(!n)return 0;
+ const words=t.match(/[A-Za-z]+(?:[-'][A-Za-z]+)*/g)||[];if(!words.length)return 0;
+ const lw=100*words.filter(w=>w.replace(/[-']/g,"").length>=8).length/words.length;
+ let dig=0,sym=0,caps=0;
+ for(let i=0;i<n;i++){
+  const c=t[i];
+  if(c>="0"&&c<="9")dig++;
+  else if(!/[A-Za-z0-9\s.,]/.test(c))sym++;
+  if(c>="A"&&c<="Z"&&i>0&&!(i>=2&&/\s/.test(t[i-1])&&".!?\"'".indexOf(t[i-2])>=0))caps++;
+ }
+ const sents=(t.match(/[.!?]\s+/g)||[]).length+1;
+ return lw+3*(100*dig/n)+4*(100*sym/n)+(100*caps/n)+0.5*(t.split(/\s+/).filter(Boolean).length/sents);
+}
+const levelFromScore=s=>s<25?"easy":(s<40.5?"medium":"hard");
+$("autoLevel").onclick=async()=>{
+ if(!selectedExam)return alert("Select an exam first.");
+ const {data,error}=await db.from("typing_mocks").select("id,name,passage_text,level").eq("exam_id",selectedExam.id);
+ if(error)return alert("Could not load mocks: "+error.message+" (run typing-level-migration.sql once)");
+ if(!data||!data.length)return alert("No mocks in this exam.");
+ const plan=data.map(m=>({m,lv:levelFromScore(difficultyScore(m.passage_text))}));
+ const cnt={easy:0,medium:0,hard:0};plan.forEach(p=>cnt[p.lv]++);
+ const changes=plan.filter(p=>(p.m.level||"medium")!==p.lv);
+ if(!changes.length)return alert("All "+data.length+" mocks already match their auto level.");
+ if(!confirm("Auto levels for \""+selectedExam.name+"\":\nEasy "+cnt.easy+" | Medium "+cnt.medium+" | Hard "+cnt.hard+"\n\n"+changes.length+" mock(s) will change level (manual levels of those mocks will be overwritten). Continue?"))return;
+ const res=await Promise.all(changes.map(p=>db.from("typing_mocks").update({level:p.lv}).eq("id",p.m.id)));
+ const bad=res.find(r=>r.error);if(bad)return alert("Update failed: "+bad.error.message);
+ await loadMocks();alert(changes.length+" mock level(s) updated.");
+};
+
 /* ---- Import mocks from .txt ---- */
 let importParas=[];
 function parseParagraphs(text){
