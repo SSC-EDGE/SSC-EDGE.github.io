@@ -564,7 +564,8 @@ body.tool-bank #manualCard,body.tool-bank #bulkCard{display:none!important}
           Option D English, Option D Hindi, Correct<br><br>
 
           <b>Optional columns:</b>
-          Chapter (required for chapter-wise), Explanation, Bonus, Video Link.<br><br>
+          Chapter (required for chapter-wise), Explanation, Bonus, Video Link.
+          <br><b>Pictures:</b> Paste/insert pictures over the Question English/Hindi or Option A-D English/Hindi cells (ordinary floating pictures anchored to the cell). They will be uploaded to your existing question-image storage and shown with the question/options. Excel “Place in Cell” pictures are not supported.<br><br>
 
           Each row is saved directly to the matching <b>Subject → Date → Shift</b>
           folder in Date &amp; Shift Question Manager. Subject must already exist.
@@ -688,59 +689,57 @@ let selectedQuestionIds = new Set();
 /* ADMIN CHECK */
 
 async function checkAdmin(){
-  try{
-    if(!window.db || !db.auth){
-      showStatus("Database client not initialized.");
-      return false;
-    }
 
-    let { data:{ user }, error: userErr } = await db.auth.getUser();
-    if(userErr || !user){
-      const { data: sessData } = await db.auth.getSession();
-      user = (sessData && sessData.session && sessData.session.user) || null;
-    }
+  const { data:{user} } =
+    await db.auth.getUser();
 
-    if(!user){
-      showStatus("Admin access required. Please log in first.");
-      return false;
-    }
-
-    const { data, error } = await db
-      .from("admin_users")
-      .select("user_id")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    if(error){
-      console.error("Admin check query error:", error);
-      showStatus("Unable to verify admin access: " + (error.message || "check admin_users policy/table."));
-      return false;
-    }
-
-    if(!data){
-      showStatus("Access denied. Logged-in user is not listed in admin_users.");
-      return false;
-    }
-
-    const st = document.getElementById("status");
-    const app = document.getElementById("app");
-    if(st) st.style.display = "none";
-    if(app) app.style.display = "block";
-
-    return true;
-  }catch(err){
-    console.error("checkAdmin unexpected error:", err);
-    showStatus("Admin verification error: " + (err && err.message ? err.message : String(err)));
+  if(!user){
+    showStatus("Admin access required.");
     return false;
   }
+
+  const { data,error } =
+    await db
+      .from("admin_users")
+      .select("user_id")
+      .eq("user_id",user.id)
+      .maybeSingle();
+
+  if(error){
+
+    console.error(error);
+
+    showStatus(
+      "Unable to verify admin access."
+    );
+
+    return false;
+  }
+
+  if(!data){
+
+    await db.auth.signOut();
+
+    showStatus(
+      "Access denied. Admin account required."
+    );
+
+    return false;
+  }
+
+  document.getElementById("status").style.display =
+    "none";
+
+  document.getElementById("app").style.display =
+    "block";
+
+  return true;
 }
 
 function showStatus(text){
-  const st = document.getElementById("status");
-  if(st){
-    st.style.display = "";
-    st.textContent = text;
-  }
+
+  document.getElementById("status").textContent =
+    text;
 }
 
 /* LOAD SUBJECTS + CHAPTERS (paged; Supabase returns max 1000 rows per request) */
@@ -1250,7 +1249,6 @@ async function validateBulkRows(){
 
       bonus,
 
-      solutionImageUrl: "",
       video,
 
       errors
@@ -1780,7 +1778,7 @@ async function createChapterWiseMocks(rows,summary){
 /* BULK IMPORT DATABASE — optimized batched inserts; UI unchanged */
 
 
-/* pictures pasted in the Excel cells of the import file (for duplicate check + uploading during import) */
+/* pictures pasted in the Excel cells of the import file (only used to recognise duplicates) */
 async function readImportPictures(buffer, sheet){
   const out = new Map();
   if(!window.ExcelJS) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js");
@@ -1804,119 +1802,72 @@ async function readImportPictures(buffer, sheet){
     }
   }
   const idxOf = new Map(dataRows.map((r, i) => [r, i]));
-  function resolveRowIdx(rawRow){
-    const exact = idxOf.get(Math.floor(rawRow));
-    if(exact !== undefined) return exact;
-    let bestIdx = undefined, bestDist = 0.65;
-    for(let i = 0; i < dataRows.length; i++){
-      const d = Math.abs(dataRows[i] - rawRow);
-      if(d <= bestDist){ bestDist = d; bestIdx = i; }
-    }
-    return bestIdx;
-  }
-  const items = [];
   for(const im of imgs){
     const tl = (im.range && im.range.tl) || {};
-    const rawR = Number(tl.row ?? 0);
-    const r = Math.floor(rawR);
-    const c = Math.floor(tl.col ?? 0);
-    const t = picTarget(headers[c]);
-    if(!t) continue;
-    const idx = resolveRowIdx(rawR);
+    const t = picTarget(headers[Math.floor(tl.col)]);
+    if(!t || t.key === "sol") continue;
+    const idx = idxOf.get(Math.floor(tl.row));
     if(idx === undefined) continue;
     const media = ewb.getImage(im.imageId);
     if(!media || !media.buffer) continue;
-    items.push({ idx, r, c, key: t.key, pic: !!t.pic, buf: media.buffer, ext: String(media.extension || "png").toLowerCase() });
-  }
-  items.sort((a, b) => a.r - b.r || a.c - b.c);
-  for(const it of items){
-    const hash = await sha256(it.buf);
-    if(!out.has(it.idx)) out.set(it.idx, { q: [], A: [], B: [], C: [], D: [], assets: [] });
-    const o = out.get(it.idx);
-    if(it.key === "sol"){
-      o.assets.push({ slot: "sol", hash, buf: it.buf, ext: it.ext, pic: it.pic });
-    }else if(it.key.startsWith("q:")){
-      const lang = it.key.split(":")[1];
-      o.q.push(hash);
-      o.assets.push({ slot: "q:" + lang, hash, buf: it.buf, ext: it.ext, pic: it.pic });
-    }else if(it.key.startsWith("o:")){
-      const [, lab, lang] = it.key.split(":");
-      o[lab].push(hash);
-      o.assets.push({ slot: "o:" + lab + ":" + lang, hash, buf: it.buf, ext: it.ext, pic: it.pic });
-    }
+    const o = out.get(idx) || { q:[], A:[], B:[], C:[], D:[], files:{} };
+    const hash = await sha256(media.buffer);
+    const field = t.key.startsWith("q:") ? "q" : t.key.split(":")[1];
+    o[field].push(hash);
+    (o.files[t.key] = o.files[t.key] || []).push({
+      buf: media.buffer,
+      ext: String(media.extension || "png").toLowerCase(),
+      hash
+    });
+    out.set(idx, o);
   }
   return out;
 }
 
-async function uploadImportRowPictures(rows, resultBox){
-  const allAssets = [];
-  rows.forEach((r, idx) => {
-    const assets = (r.pics && r.pics.assets) || [];
-    assets.forEach(a => allAssets.push({ row: r, idx, asset: a }));
+/* Upload pictures embedded in a bulk-import workbook and put their public URLs
+   directly into question/option HTML. This is separate from duplicate detection. */
+async function uploadBulkImportPictures(rows, progress){
+  const targets = [];
+  rows.forEach(r => {
+    const files = (r.pics && r.pics.files) || {};
+    Object.entries(files).forEach(([key,list]) => list.forEach((pic,i) =>
+      targets.push({ row:r, key, pic, i })
+    ));
   });
-  if(!allAssets.length) return;
-
-  const bucketSpec = ((document.getElementById("updBucket") && document.getElementById("updBucket").value) || "").trim() || (await detectBucket()) || "question-images/questions";
-  const cleanSpec = bucketSpec.replace(/^\/+|\/+$/g, "");
-  const parts = cleanSpec.split("/");
-  const bucket = parts[0];
-  const prefix = parts.slice(1).join("/");
-
-  const uploadedUrlByHash = new Map();
-  let done = 0;
-  for(const item of allAssets){
-    const { asset } = item;
-    if(!uploadedUrlByHash.has(asset.hash)){
-      const rawExt = asset.ext === "jpg" ? "jpeg" : asset.ext;
-      const mime = "image/" + (rawExt === "svg" ? "svg+xml" : rawExt);
-      const fileExt = rawExt === "jpeg" ? "jpg" : rawExt;
-      const filePath = (prefix ? prefix + "/" : "") + "imp_" + Date.now() + "_" + asset.hash.slice(0, 16) + "." + fileExt;
-      const { error } = await db.storage.from(bucket).upload(filePath, new Blob([asset.buf], { type: mime }), { contentType: mime, upsert: true });
-      if(error) throw new Error("Picture upload failed (" + bucket + "): " + error.message);
-      uploadedUrlByHash.set(asset.hash, db.storage.from(bucket).getPublicUrl(filePath).data.publicUrl);
-    }
-    done++;
-    if(done % 10 === 0 || done === allAssets.length){
-      resultBox.innerHTML = `<div class="status">Uploading pictures ${done} of ${allAssets.length}...</div>`;
-    }
+  if(!targets.length) return { count:0, bucket:"" };
+  const detected = await detectBucket();
+  if(!detected) throw new Error("Excel pictures were found, but the existing question-image storage bucket could not be detected. Ensure at least one question image is already stored in the database.");
+  const parts = detected.split("/");
+  const bucket = parts.shift();
+  const prefix = parts.join("/");
+  const uploaded = new Map();
+  for(let i=0;i<targets.length;i++){
+    const x = targets[i], ext0 = x.pic.ext === "jpg" ? "jpeg" : x.pic.ext;
+    const ext = ext0 === "jpeg" ? "jpg" : ext0;
+    const mime = "image/" + (ext0 === "svg" ? "svg+xml" : ext0);
+    const path = (prefix ? prefix + "/" : "") + "bulk_" + Date.now() + "_" + x.pic.hash.slice(0,18) + "_" + i + "." + ext;
+    const {error} = await db.storage.from(bucket).upload(path,new Blob([x.pic.buf],{type:mime}),{contentType:mime,upsert:true});
+    if(error) throw new Error("Excel image upload failed ("+bucket+"): "+error.message);
+    const url = db.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+    const k = String(x.row.rowNumber) + "|" + x.key;
+    if(!uploaded.has(k)) uploaded.set(k,[]);
+    uploaded.get(k).push(url);
+    if(progress && (i % 10 === 0 || i === targets.length-1)) progress(i+1,targets.length);
   }
-
-  const appendImg = (existingText, url) => {
-    const tag = `<img src="${url}">`;
-    const base = String(existingText || "").trim();
-    if(!base) return tag;
-    if(base.includes(url)) return existingText;
-    return `${existingText}
-${tag}`;
-  };
-
-  for(const r of rows){
-    const assets = (r.pics && r.pics.assets) || [];
-    for(const a of assets){
-      const url = uploadedUrlByHash.get(a.hash);
-      if(!url) continue;
-      if(a.slot === "sol"){
-        if(!r.video && !r.solutionImageUrl) r.solutionImageUrl = url;
-      }else if(a.slot === "q:en"){
-        r.questionEnglish = appendImg(r.questionEnglish, url);
-      }else if(a.slot === "q:hi"){
-        r.questionHindi = appendImg(r.questionHindi, url);
-      }else if(a.slot.startsWith("o:")){
-        const [, lab, lang] = a.slot.split(":");
-        if(lang === "hi"){
-          if(lab === "A") r.AHi = appendImg(r.AHi, url);
-          else if(lab === "B") r.BHi = appendImg(r.BHi, url);
-          else if(lab === "C") r.CHi = appendImg(r.CHi, url);
-          else if(lab === "D") r.DHi = appendImg(r.DHi, url);
-        }else{
-          if(lab === "A") r.A = appendImg(r.A, url);
-          else if(lab === "B") r.B = appendImg(r.B, url);
-          else if(lab === "C") r.C = appendImg(r.C, url);
-          else if(lab === "D") r.D = appendImg(r.D, url);
-        }
-      }
+  rows.forEach(r => {
+    const add = (value,key) => {
+      const urls = uploaded.get(String(r.rowNumber)+"|"+key) || [];
+      if(!urls.length) return value;
+      return String(value || "") + (value ? "\\n" : "") + urls.map(u=>'<img src="'+u+'">').join("\\n");
+    };
+    r.questionEnglish = add(r.questionEnglish,"q:en");
+    r.questionHindi = add(r.questionHindi,"q:hi");
+    for(const L of ["A","B","C","D"]){
+      r[L] = add(r[L],"o:"+L+":en");
+      r[L+"Hi"] = add(r[L+"Hi"],"o:"+L+":hi");
     }
-  }
+  });
+  return {count:targets.length,bucket};
 }
 
 /* DUPLICATE CHECK: a question counts as duplicate only when the same subject already has the same question text
@@ -1990,6 +1941,19 @@ async function importAllQuestions(){
     resultBox.innerHTML = `<div class="status"><div class="import-error">Duplicate check failed, nothing was imported: ${escapeHtml(e.message||String(e))}</div></div>`;
     button.disabled=false;button.textContent="Import All Valid Questions";return;
   }
+  try{
+    const hasPictures = validRows.some(r => r.pics && r.pics.files && Object.keys(r.pics.files).length);
+    if(hasPictures){
+      resultBox.innerHTML = `<div class="status">Uploading Excel pictures...</div>`;
+      const picResult = await uploadBulkImportPictures(validRows,(n,total)=>{
+        resultBox.innerHTML = `<div class="status">Uploading Excel pictures ${n} of ${total}...</div>`;
+      });
+      resultBox.innerHTML = `<div class="status">✓ ${picResult.count} Excel picture(s) uploaded. Preparing questions...</div>`;
+    }
+  }catch(e){
+    resultBox.innerHTML = `<div class="status"><div class="import-error">Image upload failed; no questions were imported: ${escapeHtml(e.message||String(e))}</div></div>`;
+    button.disabled=false;button.textContent="Import All Valid Questions";return;
+  }
   if(!validRows.length && !dupInfo.links.length){
     resultBox.innerHTML = `<div class="status"><div class="import-warning">Nothing to import: all ${dupInfo.db+dupInfo.file} questions already exist${dupInfo.file?` (${dupInfo.db} in database, ${dupInfo.file} repeated in the file)`:""}.</div></div>`;
     button.disabled=false;button.textContent="Import All Valid Questions";return;
@@ -2009,14 +1973,9 @@ async function importAllQuestions(){
 
   try {
     batchId = await startBatch("import", importFileName, validRows.length, { exam_id: document.getElementById("assignExam").value || null });
-
-    if (validRows.some(r => r.pics && Array.isArray(r.pics.assets) && r.pics.assets.length)) {
-      resultBox.innerHTML = `<div class="status">Uploading pasted pictures to storage...</div>`;
-      await uploadImportRowPictures(validRows, resultBox);
-    }
-
     const linkRows = (dupInfo.links || []).map(l => l.row);
     const shiftRows = validRows.concat(linkRows);
+    // Create any chapters that do not exist yet (once per subject + name).
     const newChapterMap = new Map();
     for (const r of validRows) {
       if (r.chapterId || !r.chapterName) continue;
@@ -2036,6 +1995,7 @@ async function importAllQuestions(){
       r.chapterId = newChapterMap.get(key);
     }
 
+    // Resolve each date/shift folder only once, rather than once per question.
     for (const r of shiftRows) {
       if (!r.shiftWise) continue;
       const key = `${r.subjectId}|${r.examDate}|${r.shiftNo}`;
@@ -2046,6 +2006,7 @@ async function importAllQuestions(){
     }
     await Promise.all([...folderCache.entries()].map(async ([key, promise]) => folderCache.set(key, await promise)));
 
+    // Resolve the fallback chapter once per subject.
     for (const r of validRows) {
       if (!r.chapterId && !chapterCache.has(String(r.subjectId))) {
         chapterCache.set(String(r.subjectId), getOrCreateShiftImportChapter(r.subjectId));
@@ -2053,6 +2014,7 @@ async function importAllQuestions(){
     }
     await Promise.all([...chapterCache.entries()].map(async ([key, promise]) => chapterCache.set(key, await promise)));
 
+    // Read each folder's starting order once.
     for (const r of shiftRows) {
       if (!r.shiftWise) continue;
       const folderId = folderCache.get(r._folderKey);
@@ -2077,7 +2039,6 @@ async function importAllQuestions(){
           explanation: r.explanation,
           correct_options: r.correct,
           is_bonus: r.bonus,
-          solution_image_url: r.solutionImageUrl || null,
           solution_video_url: r.video || null,
           mock_test_id: null
         }));
@@ -2089,6 +2050,7 @@ async function importAllQuestions(){
         insertedQuestions = qData;
         UNDO.questions.push(...qData.map(q => q.id));
 
+        // Supabase returns inserted rows in insert order for this bulk insert.
         const optionPayload = [];
         const linkPayload = [];
         batch.forEach((r, index) => {
@@ -2099,7 +2061,7 @@ async function importAllQuestions(){
             {question_id:questionId, option_label:"C", option_text:r.C, option_text_hi:r.CHi, is_correct:r.correct.includes("C")},
             {question_id:questionId, option_label:"D", option_text:r.D, option_text_hi:r.DHi, is_correct:r.correct.includes("D")}
           );
-          if (!r.shiftWise) return;
+          if (!r.shiftWise) return; // chapter-only row: no date/shift folder link
           const folderId = folderCache.get(r._folderKey);
           const nextOrder = Number(orderCache.get(String(folderId))) || 1;
           linkPayload.push({group_id:folderId, question_id:questionId, question_order:nextOrder});
@@ -2116,6 +2078,7 @@ async function importAllQuestions(){
         imported += batch.length;
         await touchBatch(batchId, UNDO);
       } catch (error) {
+        // Clean up this batch if a later step fails, preventing orphaned questions.
         if (insertedQuestions.length) {
           const ids = insertedQuestions.map(q => q.id);
           await db.from("question_shift_group_questions").delete().in("question_id", ids);
@@ -2126,6 +2089,7 @@ async function importAllQuestions(){
       }
     }
 
+    // Repeated questions: link the existing question to the shift of this row instead of skipping it.
     if ((dupInfo.links || []).length) {
       resultBox.innerHTML = `<div class="status">Adding ${dupInfo.links.length} repeated questions to their shifts...</div>`;
       const pairs = [];
@@ -2166,19 +2130,15 @@ async function importAllQuestions(){
       await assignToExistingMocks(shiftRows, mockSummary, assignExamId);
       if (mockSummary.failures.length) throw new Error(mockSummary.failures.join(" | "));
     }
+    /* Chapter mocks are NOT made here any more: use the Practice Drill page (Chapter Mock Generator) for that. */
     await finishBatch(batchId, "done", UNDO, { exam_id: assignExamId || null, file: importFileName });
-    const mockHtml = (mockSummary.assigned.length ? `<div class="import-success" style="margin-top:8px;">✓ Added to existing mocks:<br><span style="font-weight:normal;color:var(--text)">${escapeHtml(mockSummary.assigned.join("
-"))}</span></div>` : "")
-      + (mockSummary.mocks.length ? `<div class="import-success" style="margin-top:8px;">✓ ${mockSummary.mocks.length} chapter-wise mocks created:<br><span style="font-weight:normal;color:var(--text)">${escapeHtml(mockSummary.mocks.join("
-"))}</span></div>` : "")
-      + (mockSummary.warnings.length ? `<div class="import-warning" style="margin-top:8px;">${escapeHtml([...new Set(mockSummary.warnings)].join("
-"))}</div>` : "")
-      + (mockSummary.failures.length ? `<div class="import-error" style="margin-top:8px;">${escapeHtml(mockSummary.failures.join("
-"))}</div>` : "");
+    const mockHtml = (mockSummary.assigned.length ? `<div class="import-success" style="margin-top:8px;">✓ Added to existing mocks:<br><span style="font-weight:normal;color:var(--text)">${escapeHtml(mockSummary.assigned.join("\n"))}</span></div>` : "")
+      + (mockSummary.mocks.length ? `<div class="import-success" style="margin-top:8px;">✓ ${mockSummary.mocks.length} chapter-wise mocks created:<br><span style="font-weight:normal;color:var(--text)">${escapeHtml(mockSummary.mocks.join("\n"))}</span></div>` : "")
+      + (mockSummary.warnings.length ? `<div class="import-warning" style="margin-top:8px;">${escapeHtml([...new Set(mockSummary.warnings)].join("\n"))}</div>` : "")
+      + (mockSummary.failures.length ? `<div class="import-error" style="margin-top:8px;">${escapeHtml(mockSummary.failures.join("\n"))}</div>` : "");
     resultBox.innerHTML = `<div class="status">
       <div class="import-success">✓ ${imported} questions imported successfully.</div>${(dupInfo.db||dupInfo.file)?`<div class="import-warning" style="margin-top:8px;">⏭ ${dupInfo.db+dupInfo.file} repeated questions were not created again (${dupInfo.db} already in database, ${dupInfo.file} repeated in file); ${dupInfo.links.length} of them are linked to their date/shift${assignExamId?" and to the mock":""}${(dupInfo.db+dupInfo.file-dupInfo.links.length)>0?` (${dupInfo.db+dupInfo.file-dupInfo.links.length} had no Date/Shift, so there was nothing to link)`:""}. Every question of the file is in the mock, so the mock question count stays complete.</div>`:""}${mockHtml}
-      ${failed ? `<div class="import-error" style="margin-top:8px;">${failed} questions failed.<br>${escapeHtml(failures.join("
-"))}</div>` : `<div class="small-note" style="margin-top:8px;">All valid questions were imported.</div>`}
+      ${failed ? `<div class="import-error" style="margin-top:8px;">${failed} questions failed.<br>${escapeHtml(failures.join("\n"))}</div>` : `<div class="small-note" style="margin-top:8px;">All valid questions were imported.</div>`}
     </div>`;
   } catch(error) {
     console.error(error);
@@ -2189,8 +2149,7 @@ async function importAllQuestions(){
     await finishBatch(batchId, rbErrors.length ? "rollback_incomplete" : "rolled_back", UNDO, { error: why, rollback_errors: rbErrors });
     imported = 0;
     resultBox.innerHTML = `<div class="status"><div class="import-error">Import stopped: ${escapeHtml(why)}</div>`
-      + (rbErrors.length ? `<div class="import-warning" style="margin-top:8px;">Some data could not be removed automatically. Open the History tab and use Delete from database:<br>${escapeHtml(rbErrors.slice(0, 8).join("
-"))}</div>`
+      + (rbErrors.length ? `<div class="import-warning" style="margin-top:8px;">Some data could not be removed automatically. Open the History tab and use Delete from database:<br>${escapeHtml(rbErrors.slice(0, 8).join("\n"))}</div>`
                          : `<div class="import-success" style="margin-top:8px;">✓ Nothing was saved. Every change of this import was removed.</div>`) + `</div>`;
   } finally {
     UNDO = null; importCancel = false;
@@ -2695,23 +2654,13 @@ async function readSheetPictures(buffer, sheet){
   for(let c = range.s.c; c <= range.e.c; c++){ const cell = sheet[XLSX.utils.encode_cell({ r: range.s.r, c })]; if(cell) headers[c] = hk(cell.v); }
   const idCol = Object.keys(headers).find(c => ["questionid", "id"].includes(headers[c]));
   if(idCol === undefined) return out;
-  function resolveIdAtRow(rawRow){
-    const r0 = Math.floor(rawRow);
-    for(const cand of [r0, r0 + 1, r0 - 1]){
-      if(cand <= range.s.r || cand > range.e.r) continue;
-      if(cand !== r0 && Math.abs(cand - rawRow) > 0.65) continue;
-      const cell = sheet[XLSX.utils.encode_cell({ r: cand, c: +idCol })];
-      const val = Number(cell && cell.v);
-      if(val) return val;
-    }
-    return 0;
-  }
   for(const im of imgs){
     const tl = (im.range && im.range.tl) || {};
-    const c = Math.floor(tl.col ?? 0), rawR = Number(tl.row ?? 0), r = Math.floor(rawR);
+    const c = Math.floor(tl.col), r = Math.floor(tl.row);
     const target = picTarget(headers[c]);
     if(!target) continue;
-    const id = resolveIdAtRow(rawR);
+    const idCell = sheet[XLSX.utils.encode_cell({ r, c: +idCol })];
+    const id = Number(idCell && idCell.v);
     if(!id) continue;
     const media = ewb.getImage(im.imageId);
     if(!media || !media.buffer) continue;
@@ -2752,8 +2701,8 @@ async function applyPictures(text, list, onlyFirst, pending){
     if(j >= 0) matched.add(j); else fresh.push(i);
   });
   if(!fresh.length) return { text, n: 0 };
-  const hasUnverifiedOld = exHash.some(h => h === null);
-  const replaceable = hasUnverifiedOld ? [] : exist.map((u, k) => k).filter(k => !matched.has(k) && (!onlyFirst || k === 0));
+  if(exHash.some(h => h === null)) return { text, n: 0, skipped: true };   /* old image could not be loaded to compare */
+  const replaceable = exist.map((u, k) => k).filter(k => !matched.has(k) && (!onlyFirst || k === 0));
   const urls = exist.slice(), append = [];
   fresh.forEach((pi, idx) => {
     const tok = "__PIC_" + hashes[pi].slice(0, 16) + "__";
@@ -2921,7 +2870,8 @@ async function updateCheck(){
           const list = pics.get(id + "|q:" + lang);
           if(!list || !list.length) continue;
           const res = await applyPictures(lang === "en" ? outQ : outQh, list, list.every(p => p.pic), pending);
-                    else if(res.n){ if(lang === "en") outQ = res.text; else outQh = res.text; }
+          if(res.skipped) problems.push(`Row ${rowNo}: question ${id} - an old picture could not be loaded to compare, picture left unchanged.`);
+          else if(res.n){ if(lang === "en") outQ = res.text; else outQh = res.text; }
         }
       }
       if(normT(outQ) !== normT(q.question_text)){ patch.question_text = outQ; old.question_text = q.question_text; }
@@ -2949,7 +2899,8 @@ async function updateCheck(){
               const list = pics.get(id + "|o:" + L + ":" + lang);
               if(!list || !list.length || !byLab[L]) continue;
               const res = await applyPictures(lang === "en" ? cur[L].t : cur[L].h, list, list.every(p => p.pic), pending);
-                            else if(res.n){ if(lang === "en") cur[L].t = res.text; else cur[L].h = res.text; }
+              if(res.skipped) problems.push(`Row ${rowNo}: question ${id} option ${L} - an old picture could not be loaded to compare, picture left unchanged.`);
+              else if(res.n){ if(lang === "en") cur[L].t = res.text; else cur[L].h = res.text; }
             }
           }
         }
@@ -3028,7 +2979,7 @@ async function updateApply(){
     }
     if(batchId && EXT) await db.from("bulk_import_batches").update({ details: { old: U.oldRows, chapters: U.created, heartbeat: Date.now() } }).eq("id", batchId);
     if(UPD.pending && UPD.pending.size){
-      const input = ($h("updBucket").value.trim() || (await detectBucket()) || "question-images/questions").replace(/^\/+|\/+$/g, "");
+      const input = $h("updBucket").value.trim().replace(/^\/+|\/+$/g, "");
       const used = JSON.stringify(items.map(i => [i.patch, i.optEdits]));
       const todo = [...UPD.pending].filter(([tok]) => used.includes(tok));
       if(todo.length){
@@ -3100,7 +3051,7 @@ async function updateApply(){
     updResult(`<div class="import-error">Update stopped: ${escapeHtml(e.message || e)}</div>` +
       (errs.length ? `<div class="import-warning" style="margin-top:8px">Some questions could not be restored automatically:<br>${errs.slice(0, 10).map(escapeHtml).join("<br>")}</div>`
                    : `<div class="import-success" style="margin-top:8px">✓ Nothing was changed. Every question is back to its old values.</div>`));
-  }finally{ btn.disabled = !(UPD && UPD.items && UPD.items.length); updCancel = false; }
+  }finally{ btn.disabled = true; updCancel = false; }
 }
 
 /* ---------- EXPORT ---------- */
