@@ -2664,8 +2664,34 @@ function urlHash(u){
   if(!URL_HASH.has(u)) URL_HASH.set(u, fetch(u).then(r => { if(!r.ok) throw new Error("http"); return r.arrayBuffer(); }).then(sha256).catch(() => null));
   return URL_HASH.get(u);
 }
+/* matches every sheet row to an existing question by Subject + question text (used when there is no Question ID column).
+   Same text more than once (repeated in several shifts): the rows take the matching questions one after another. */
+async function matchRowsToQuestions(rows){
+  const out = new Array(rows.length).fill(0);
+  const bySubject = new Map();
+  rows.forEach((r, i) => {
+    const sub = findSubject(String(pick(r, ["subject"]) ?? "").trim());
+    if(!sub) return;
+    if(!bySubject.has(sub.id)) bySubject.set(sub.id, []);
+    bySubject.get(sub.id).push(i);
+  });
+  for(const [sid, idxs] of bySubject){
+    const list = await pg(() => db.from("questions").select("id,question_text,question_text_hi").eq("subject_id", sid).order("id"));
+    const byKey = new Map();
+    list.forEach(q => { const k = dupText(q.question_text, q.question_text_hi); if(!k) return; if(!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(q.id); });
+    const used = new Set();
+    for(const i of idxs){
+      const r = rows[i];
+      const k = dupText(pick(r, ["questionenglish", "question", "questiontext", "englishquestion"]), pick(r, ["questionhindi", "hindiquestion", "questiontexthi"]));
+      const cands = byKey.get(k) || [];
+      const id = cands.find(x => !used.has(x)) ?? cands[0];
+      if(id){ out[i] = id; used.add(id); }
+    }
+  }
+  return out;
+}
 /* reads the pictures that are pasted in the sheet: Map "questionId|target" -> [{buf,ext,r,c,pic}] */
-async function readSheetPictures(buffer, sheet){
+async function readSheetPictures(buffer, sheet, rowIdByIdx){
   if(!window.ExcelJS) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js");
   const ewb = new ExcelJS.Workbook();
   await ewb.xlsx.load(buffer);
@@ -2678,14 +2704,23 @@ async function readSheetPictures(buffer, sheet){
   const headers = {};
   for(let c = range.s.c; c <= range.e.c; c++){ const cell = sheet[XLSX.utils.encode_cell({ r: range.s.r, c })]; if(cell) headers[c] = hk(cell.v); }
   const idCol = Object.keys(headers).find(c => ["questionid", "id"].includes(headers[c]));
-  if(idCol === undefined) return out;
+  if(idCol === undefined && !rowIdByIdx) return out;
+  /* sheet rows that hold data, in order = the rows that were read */
+  const idxOf = new Map(); let nData = 0;
+  for(let r = range.s.r + 1; r <= range.e.r; r++){
+    for(let c = range.s.c; c <= range.e.c; c++){
+      const cell = sheet[XLSX.utils.encode_cell({ r, c })];
+      if(cell && cell.v !== undefined && cell.v !== null && String(cell.v) !== ""){ idxOf.set(r, nData++); break; }
+    }
+  }
   for(const im of imgs){
     const tl = (im.range && im.range.tl) || {};
     const c = Math.floor(tl.col), r = Math.floor(tl.row);
     const target = picTarget(headers[c]);
     if(!target) continue;
-    const idCell = sheet[XLSX.utils.encode_cell({ r, c: +idCol })];
-    const id = Number(idCell && idCell.v);
+    let id;
+    if(idCol !== undefined){ const idCell = sheet[XLSX.utils.encode_cell({ r, c: +idCol })]; id = Number(idCell && idCell.v); }
+    else{ const ix = idxOf.get(r); id = ix === undefined ? 0 : (rowIdByIdx[ix] || 0); }
     if(!id) continue;
     const media = ewb.getImage(im.imageId);
     if(!media || !media.buffer) continue;
@@ -2775,9 +2810,16 @@ async function updateCheck(){
     const problems = [];
     const items = [];
     const idRows = [];
+    /* no Question ID column in the sheet -> find each question by Subject + question text */
+    const hasIdCol = rows.some(r => Number(pick(r, ["questionid", "id"])));
+    let rowIdByIdx = null;
+    if(!hasIdCol){
+      updResult("No Question ID column found. Matching the questions by Subject + question text...");
+      rowIdByIdx = await matchRowsToQuestions(rows);
+    }
     rows.forEach((r, i) => {
-      const id = Number(pick(r, ["questionid", "id"]));
-      if(!id){ problems.push(`Row ${i + 2}: no Question ID`); return; }
+      const id = hasIdCol ? Number(pick(r, ["questionid", "id"])) : (rowIdByIdx[i] || 0);
+      if(!id){ problems.push(hasIdCol ? `Row ${i + 2}: no Question ID` : `Row ${i + 2}: no question with this text found in the database (check Subject and Question English)`); return; }
       idRows.push({ id, r, rowNo: i + 2 });
     });
     const ids = [...new Set(idRows.map(x => x.id))];
@@ -2797,7 +2839,7 @@ async function updateCheck(){
     if(useQImg && /\.xlsx$/i.test(file.name)){
       try{
         updResult("Reading pictures from the sheet...");
-        const found = await readSheetPictures(fileBuf, wb.Sheets[wb.SheetNames[0]]);
+        const found = await readSheetPictures(fileBuf, wb.Sheets[wb.SheetNames[0]], rowIdByIdx);
         if(found.size){
           pics = found;
           if(!$h("updBucket").value.trim()) $h("updBucket").value = await detectBucket();
