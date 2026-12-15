@@ -688,57 +688,59 @@ let selectedQuestionIds = new Set();
 /* ADMIN CHECK */
 
 async function checkAdmin(){
+  try{
+    if(!window.db || !db.auth){
+      showStatus("Database client not initialized.");
+      return false;
+    }
 
-  const { data:{user} } =
-    await db.auth.getUser();
+    let { data:{ user }, error: userErr } = await db.auth.getUser();
+    if(userErr || !user){
+      const { data: sessData } = await db.auth.getSession();
+      user = (sessData && sessData.session && sessData.session.user) || null;
+    }
 
-  if(!user){
-    showStatus("Admin access required.");
-    return false;
-  }
+    if(!user){
+      showStatus("Admin access required. Please log in first.");
+      return false;
+    }
 
-  const { data,error } =
-    await db
+    const { data, error } = await db
       .from("admin_users")
       .select("user_id")
-      .eq("user_id",user.id)
+      .eq("user_id", user.id)
       .maybeSingle();
 
-  if(error){
+    if(error){
+      console.error("Admin check query error:", error);
+      showStatus("Unable to verify admin access: " + (error.message || "check admin_users policy/table."));
+      return false;
+    }
 
-    console.error(error);
+    if(!data){
+      showStatus("Access denied. Logged-in user is not listed in admin_users.");
+      return false;
+    }
 
-    showStatus(
-      "Unable to verify admin access."
-    );
+    const st = document.getElementById("status");
+    const app = document.getElementById("app");
+    if(st) st.style.display = "none";
+    if(app) app.style.display = "block";
 
+    return true;
+  }catch(err){
+    console.error("checkAdmin unexpected error:", err);
+    showStatus("Admin verification error: " + (err && err.message ? err.message : String(err)));
     return false;
   }
-
-  if(!data){
-
-    await db.auth.signOut();
-
-    showStatus(
-      "Access denied. Admin account required."
-    );
-
-    return false;
-  }
-
-  document.getElementById("status").style.display =
-    "none";
-
-  document.getElementById("app").style.display =
-    "block";
-
-  return true;
 }
 
 function showStatus(text){
-
-  document.getElementById("status").textContent =
-    text;
+  const st = document.getElementById("status");
+  if(st){
+    st.style.display = "";
+    st.textContent = text;
+  }
 }
 
 /* LOAD SUBJECTS + CHAPTERS (paged; Supabase returns max 1000 rows per request) */
@@ -1802,14 +1804,25 @@ async function readImportPictures(buffer, sheet){
     }
   }
   const idxOf = new Map(dataRows.map((r, i) => [r, i]));
+  function resolveRowIdx(rawRow){
+    const exact = idxOf.get(Math.floor(rawRow));
+    if(exact !== undefined) return exact;
+    let bestIdx = undefined, bestDist = 0.65;
+    for(let i = 0; i < dataRows.length; i++){
+      const d = Math.abs(dataRows[i] - rawRow);
+      if(d <= bestDist){ bestDist = d; bestIdx = i; }
+    }
+    return bestIdx;
+  }
   const items = [];
   for(const im of imgs){
     const tl = (im.range && im.range.tl) || {};
-    const r = Math.floor(tl.row ?? 0);
+    const rawR = Number(tl.row ?? 0);
+    const r = Math.floor(rawR);
     const c = Math.floor(tl.col ?? 0);
     const t = picTarget(headers[c]);
     if(!t) continue;
-    const idx = idxOf.get(r);
+    const idx = resolveRowIdx(rawR);
     if(idx === undefined) continue;
     const media = ewb.getImage(im.imageId);
     if(!media || !media.buffer) continue;
@@ -2682,13 +2695,23 @@ async function readSheetPictures(buffer, sheet){
   for(let c = range.s.c; c <= range.e.c; c++){ const cell = sheet[XLSX.utils.encode_cell({ r: range.s.r, c })]; if(cell) headers[c] = hk(cell.v); }
   const idCol = Object.keys(headers).find(c => ["questionid", "id"].includes(headers[c]));
   if(idCol === undefined) return out;
+  function resolveIdAtRow(rawRow){
+    const r0 = Math.floor(rawRow);
+    for(const cand of [r0, r0 + 1, r0 - 1]){
+      if(cand <= range.s.r || cand > range.e.r) continue;
+      if(cand !== r0 && Math.abs(cand - rawRow) > 0.65) continue;
+      const cell = sheet[XLSX.utils.encode_cell({ r: cand, c: +idCol })];
+      const val = Number(cell && cell.v);
+      if(val) return val;
+    }
+    return 0;
+  }
   for(const im of imgs){
     const tl = (im.range && im.range.tl) || {};
-    const c = Math.floor(tl.col), r = Math.floor(tl.row);
+    const c = Math.floor(tl.col ?? 0), rawR = Number(tl.row ?? 0), r = Math.floor(rawR);
     const target = picTarget(headers[c]);
     if(!target) continue;
-    const idCell = sheet[XLSX.utils.encode_cell({ r, c: +idCol })];
-    const id = Number(idCell && idCell.v);
+    const id = resolveIdAtRow(rawR);
     if(!id) continue;
     const media = ewb.getImage(im.imageId);
     if(!media || !media.buffer) continue;
@@ -2729,8 +2752,8 @@ async function applyPictures(text, list, onlyFirst, pending){
     if(j >= 0) matched.add(j); else fresh.push(i);
   });
   if(!fresh.length) return { text, n: 0 };
-  if(exHash.some(h => h === null)) return { text, n: 0, skipped: true };   /* old image could not be loaded to compare */
-  const replaceable = exist.map((u, k) => k).filter(k => !matched.has(k) && (!onlyFirst || k === 0));
+  const hasUnverifiedOld = exHash.some(h => h === null);
+  const replaceable = hasUnverifiedOld ? [] : exist.map((u, k) => k).filter(k => !matched.has(k) && (!onlyFirst || k === 0));
   const urls = exist.slice(), append = [];
   fresh.forEach((pi, idx) => {
     const tok = "__PIC_" + hashes[pi].slice(0, 16) + "__";
@@ -2898,8 +2921,7 @@ async function updateCheck(){
           const list = pics.get(id + "|q:" + lang);
           if(!list || !list.length) continue;
           const res = await applyPictures(lang === "en" ? outQ : outQh, list, list.every(p => p.pic), pending);
-          if(res.skipped) problems.push(`Row ${rowNo}: question ${id} - an old picture could not be loaded to compare, picture left unchanged.`);
-          else if(res.n){ if(lang === "en") outQ = res.text; else outQh = res.text; }
+                    else if(res.n){ if(lang === "en") outQ = res.text; else outQh = res.text; }
         }
       }
       if(normT(outQ) !== normT(q.question_text)){ patch.question_text = outQ; old.question_text = q.question_text; }
@@ -2927,8 +2949,7 @@ async function updateCheck(){
               const list = pics.get(id + "|o:" + L + ":" + lang);
               if(!list || !list.length || !byLab[L]) continue;
               const res = await applyPictures(lang === "en" ? cur[L].t : cur[L].h, list, list.every(p => p.pic), pending);
-              if(res.skipped) problems.push(`Row ${rowNo}: question ${id} option ${L} - an old picture could not be loaded to compare, picture left unchanged.`);
-              else if(res.n){ if(lang === "en") cur[L].t = res.text; else cur[L].h = res.text; }
+                            else if(res.n){ if(lang === "en") cur[L].t = res.text; else cur[L].h = res.text; }
             }
           }
         }
