@@ -564,8 +564,9 @@ body.tool-bank #manualCard,body.tool-bank #bulkCard{display:none!important}
           Option D English, Option D Hindi, Correct<br><br>
 
           <b>Optional columns:</b>
-          Chapter (required for chapter-wise), Explanation, Bonus, Video Link.
-          <br><b>Pictures:</b> Paste/insert pictures over the Question English/Hindi or Option A-D English/Hindi cells (ordinary floating pictures anchored to the cell). They will be uploaded to your existing question-image storage and shown with the question/options. Excel “Place in Cell” pictures are not supported.<br><br>
+          Chapter (required for chapter-wise), Explanation, Bonus, Video Link.<br><br>
+
+          <b>Images:</b> Insert normal floating pictures over the Question English/Hindi or Option A-D English/Hindi cells. Pictures in dedicated columns named Question Picture / Option A Picture etc. are also supported. Excel “Place in Cell” images are not supported by this importer.<br><br>
 
           Each row is saved directly to the matching <b>Subject → Date → Shift</b>
           folder in Date &amp; Shift Question Manager. Subject must already exist.
@@ -677,7 +678,8 @@ let existingImageUrl = "";
 
 let bulkRows = [];
 let bulkValidatedRows = [];
-let bulkPics = new Map();   /* row index -> {q:[hash], A:[hash], ...} pictures pasted in the sheet */
+let bulkPics = new Map();   /* row index -> image hashes + original image bytes */
+let bulkPicStats = { found:0, mapped:0, unmatched:[] };
 
 const BULK_IMPORT_SUBJECT_NAME = "BULK IMPORT";
 const BULK_IMPORT_CHAPTER_NAME = "Unassigned";
@@ -772,6 +774,8 @@ function clearBulkImport(keepFile = false){
 
   bulkRows = [];
   bulkValidatedRows = [];
+  bulkPics = new Map();
+  bulkPicStats = { found:0, mapped:0, unmatched:[] };
 
   if(!keepFile){
     document.getElementById(
@@ -995,9 +999,13 @@ async function handleBulkFile(event){
     bulkRows = rows;
 
     bulkPics = new Map();
+    bulkPicStats = { found:0, mapped:0, unmatched:[] };
     if(!file.name.toLowerCase().endsWith(".csv")){
-      try{ bulkPics = await readImportPictures(buffer, firstSheet); }
-      catch(e){ console.warn("Pictures of the sheet could not be read:", e); }
+      bulkPics = await readImportPictures(buffer, firstSheet, rows.length);
+      bulkPicStats = bulkPics.stats || bulkPicStats;
+      if(bulkPicStats.found && !bulkPicStats.mapped){
+        document.getElementById("bulkSummary").innerHTML = `<div class="status"><div class="import-error">${bulkPicStats.found} picture(s) exist in this Excel file, but none could be matched to a question/option column. Check the picture placement and column headers. No image will be silently ignored.</div></div>`;
+      }
     }
 
     await validateBulkRows();
@@ -1308,7 +1316,8 @@ function renderBulkPreview(
       <span style="color:#ef4444;">
         ✕ ${invalidCount} invalid
       </span>
-
+      ${bulkPicStats.found ? `<br><span class="${bulkPicStats.mapped ? 'import-success' : 'import-error'}">${bulkPicStats.mapped} of ${bulkPicStats.found} Excel pictures matched to question/option cells</span>` : `<br><span class="small-note">No embedded Excel pictures detected.</span>`}
+      ${bulkPicStats.unmatched && bulkPicStats.unmatched.length ? `<br><span class="import-warning">Unmatched image positions: ${escapeHtml(bulkPicStats.unmatched.slice(0,8).join(', '))}</span>` : ''}
     </div>
   `;
 
@@ -1779,86 +1788,123 @@ async function createChapterWiseMocks(rows,summary){
 
 
 /* pictures pasted in the Excel cells of the import file (only used to recognise duplicates) */
-async function readImportPictures(buffer, sheet){
+async function readImportPictures(buffer, sheet, expectedRows){
   const out = new Map();
+  out.stats = { found:0, mapped:0, unmatched:[] };
   if(!window.ExcelJS) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js");
   const ewb = new ExcelJS.Workbook();
   await ewb.xlsx.load(buffer);
   const ews = ewb.worksheets[0];
   if(!ews || !sheet || !sheet["!ref"]) return out;
-  const imgs = ews.getImages();
+  const imgs = ews.getImages() || [];
+  out.stats.found = imgs.length;
   if(!imgs.length) return out;
+
   const range = XLSX.utils.decode_range(sheet["!ref"]);
+  const headerRow = range.s.r;
   const headers = {};
   for(let c = range.s.c; c <= range.e.c; c++){
-    const cell = sheet[XLSX.utils.encode_cell({ r: range.s.r, c })];
+    const cell = sheet[XLSX.utils.encode_cell({ r:headerRow, c })];
     if(cell) headers[c] = hk(cell.v);
   }
+
+  // Match Excel's physical worksheet row to the same row order returned by sheet_to_json.
   const dataRows = [];
-  for(let r = range.s.r + 1; r <= range.e.r; r++){
+  for(let r = headerRow + 1; r <= range.e.r; r++){
+    let hasValue = false;
     for(let c = range.s.c; c <= range.e.c; c++){
       const cell = sheet[XLSX.utils.encode_cell({ r, c })];
-      if(cell && cell.v !== undefined && cell.v !== null && String(cell.v) !== ""){ dataRows.push(r); break; }
+      if(cell && cell.v !== undefined && cell.v !== null && String(cell.v).trim() !== "") { hasValue = true; break; }
     }
+    if(hasValue) dataRows.push(r);
   }
   const idxOf = new Map(dataRows.map((r, i) => [r, i]));
+
   for(const im of imgs){
-    const tl = (im.range && im.range.tl) || {};
-    const t = picTarget(headers[Math.floor(tl.col)]);
-    if(!t || t.key === "sol") continue;
-    const idx = idxOf.get(Math.floor(tl.row));
-    if(idx === undefined) continue;
+    const tl = im.range && im.range.tl;
+    if(!tl){ out.stats.unmatched.push("image without anchor"); continue; }
+    const row0 = Math.floor(Number(tl.row));
+    const col0 = Math.floor(Number(tl.col));
+    let target = picTarget(headers[col0]);
+
+    // Some spreadsheet editors anchor an image a fraction before the target cell edge.
+    // If the anchor column itself has no supported header, inspect the columns the image spans.
+    if(!target && im.range && im.range.br){
+      const lastCol = Math.min(range.e.c, Math.ceil(Number(im.range.br.col)));
+      for(let c = col0 + 1; c <= lastCol; c++){
+        const candidate = picTarget(headers[c]);
+        if(candidate){ target = candidate; break; }
+      }
+    }
+
+    let idx = idxOf.get(row0);
+    if(idx === undefined){
+      // Small anchor offsets are common; only accept a neighbouring populated row.
+      const near = dataRows.find(r => Math.abs(r - row0) <= 1);
+      if(near !== undefined) idx = idxOf.get(near);
+    }
     const media = ewb.getImage(im.imageId);
-    if(!media || !media.buffer) continue;
+    if(!target || idx === undefined || !media || !media.buffer){
+      out.stats.unmatched.push(`row ${row0+1}, column ${col0+1} (${headers[col0] || "unlabelled"})`);
+      continue;
+    }
+
+    const key = target.key;
     const o = out.get(idx) || { q:[], A:[], B:[], C:[], D:[], files:{} };
     const hash = await sha256(media.buffer);
-    const field = t.key.startsWith("q:") ? "q" : t.key.split(":")[1];
+    const field = key.startsWith("q:") ? "q" : key.split(":")[1];
     o[field].push(hash);
-    (o.files[t.key] = o.files[t.key] || []).push({
+    (o.files[key] = o.files[key] || []).push({
       buf: media.buffer,
       ext: String(media.extension || "png").toLowerCase(),
-      hash
+      hash,
+      sourceRow: row0 + 1,
+      sourceColumn: col0 + 1
     });
     out.set(idx, o);
+    out.stats.mapped++;
   }
   return out;
 }
 
-/* Upload pictures embedded in a bulk-import workbook and put their public URLs
-   directly into question/option HTML. This is separate from duplicate detection. */
+/* Upload embedded workbook pictures and append their public URLs to the matching HTML fields. */
 async function uploadBulkImportPictures(rows, progress){
   const targets = [];
   rows.forEach(r => {
     const files = (r.pics && r.pics.files) || {};
-    Object.entries(files).forEach(([key,list]) => list.forEach((pic,i) =>
-      targets.push({ row:r, key, pic, i })
-    ));
+    Object.entries(files).forEach(([key,list]) => list.forEach(pic => targets.push({row:r,key,pic})));
   });
-  if(!targets.length) return { count:0, bucket:"" };
-  const detected = await detectBucket();
-  if(!detected) throw new Error("Excel pictures were found, but the existing question-image storage bucket could not be detected. Ensure at least one question image is already stored in the database.");
-  const parts = detected.split("/");
+  if(!targets.length) return {count:0,bucket:""};
+
+  let detected = await detectBucket();
+  const manual = document.getElementById("updBucket")?.value?.trim().replace(/^\/+|\/+$/g, "") || "";
+  if(!detected && manual) detected = manual;
+  if(!detected) throw new Error("Excel pictures were detected, but the image storage bucket could not be found. In the Update Existing Questions section, enter the existing image storage path (for example question-images/questions), then retry.");
+
+  const parts = detected.split("/").filter(Boolean);
   const bucket = parts.shift();
   const prefix = parts.join("/");
   const uploaded = new Map();
   for(let i=0;i<targets.length;i++){
-    const x = targets[i], ext0 = x.pic.ext === "jpg" ? "jpeg" : x.pic.ext;
+    const x = targets[i];
+    const ext0 = String(x.pic.ext || "png").toLowerCase() === "jpg" ? "jpeg" : String(x.pic.ext || "png").toLowerCase();
     const ext = ext0 === "jpeg" ? "jpg" : ext0;
     const mime = "image/" + (ext0 === "svg" ? "svg+xml" : ext0);
     const path = (prefix ? prefix + "/" : "") + "bulk_" + Date.now() + "_" + x.pic.hash.slice(0,18) + "_" + i + "." + ext;
     const {error} = await db.storage.from(bucket).upload(path,new Blob([x.pic.buf],{type:mime}),{contentType:mime,upsert:true});
-    if(error) throw new Error("Excel image upload failed ("+bucket+"): "+error.message);
+    if(error) throw new Error("Excel image upload failed ("+bucket+ "): "+error.message);
     const url = db.storage.from(bucket).getPublicUrl(path).data.publicUrl;
     const k = String(x.row.rowNumber) + "|" + x.key;
     if(!uploaded.has(k)) uploaded.set(k,[]);
     uploaded.get(k).push(url);
-    if(progress && (i % 10 === 0 || i === targets.length-1)) progress(i+1,targets.length);
+    if(progress) progress(i+1,targets.length);
   }
+
   rows.forEach(r => {
     const add = (value,key) => {
       const urls = uploaded.get(String(r.rowNumber)+"|"+key) || [];
       if(!urls.length) return value;
-      return String(value || "") + (value ? "\\n" : "") + urls.map(u=>'<img src="'+u+'">').join("\\n");
+      return String(value || "") + (value ? "\n" : "") + urls.map(u=>'<img src="'+u+'">').join("\n");
     };
     r.questionEnglish = add(r.questionEnglish,"q:en");
     r.questionHindi = add(r.questionHindi,"q:hi");
@@ -1944,16 +1990,19 @@ async function importAllQuestions(){
   try{
     const hasPictures = validRows.some(r => r.pics && r.pics.files && Object.keys(r.pics.files).length);
     if(hasPictures){
-      resultBox.innerHTML = `<div class="status">Uploading Excel pictures...</div>`;
+      resultBox.innerHTML = `<div class="status">Uploading ${validRows.reduce((n,r)=>n+Object.values((r.pics&&r.pics.files)||{}).reduce((a,x)=>a+x.length,0),0)} Excel picture(s)...</div>`;
       const picResult = await uploadBulkImportPictures(validRows,(n,total)=>{
         resultBox.innerHTML = `<div class="status">Uploading Excel pictures ${n} of ${total}...</div>`;
       });
       resultBox.innerHTML = `<div class="status">✓ ${picResult.count} Excel picture(s) uploaded. Preparing questions...</div>`;
+    } else if(bulkPicStats.found && !bulkPicStats.mapped){
+      throw new Error("This workbook contains pictures, but none are mapped to supported question/option columns. Import cancelled to avoid losing images.");
     }
   }catch(e){
     resultBox.innerHTML = `<div class="status"><div class="import-error">Image upload failed; no questions were imported: ${escapeHtml(e.message||String(e))}</div></div>`;
     button.disabled=false;button.textContent="Import All Valid Questions";return;
   }
+
   if(!validRows.length && !dupInfo.links.length){
     resultBox.innerHTML = `<div class="status"><div class="import-warning">Nothing to import: all ${dupInfo.db+dupInfo.file} questions already exist${dupInfo.file?` (${dupInfo.db} in database, ${dupInfo.file} repeated in the file)`:""}.</div></div>`;
     button.disabled=false;button.textContent="Import All Valid Questions";return;
