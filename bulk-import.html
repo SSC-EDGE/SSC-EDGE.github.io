@@ -609,6 +609,10 @@ body.tool-bank #manualCard,body.tool-bank #bulkCard{display:none!important}
         <select id="assignExam"><option value="">— Don't add to mocks —</option></select>
         <div class="small-note">If you pick an exam (e.g. SSC CPO), every question that has a Date + Shift is added to that exam's mock with the same date and shift, in the section of the same subject. Mocks are matched by the date and shift written in the mock title/description (e.g. "15 Nov 2026 – Shift 1").</div>
 
+        <label>Image storage for pictures (filled automatically, only needed when the sheet has pictures)</label>
+        <input type="text" id="bulkBucket" placeholder="e.g. question-images/questions">
+        <div class="small-note"><b>Pictures:</b> paste a normal picture (Insert → Picture → Place over cells) in the Question / Option cell, or in a column named <b>Question Picture</b>, <b>Option A Picture</b> ... <b>Option D Picture</b>, <b>Solution Image URL</b>. It is uploaded and added inside that question/option. You can also write an image link in <b>Question Image URL</b> / <b>Option A Image URL</b>. Use .xlsx. "Place in Cell" pictures are not supported.</div>
+
         <div id="bulkFileName" class="file-name"></div>
 
         <div
@@ -676,6 +680,7 @@ let existingImageUrl = "";
 
 let bulkRows = [];
 let bulkValidatedRows = [];
+let bulkPicData = new Map();  /* row index -> {"q:en":[{buf,ext}], "o:A:en":[..], "sol":[..]} real pictures pasted in the sheet, uploaded on import */
 let bulkPics = new Map();   /* row index -> {q:[hash], A:[hash], ...} pictures pasted in the sheet */
 
 const BULK_IMPORT_SUBJECT_NAME = "BULK IMPORT";
@@ -993,7 +998,7 @@ async function handleBulkFile(event){
 
     bulkRows = rows;
 
-    bulkPics = new Map();
+    bulkPics = new Map(); bulkPicData = new Map();
     if(!file.name.toLowerCase().endsWith(".csv")){
       try{ bulkPics = await readImportPictures(buffer, firstSheet); }
       catch(e){ console.warn("Pictures of the sheet could not be read:", e); }
@@ -1152,6 +1157,17 @@ async function validateBulkRows(){
         "solution_video_url"
       ]);
 
+    /* pictures: pasted in the sheet (bulkPicData) or written as links in the picture columns */
+    const pd = bulkPicData.get(i) || {};
+    const hasP = k => (pd[k] || []).length > 0;
+    const urlPics = {
+      q: splitImgUrls(getColumn(row,["Question Image URLs","Question Image URL","Question Image","Question Picture"])),
+      sol: splitImgUrls(getColumn(row,["Solution Image URL","Solution Image","Solution Picture"]))
+    };
+    ["A","B","C","D"].forEach(L => { urlPics[L] = splitImgUrls(getColumn(row,["Option "+L+" Image URLs","Option "+L+" Image URL","Option "+L+" Image","Option "+L+" Picture"])); });
+    const qPic = hasP("q:en") || hasP("q:hi") || urlPics.q.length > 0;
+    const optPic = L => hasP("o:"+L+":en") || hasP("o:"+L+":hi") || urlPics[L].length > 0;
+
     const dateValue = getColumn(row,["Date","Exam Date","Shift Date","exam_date"]);
     const shiftValue = getColumn(row,["Shift","Shift No","Shift Number","shift_no"]);
     const examDate = normalizeImportDate(dateValue);
@@ -1180,26 +1196,26 @@ async function validateBulkRows(){
       else if(!shiftNo) errors.push(`Invalid Shift: ${shiftValue}. Use Shift 1, Shift 2 or Shift 3`);
     }
 
-    if(!questionEnglish){
+    if(!questionEnglish && !qPic){
       errors.push(
         "English question missing"
       );
     }
 
-    if(!questionHindi){
+    if(!questionHindi && !qPic){
       errors.push(
         "Hindi question missing"
       );
     }
 
-    if(!A || !B || !C || !D){
+    if(!(A || optPic("A")) || !(B || optPic("B")) || !(C || optPic("C")) || !(D || optPic("D"))){
 
       errors.push(
         "All English options A-D are required"
       );
     }
 
-    if(!AHi || !BHi || !CHi || !DHi){
+    if(!(AHi || optPic("A")) || !(BHi || optPic("B")) || !(CHi || optPic("C")) || !(DHi || optPic("D"))){
 
       errors.push(
         "All Hindi options A-D are required"
@@ -1217,6 +1233,8 @@ async function validateBulkRows(){
 
       rowNumber:i + 2,
       pics: bulkPics.get(i) || {},
+      picData: pd,
+      urlPics,
 
       subjectName,
       chapterName,
@@ -1287,6 +1305,8 @@ function renderBulkPreview(
       "bulkPreview"
     );
 
+  let picTotal = 0;
+  bulkPicData.forEach(o => Object.values(o).forEach(l => { picTotal += l.length; }));
   summary.innerHTML = `
 
     <div class="status">
@@ -1307,6 +1327,7 @@ function renderBulkPreview(
       <span style="color:#ef4444;">
         ✕ ${invalidCount} invalid
       </span>
+      ${picTotal ? `<br><span class="small-note">🖼 ${picTotal} picture(s) found in the sheet. They are uploaded and added inside the question / option on import.</span>` : ""}
 
     </div>
   `;
@@ -1802,16 +1823,22 @@ async function readImportPictures(buffer, sheet){
   for(const im of imgs){
     const tl = (im.range && im.range.tl) || {};
     const t = picTarget(headers[Math.floor(tl.col)]);
-    if(!t || t.key === "sol") continue;
+    if(!t) continue;
     const idx = idxOf.get(Math.floor(tl.row));
     if(idx === undefined) continue;
     const media = ewb.getImage(im.imageId);
     if(!media || !media.buffer) continue;
+    /* keep the real picture so it can be uploaded and put inside the question / option / solution */
+    if(!bulkPicData.has(idx)) bulkPicData.set(idx, {});
+    const pdRow = bulkPicData.get(idx);
+    (pdRow[t.key] = pdRow[t.key] || []).push({ buf: media.buffer, ext: String(media.extension || "png").toLowerCase(), r: Math.floor(tl.row), c: Math.floor(tl.col) });
+    if(t.key === "sol") continue;
     const field = t.key.startsWith("q:") ? "q" : t.key.split(":")[1];
     if(!out.has(idx)) out.set(idx, {});
     const o = out.get(idx);
     (o[field] = o[field] || []).push(await sha256(media.buffer));
   }
+  bulkPicData.forEach(o => Object.values(o).forEach(l => l.sort((a, b) => a.r - b.r || a.c - b.c)));
   return out;
 }
 
@@ -1905,6 +1932,8 @@ async function importAllQuestions(){
 
   try {
     batchId = await startBatch("import", importFileName, validRows.length, { exam_id: document.getElementById("assignExam").value || null });
+    /* upload the pictures of the sheet and put them inside the question / options */
+    await attachBulkPictures(validRows, m => { resultBox.innerHTML = `<div class="status">${m}</div>`; });
     const linkRows = (dupInfo.links || []).map(l => l.row);
     const shiftRows = validRows.concat(linkRows);
     // Create any chapters that do not exist yet (once per subject + name).
@@ -1972,6 +2001,7 @@ async function importAllQuestions(){
           correct_options: r.correct,
           is_bonus: r.bonus,
           solution_video_url: r.video || null,
+          solution_image_url: r.solutionImage || null,
           mock_test_id: null
         }));
 
@@ -2078,6 +2108,7 @@ async function importAllQuestions(){
     resultBox.innerHTML = `<div class="status"><div class="import-error">Import stopped: ${escapeHtml(why)}<br>Removing everything this import added...</div></div>`;
     let rbErrors = [];
     try { rbErrors = await rollbackUndo(UNDO, false); } catch (e) { rbErrors.push(e.message || String(e)); }
+    try { await removeBulkUploads(); } catch (e) { console.warn(e); }
     await finishBatch(batchId, rbErrors.length ? "rollback_incomplete" : "rolled_back", UNDO, { error: why, rollback_errors: rbErrors });
     imported = 0;
     resultBox.innerHTML = `<div class="status"><div class="import-error">Import stopped: ${escapeHtml(why)}</div>`
@@ -2087,6 +2118,68 @@ async function importAllQuestions(){
     UNDO = null; importCancel = false;
     button.disabled = false;
     button.textContent = (imported || linkedDup) ? "Import Completed" : "Import All Valid Questions";
+  }
+}
+
+
+/* ---------- PICTURES OF THE IMPORT SHEET: upload + put inside question / options / solution ---------- */
+let BULK_UPLOADED = [];
+function splitImgUrls(v){ return String(v || "").split(/[\s,;|]+/).filter(u => /^https?:\/\//i.test(u)); }
+async function removeBulkUploads(){
+  const by = new Map();
+  BULK_UPLOADED.forEach(u => { if(!by.has(u.bucket)) by.set(u.bucket, []); by.get(u.bucket).push(u.path); });
+  for(const [b, paths] of by) await db.storage.from(b).remove(paths);
+  BULK_UPLOADED = [];
+}
+async function getBulkBucket(){
+  const el = document.getElementById("bulkBucket");
+  const up = document.getElementById("updBucket");
+  let v = ((el && el.value) || "").trim() || ((up && up.value) || "").trim();
+  if(!v){ v = await detectBucket(); if(el && v) el.value = v; }
+  return String(v || "").replace(/^\/+|\/+$/g, "");
+}
+async function attachBulkPictures(rows, show){
+  BULK_UPLOADED = [];
+  const cache = new Map(), jobs = [], queued = new Set();
+  for(const r of rows){
+    const pd = r.picData || {};
+    for(const k of Object.keys(pd)) for(const p of pd[k]){
+      if(!p.hash) p.hash = await sha256(p.buf);
+      if(!queued.has(p.hash)){ queued.add(p.hash); jobs.push(p); }
+    }
+  }
+  if(jobs.length){
+    const input = await getBulkBucket();
+    if(!input) throw new Error("The sheet has pictures but the image storage (bucket) could not be found. Type it in the box \"Image storage for pictures\" (for example question-images/questions) and import again.");
+    const parts = input.split("/"), bucket = parts[0], prefix = parts.slice(1).join("/");
+    let n = 0, idx = 0;
+    const worker = async () => {
+      while(idx < jobs.length){
+        const j = jobs[idx++];
+        const ext = j.ext === "jpg" ? "jpeg" : j.ext;
+        const type = "image/" + (ext === "svg" ? "svg+xml" : ext);
+        const path = (prefix ? prefix + "/" : "") + "imp_" + Date.now() + "_" + j.hash.slice(0, 16) + "." + (ext === "jpeg" ? "jpg" : ext);
+        const { error } = await db.storage.from(bucket).upload(path, new Blob([j.buf], { type }), { contentType: type, upsert: true });
+        if(error) throw new Error("Picture upload failed (" + bucket + "): " + error.message);
+        BULK_UPLOADED.push({ bucket, path });
+        cache.set(j.hash, db.storage.from(bucket).getPublicUrl(path).data.publicUrl);
+        show(`Uploading pictures ${++n} of ${jobs.length}...`);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(4, jobs.length) }, worker));
+  }
+  const add = (text, urls) => { let o = String(text || ""); urls.forEach(u => { o += (o ? "\n" : "") + '<img src="' + u + '">'; }); return o; };
+  const up = (r, k) => ((r.picData || {})[k] || []).map(p => cache.get(p.hash));
+  for(const r of rows){
+    const qEn = [...up(r, "q:en"), ...r.urlPics.q], qHi = up(r, "q:hi");
+    r.questionEnglish = add(r.questionEnglish, qEn.length ? qEn : qHi);
+    r.questionHindi = add(r.questionHindi, qHi.length ? qHi : qEn);
+    for(const L of ["A", "B", "C", "D"]){
+      const en = [...up(r, "o:" + L + ":en"), ...r.urlPics[L]], hi = up(r, "o:" + L + ":hi");
+      r[L] = add(r[L], en.length ? en : hi);
+      r[L + "Hi"] = add(r[L + "Hi"], hi.length ? hi : en);
+    }
+    r.solutionImage = up(r, "sol")[0] || r.urlPics.sol[0] || "";
   }
 }
 
@@ -2923,28 +3016,8 @@ async function updateApply(){
           const ext = p.ext === "jpg" ? "jpeg" : p.ext;
           const type = "image/" + (ext === "svg" ? "svg+xml" : ext);
           const path = (prefix ? prefix + "/" : "") + "upd_" + Date.now() + "_" + tok.slice(6, 22) + "." + (ext === "jpeg" ? "jpg" : ext);
-          const blob = new Blob([p.buf], { type });
-          let { data: upData, error } = await db.storage.from(bucket).upload(path, blob, { contentType: type, upsert: true });
-          if(error){
-            // Also do a direct fetch to inspect exact status & JSON body from Supabase Storage
-            let rawDetail = "";
-            try{
-              const sess = await db.auth.getSession();
-              const token = sess?.data?.session?.access_token || SUPABASE_KEY;
-              const resp = await fetch(`${SUPABASE_URL}/storage/v1/object/${encodeURIComponent(bucket)}/${path.split("/").map(encodeURIComponent).join("/")}`, {
-                method: "POST",
-                headers: {
-                  "apikey": SUPABASE_KEY,
-                  "Authorization": "Bearer " + token,
-                  "Content-Type": type,
-                  "x-upsert": "true"
-                },
-                body: blob
-              });
-              rawDetail = ` [HTTP ${resp.status}: ${await resp.text()}]`;
-            }catch(fe){ rawDetail = " [fetch check err: " + fe.message + "]"; }
-            throw new Error("Picture upload failed (" + bucket + " -> " + path + "): " + error.message + rawDetail);
-          }
+          const { error } = await db.storage.from(bucket).upload(path, new Blob([p.buf], { type }), { contentType: type, upsert: true });
+          if(error) throw new Error("Picture upload failed (" + bucket + "): " + error.message);
           urlMap.set(tok, db.storage.from(bucket).getPublicUrl(path).data.publicUrl);
           show(`Uploading pictures ${++upN} of ${todo.length}...`);
         }
@@ -3176,499 +3249,8 @@ async function exportQuestions(){
 async function initHub(){
   try{ await detectExt(); await recoverStale(); }catch(e){ console.warn(e); }
 }
-if(!$h("updBucket").value.trim()) $h("updBucket").value = "question-images";
 initHub();
 
-</script>
-
-<script>
-/* =====================================================================
-   IMAGE FIX v2 (Mobile-Friendly On-Screen Diagnostics + Full Excel/WPS/Sheets Support)
-   ===================================================================== */
-
-/* Cells that hold a picture come out of SheetJS as "#VALUE!" (Excel) or "ID_xxxx" (WPS). Treat them as empty. */
-(function(){
-  const orig = XLSX.utils.sheet_to_json;
-  XLSX.utils.sheet_to_json = function(){
-    const out = orig.apply(this, arguments);
-    if(Array.isArray(out)) out.forEach(r => {
-      if(r && typeof r === "object") for(const k in r){
-        const v = r[k];
-        if(typeof v === "string" && (v.trim() === "#VALUE!" || /^ID_[0-9A-Fa-f]{16,}$/.test(v.trim()))) r[k] = "";
-      }
-    });
-    return out;
-  };
-})();
-
-/* Expand picTarget to accept more common image column names (Diagram, Figure, Pic, Img, etc.) */
-(function(){
-  const origPicTarget = picTarget;
-  picTarget = function(h){
-    const res = origPicTarget(h);
-    if(res) return res;
-    if(!h) return null;
-    if(["image","picture","pic","img","diagram","figure","questionimg","questionpic","qimage","qpicture","qpic"].includes(h)) return { key:"q:en", pic:true };
-    if(["questionhindipicture","questionhindiimage","questionhindipic","hindipicture","hindiimage"].includes(h)) return { key:"q:hi", pic:true };
-    const m = h.match(/^(?:option)?([abcd])(?:picture|image|pic|img)$/);
-    if(m) return { key: "o:" + m[1].toUpperCase() + ":en", pic:true };
-    const mHi = h.match(/^(?:option)?([abcd])(?:hindi)?(?:picture|image|pic|img)$/);
-    if(mHi && h.includes("hindi")) return { key: "o:" + mHi[1].toUpperCase() + ":hi", pic:true };
-    return null;
-  };
-})();
-
-async function loadJSZipLib(){
-  if(!window.JSZip) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js");
-}
-
-function xmlLocal(root, localName){
-  if(!root) return [];
-  const res = [];
-  const all = root.getElementsByTagName("*");
-  for(let i = 0; i < all.length; i++){
-    if(all[i].localName === localName) res.push(all[i]);
-  }
-  return res;
-}
-
-function xmlAttrLocal(el, localName){
-  if(!el || !el.attributes) return null;
-  for(let i = 0; i < el.attributes.length; i++){
-    if(el.attributes[i].localName === localName) return el.attributes[i].value;
-  }
-  return null;
-}
-
-function zipPathNorm(dir, t){
-  if(!t) return "";
-  if(t.startsWith("/")) return t.replace(/^\/+/, "");
-  const o = [];
-  for(const p of (dir + t).split("/")){
-    if(p === "..") o.pop();
-    else if(p && p !== ".") o.push(p);
-  }
-  return o.join("/");
-}
-
-function zipFileCI(zip, path){
-  if(!path) return null;
-  const exact = zip.file(path);
-  if(exact) return exact;
-  const low = path.toLowerCase();
-  const key = Object.keys(zip.files).find(k => k.toLowerCase() === low);
-  return key ? zip.file(key) : null;
-}
-
-function parseRelsMap(relsXmlStr){
-  const map = {};
-  if(!relsXmlStr) return map;
-  const doc = new DOMParser().parseFromString(relsXmlStr, "application/xml");
-  for(const r of xmlLocal(doc, "Relationship")){
-    const id = r.getAttribute("Id");
-    const target = r.getAttribute("Target");
-    if(id && target) map[id] = { target, type: r.getAttribute("Type") || "" };
-  }
-  return map;
-}
-
-let lastImageDiag = { mediaCount: 0, mappedCount: 0, unmappedReasons: [], sourceType: "" };
-
-/* Read ALL embedded images directly from the .xlsx zip */
-async function readSheetImages(buffer){
-  await loadJSZipLib();
-  const zip = await JSZip.loadAsync(buffer);
-  const txt = async p => { const f = zipFileCI(zip, p); return f ? await f.async("string") : null; };
-  const bin = async p => { const f = zipFileCI(zip, p); return f ? await f.async("arraybuffer") : null; };
-  const xml = s => new DOMParser().parseFromString(s, "application/xml");
-  const extOf = p => {
-    const ext = (String(p).split(".").pop() || "png").toLowerCase();
-    return ext === "jpg" ? "jpeg" : ext;
-  };
-  const out = [];
-  const mediaFiles = Object.keys(zip.files).filter(k => /xl\/media\//i.test(k) && !zip.files[k].dir);
-  lastImageDiag = { mediaCount: mediaFiles.length, mappedCount: 0, unmappedReasons: [], sourceTypes: new Set() };
-
-  const mediaCache = new Map();
-  const getMedia = async p => {
-    if(!p) return null;
-    if(!mediaCache.has(p)) mediaCache.set(p, await bin(p));
-    return mediaCache.get(p);
-  };
-
-  /* Locate first worksheet path */
-  const wbX = await txt("xl/workbook.xml");
-  const wbRels = parseRelsMap(await txt("xl/_rels/workbook.xml.rels"));
-  if(!wbX) return out;
-  const wbDoc = xml(wbX);
-  const sh = xmlLocal(wbDoc, "sheet")[0];
-  const rid = sh && (xmlAttrLocal(sh, "id") || sh.getAttribute("r:id"));
-  const sheetRel = rid && wbRels[rid];
-  const sheetPath = sheetRel ? zipPathNorm("xl/", sheetRel.target) : "xl/worksheets/sheet1.xml";
-  const sheetDir = sheetPath.includes("/") ? sheetPath.slice(0, sheetPath.lastIndexOf("/") + 1) : "xl/worksheets/";
-  const sheetFile = sheetPath.split("/").pop();
-  const sheetRelsPath = sheetDir + "_rels/" + sheetFile + ".rels";
-  const sheetRels = parseRelsMap(await txt(sheetRelsPath));
-
-  const sheetXmlStr = await txt(sheetPath);
-  if(!sheetXmlStr) return out;
-  const sheetDoc = xml(sheetXmlStr);
-
-  /* ---- 1) Floating / Pasted Drawing Images (xl/drawings/drawing*.xml) ---- */
-  try{
-    const drawingTargets = [];
-    for(const dEl of xmlLocal(sheetDoc, "drawing")){
-      const drId = xmlAttrLocal(dEl, "id") || dEl.getAttribute("r:id");
-      if(drId && sheetRels[drId]) drawingTargets.push(zipPathNorm(sheetDir, sheetRels[drId].target));
-    }
-    if(!drawingTargets.length){
-      for(const rel of Object.values(sheetRels)){
-        if(/drawing/i.test(rel.type) || /drawing/i.test(rel.target)){
-          drawingTargets.push(zipPathNorm(sheetDir, rel.target));
-        }
-      }
-    }
-    if(!drawingTargets.length){
-      Object.keys(zip.files).forEach(k => {
-        if(/^xl\/drawings\/drawing\d*\.xml$/i.test(k)) drawingTargets.push(k);
-      });
-    }
-    for(const drawPath of [...new Set(drawingTargets)]){
-      const drawXmlStr = await txt(drawPath);
-      if(!drawXmlStr) continue;
-      const drawDir = drawPath.includes("/") ? drawPath.slice(0, drawPath.lastIndexOf("/") + 1) : "xl/drawings/";
-      const drawFile = drawPath.split("/").pop();
-      const drawRels = parseRelsMap(await txt(drawDir + "_rels/" + drawFile + ".rels"));
-      const drawDoc = xml(drawXmlStr);
-
-      const anchors = [
-        ...xmlLocal(drawDoc, "twoCellAnchor"),
-        ...xmlLocal(drawDoc, "oneCellAnchor")
-      ];
-      for(const anc of anchors){
-        const fromEl = xmlLocal(anc, "from")[0];
-        if(!fromEl) continue;
-        const rowEl = xmlLocal(fromEl, "row")[0];
-        const colEl = xmlLocal(fromEl, "col")[0];
-        const rowOffEl = xmlLocal(fromEl, "rowOff")[0];
-        const colOffEl = xmlLocal(fromEl, "colOff")[0];
-        if(!rowEl || !colEl) continue;
-
-        let r = parseInt(rowEl.textContent, 10);
-        let c = parseInt(colEl.textContent, 10);
-        const rowOff = rowOffEl ? parseInt(rowOffEl.textContent, 10) : 0;
-        const colOff = colOffEl ? parseInt(colOffEl.textContent, 10) : 0;
-
-        const toEl = xmlLocal(anc, "to")[0];
-        if(toEl){
-          const toRowEl = xmlLocal(toEl, "row")[0];
-          const toColEl = xmlLocal(toEl, "col")[0];
-          const toR = toRowEl ? parseInt(toRowEl.textContent, 10) : r;
-          const toC = toColEl ? parseInt(toColEl.textContent, 10) : c;
-          if(toR > r && rowOff > 120000) r += 1;
-          if(toC > c && colOff > 250000) c += 1;
-        }
-
-        const blipEl = xmlLocal(anc, "blip")[0];
-        if(!blipEl) continue;
-        const embedId = xmlAttrLocal(blipEl, "embed") || blipEl.getAttribute("r:embed");
-        const mediaRel = embedId && drawRels[embedId];
-        if(!mediaRel) continue;
-        const mediaPath = zipPathNorm(drawDir, mediaRel.target);
-        const buf = await getMedia(mediaPath);
-        if(buf){
-          out.push({ r, c, buf, ext: extOf(mediaPath) });
-          lastImageDiag.sourceTypes.add("Floating Drawing");
-        }
-      }
-    }
-  }catch(e){ lastImageDiag.unmappedReasons.push("Drawing read error: " + e.message); }
-
-  const cells = xmlLocal(sheetDoc, "c");
-
-  /* ---- 2) Excel "Place in Cell" (richData + metadata vm) ---- */
-  try{
-    const vmCells = cells.filter(c => c.getAttribute("vm"));
-    if(vmCells.length){
-      const rvX = await txt("xl/richData/rdrichvalue.xml");
-      const relX = await txt("xl/richData/richValueRel.xml");
-      const relRels = parseRelsMap(await txt("xl/richData/_rels/richValueRel.xml.rels"));
-      const metaX = await txt("xl/metadata.xml");
-      const stX = await txt("xl/richData/rdrichvaluestructure.xml");
-
-      if(rvX && relX && metaX){
-        const relIds = xmlLocal(xml(relX), "rel").map(e => xmlAttrLocal(e, "id") || e.getAttribute("r:id"));
-        const rvs = xmlLocal(xml(rvX), "rv").map(rv => ({
-          s: parseInt(rv.getAttribute("s") || "0", 10),
-          v: xmlLocal(rv, "v").map(v => v.textContent)
-        }));
-        const structs = stX
-          ? xmlLocal(xml(stX), "s").map(s => xmlLocal(s, "k").map(k => k.getAttribute("n") || ""))
-          : [];
-        const meta = xml(metaX);
-        const fut = xmlLocal(meta, "futureMetadata").find(f => f.getAttribute("name") === "XLRICHVALUE");
-        const futBks = fut ? xmlLocal(fut, "bk") : [];
-        const vmEl = xmlLocal(meta, "valueMetadata")[0];
-        const vmBks = vmEl ? xmlLocal(vmEl, "bk") : [];
-
-        for(const c of vmCells){
-          try{
-            const vmIdx = parseInt(c.getAttribute("vm"), 10) - 1;
-            const bk = vmBks[vmIdx];
-            if(!bk) continue;
-            const rc = xmlLocal(bk, "rc")[0];
-            if(!rc) continue;
-            const vIdx = parseInt(rc.getAttribute("v"), 10);
-            const rvb = futBks[vIdx] && xmlLocal(futBks[vIdx], "rvb")[0];
-            const rvIdx = rvb ? parseInt(rvb.getAttribute("i"), 10) : vIdx;
-            const rv = rvs[rvIdx];
-            if(!rv) continue;
-            const keys = structs[rv.s] || [];
-            let ki = keys.findIndex(n => /LocalImageIdentifier/i.test(n));
-            if(ki < 0) ki = 0;
-            const relSlot = parseInt(rv.v[ki], 10);
-            const relId = relIds[relSlot];
-            const relObj = relId && relRels[relId];
-            if(!relObj) continue;
-            const mediaPath = zipPathNorm("xl/richData/", relObj.target);
-            const buf = await getMedia(mediaPath);
-            if(!buf) continue;
-            const addr = XLSX.utils.decode_cell(c.getAttribute("r"));
-            out.push({ r: addr.r, c: addr.c, buf, ext: extOf(mediaPath) });
-            lastImageDiag.sourceTypes.add("In-Cell (Excel)");
-          }catch(err){ lastImageDiag.unmappedReasons.push("In-cell picture skipped: " + err.message); }
-        }
-      }
-    }
-  }catch(e){ lastImageDiag.unmappedReasons.push("richData read error: " + e.message); }
-
-  /* ---- 3) WPS / Google Sheets: =DISPIMG("ID_...", 1) ---- */
-  try{
-    const dispCells = cells.filter(c => {
-      const f = xmlLocal(c, "f")[0];
-      return f && /DISPIMG/i.test(f.textContent);
-    });
-    if(dispCells.length){
-      const ciX = await txt("xl/cellimages.xml");
-      const ciRels = parseRelsMap(await txt("xl/_rels/cellimages.xml.rels"));
-      if(ciX){
-        const ciDoc = xml(ciX);
-        const byName = {};
-        for(const pic of xmlLocal(ciDoc, "pic")){
-          const nv = xmlLocal(pic, "cNvPr")[0];
-          const bl = xmlLocal(pic, "blip")[0];
-          const name = nv && nv.getAttribute("name");
-          const embedId = bl && (xmlAttrLocal(bl, "embed") || bl.getAttribute("r:embed"));
-          if(name && embedId && ciRels[embedId]) byName[name] = ciRels[embedId].target;
-        }
-        for(const c of dispCells){
-          const fTxt = xmlLocal(c, "f")[0].textContent;
-          const m = fTxt.match(/DISPIMG\(\s*"([^"]+)"/i);
-          const t = m && byName[m[1]];
-          if(!t) continue;
-          const mediaPath = zipPathNorm("xl/", t);
-          const buf = await getMedia(mediaPath);
-          if(!buf) continue;
-          const addr = XLSX.utils.decode_cell(c.getAttribute("r"));
-          out.push({ r: addr.r, c: addr.c, buf, ext: extOf(mediaPath) });
-          lastImageDiag.sourceTypes.add("In-Cell (WPS/Sheets)");
-        }
-      }
-    }
-  }catch(e){ lastImageDiag.unmappedReasons.push("DISPIMG read error: " + e.message); }
-
-  lastImageDiag.mappedCount = out.length;
-  return out;
-}
-
-/* ---------- UPDATE: pictures of the sheet ---------- */
-async function readSheetPictures(buffer, sheet){
-  const out = new Map();
-  if(!sheet || !sheet["!ref"]) return out;
-  const imgs = await readSheetImages(buffer);
-  if(!imgs.length) return out;
-  const range = XLSX.utils.decode_range(sheet["!ref"]);
-  const headers = {};
-  const rawHeaders = {};
-  for(let c = range.s.c; c <= range.e.c; c++){
-    const cell = sheet[XLSX.utils.encode_cell({ r: range.s.r, c })];
-    if(cell){ headers[c] = hk(cell.v); rawHeaders[c] = String(cell.v); }
-  }
-  const idCol = Object.keys(headers).find(c => ["questionid", "id"].includes(headers[c]));
-  if(idCol === undefined){
-    lastImageDiag.unmappedReasons.push("No 'Question ID' column found in Update sheet");
-    return out;
-  }
-  for(const im of imgs){
-    const target = picTarget(headers[im.c]);
-    if(!target){
-      lastImageDiag.unmappedReasons.push(`Row ${im.r + 1}: image in unsupported column "${rawHeaders[im.c] || ("Col " + (im.c + 1))}"`);
-      continue;
-    }
-    const idCell = sheet[XLSX.utils.encode_cell({ r: im.r, c: +idCol })];
-    const id = Number(idCell && idCell.v);
-    if(!id){
-      lastImageDiag.unmappedReasons.push(`Row ${im.r + 1}: missing Question ID`);
-      continue;
-    }
-    const k = id + "|" + target.key;
-    if(!out.has(k)) out.set(k, []);
-    out.get(k).push({ buf: im.buf, ext: im.ext, r: im.r, c: im.c, pic: !!target.pic });
-  }
-  out.forEach(list => list.sort((a, b) => a.r - b.r || a.c - b.c));
-  return out;
-}
-
-/* ---------- IMPORT: read pictures of the sheet ---------- */
-let bulkPicData = new Map();   /* row index -> [{field, lang, buf, ext, hash}] */
-async function readImportPictures(buffer, sheet){
-  const out = new Map();
-  bulkPicData = new Map();
-  if(!sheet || !sheet["!ref"]) return out;
-  const imgs = await readSheetImages(buffer);
-  if(!imgs.length) return out;
-  const range = XLSX.utils.decode_range(sheet["!ref"]);
-  const headers = {};
-  const rawHeaders = {};
-  for(let c = range.s.c; c <= range.e.c; c++){
-    const cell = sheet[XLSX.utils.encode_cell({ r: range.s.r, c })];
-    if(cell){ headers[c] = hk(cell.v); rawHeaders[c] = String(cell.v); }
-  }
-  const dataRows = [];
-  for(let r = range.s.r + 1; r <= range.e.r; r++){
-    let hasContent = false;
-    for(let c = range.s.c; c <= range.e.c; c++){
-      const cell = sheet[XLSX.utils.encode_cell({ r, c })];
-      if(cell && cell.v !== undefined && cell.v !== null && String(cell.v) !== ""){ hasContent = true; break; }
-    }
-    if(!hasContent && imgs.some(im => im.r === r)) hasContent = true;
-    if(hasContent) dataRows.push(r);
-  }
-  const idxOf = new Map(dataRows.map((r, i) => [r, i]));
-  for(const im of imgs){
-    const t = picTarget(headers[im.c]);
-    if(!t){
-      lastImageDiag.unmappedReasons.push(`Row ${im.r + 1}: image in unsupported column "${rawHeaders[im.c] || ("Col " + (im.c + 1))}"`);
-      continue;
-    }
-    if(t.key === "sol") continue;
-    const idx = idxOf.get(im.r);
-    if(idx === undefined){
-      lastImageDiag.unmappedReasons.push(`Row ${im.r + 1}: image not aligned with a question row (maybe pasted on header row?)`);
-      continue;
-    }
-    const field = t.key.startsWith("q:") ? "q" : t.key.split(":")[1];
-    const lang = t.key.endsWith(":hi") ? "hi" : "en";
-    const hash = await sha256(im.buf);
-    if(!out.has(idx)) out.set(idx, {});
-    const o = out.get(idx);
-    (o[field] = o[field] || []).push(hash);
-    if(!bulkPicData.has(idx)) bulkPicData.set(idx, []);
-    bulkPicData.get(idx).push({ field, lang, buf: im.buf, ext: im.ext, hash, r: im.r, c: im.c });
-  }
-  bulkPicData.forEach(list => list.sort((a, b) => a.r - b.r || a.c - b.c));
-  return out;
-}
-
-/* Mobile-friendly on-screen diagnostic box inside Bulk Import summary */
-(function(){
-  const origValidate = validateBulkRows;
-  validateBulkRows = async function(){
-    await origValidate();
-    let valid = 0, invalid = 0;
-    bulkValidatedRows.forEach(r => {
-      const pd = bulkPicData.get(r.rowNumber - 2) || [];
-      r.picData = pd;
-      const has = f => pd.some(p => p.field === f);
-      r.errors = r.errors.filter(e => {
-        if(e === "English question missing" || e === "Hindi question missing") return !has("q");
-        if(e === "All English options A-D are required") return !["A","B","C","D"].every(L => r[L] || has(L));
-        if(e === "All Hindi options A-D are required") return !["A","B","C","D"].every(L => r[L + "Hi"] || has(L));
-        return true;
-      });
-      if(r.errors.length) invalid++; else valid++;
-    });
-    renderBulkPreview(valid, invalid);
-
-    const totalMapped = bulkValidatedRows.reduce((s, r) => s + (r.picData ? r.picData.length : 0), 0);
-    const sumEl = document.getElementById("bulkSummary");
-    if(sumEl){
-      const box = sumEl.querySelector(".status");
-      if(box){
-        let diagHtml = "";
-        if(totalMapped > 0){
-          const types = [...lastImageDiag.sourceTypes].join(", ");
-          diagHtml += `<br><span class="import-success">🖼️ <b>${totalMapped} picture(s) ready to upload</b> (${escapeHtml(types)})</span>`;
-        } else if(lastImageDiag.mediaCount > 0){
-          diagHtml += `<br><span class="import-error">⚠️ Found ${lastImageDiag.mediaCount} picture(s) inside Excel file, but 0 matched to rows/columns!</span>`;
-        } else {
-          diagHtml += `<br><span class="small-note">🖼️ 0 embedded pictures found inside this file (if you used Google Sheets/WPS "Image in Cell", export as .xlsx first).</span>`;
-        }
-        if(lastImageDiag.unmappedReasons.length){
-          const uniqReasons = [...new Set(lastImageDiag.unmappedReasons)].slice(0, 6);
-          diagHtml += `<br><span class="import-error" style="font-size:12px;">Details: ${uniqReasons.map(escapeHtml).join(" | ")}</span>`;
-        }
-        box.insertAdjacentHTML("beforeend", diagHtml);
-      }
-    }
-  };
-})();
-
-/* upload the pictures and put them inside the question / options, then run the normal import */
-(function(){
-  const origImport = importAllQuestions;
-  const imgOnly = t => (String(t || "").match(/<img\b[^>]*>/gi) || []).join("\n");
-  const add = (t, tag) => (t ? t + "\n" : "") + tag;
-  importAllQuestions = async function(){
-    const rows = bulkValidatedRows.filter(r => !r.errors.length && r.picData && r.picData.length && !r._picsDone);
-    if(rows.length){
-      const btn = $h("importAllButton"), box = $h("bulkImportResult");
-      if(btn.disabled) return;
-      btn.disabled = true;
-      try{
-        let bucketIn = $h("updBucket").value.trim();
-        if(!bucketIn){ box.innerHTML = '<div class="status">Finding the image storage...</div>'; bucketIn = await detectBucket(); }
-        if(!bucketIn) bucketIn = (prompt("Pictures were found in your file.\nType the image storage (bucket/folder), e.g.  question-images/questions") || "").trim();
-        bucketIn = bucketIn.replace(/^\/+|\/+$/g, "");
-        if(!bucketIn){ box.innerHTML = '<div class="status"><div class="import-error">Pictures were found but no image storage was given. Nothing imported.</div></div>'; btn.disabled = false; return; }
-        $h("updBucket").value = bucketIn;
-        const parts = bucketIn.split("/"), bucket = parts[0], prefix = parts.slice(1).join("/");
-        const urlByHash = new Map();
-        const uniq = new Map();
-        rows.forEach(r => r.picData.forEach(p => { if(!uniq.has(p.hash)) uniq.set(p.hash, p); }));
-        let n = 0;
-        for(const [hash, p] of uniq){
-          box.innerHTML = `<div class="status">Uploading pictures ${++n} of ${uniq.size}...</div>`;
-          const ext = p.ext === "jpg" ? "jpeg" : p.ext;
-          const type = "image/" + (ext === "svg" ? "svg+xml" : ext);
-          const path = (prefix ? prefix + "/" : "") + "imp_" + Date.now() + "_" + hash.slice(0, 16) + "." + (ext === "jpeg" ? "jpg" : ext);
-          const { error } = await db.storage.from(bucket).upload(path, new Blob([p.buf], { type }), { contentType: type, upsert: true });
-          if(error) throw new Error("Picture upload failed (" + bucket + "): " + error.message);
-          urlByHash.set(hash, db.storage.from(bucket).getPublicUrl(path).data.publicUrl);
-        }
-        rows.forEach(r => {
-          r.picData.forEach(p => {
-            const tag = '<img src="' + urlByHash.get(p.hash) + '">';
-            if(p.field === "q"){ if(p.lang === "hi") r.questionHindi = add(r.questionHindi, tag); else r.questionEnglish = add(r.questionEnglish, tag); }
-            else{ const k = p.field + (p.lang === "hi" ? "Hi" : ""); r[k] = add(r[k], tag); }
-          });
-          if(!r.questionHindi) r.questionHindi = imgOnly(r.questionEnglish);
-          if(!r.questionEnglish) r.questionEnglish = imgOnly(r.questionHindi);
-          ["A","B","C","D"].forEach(L => {
-            if(!r[L + "Hi"]) r[L + "Hi"] = imgOnly(r[L]);
-            if(!r[L]) r[L] = imgOnly(r[L + "Hi"]);
-          });
-          r._picsDone = true;
-        });
-      }catch(e){
-        box.innerHTML = `<div class="status"><div class="import-error">${escapeHtml(e.message || String(e))}</div></div>`;
-        btn.disabled = false; return;
-      }
-      btn.disabled = false;
-    }
-    return origImport();
-  };
-})();
 </script>
 
 </body>
