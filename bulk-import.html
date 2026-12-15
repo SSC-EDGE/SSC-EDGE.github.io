@@ -2923,8 +2923,28 @@ async function updateApply(){
           const ext = p.ext === "jpg" ? "jpeg" : p.ext;
           const type = "image/" + (ext === "svg" ? "svg+xml" : ext);
           const path = (prefix ? prefix + "/" : "") + "upd_" + Date.now() + "_" + tok.slice(6, 22) + "." + (ext === "jpeg" ? "jpg" : ext);
-          const { error } = await db.storage.from(bucket).upload(path, new Blob([p.buf], { type }), { contentType: type, upsert: true });
-          if(error) throw new Error("Picture upload failed (" + bucket + "): " + error.message);
+          const blob = new Blob([p.buf], { type });
+          let { data: upData, error } = await db.storage.from(bucket).upload(path, blob, { contentType: type, upsert: true });
+          if(error){
+            // Also do a direct fetch to inspect exact status & JSON body from Supabase Storage
+            let rawDetail = "";
+            try{
+              const sess = await db.auth.getSession();
+              const token = sess?.data?.session?.access_token || SUPABASE_KEY;
+              const resp = await fetch(`${SUPABASE_URL}/storage/v1/object/${encodeURIComponent(bucket)}/${path.split("/").map(encodeURIComponent).join("/")}`, {
+                method: "POST",
+                headers: {
+                  "apikey": SUPABASE_KEY,
+                  "Authorization": "Bearer " + token,
+                  "Content-Type": type,
+                  "x-upsert": "true"
+                },
+                body: blob
+              });
+              rawDetail = ` [HTTP ${resp.status}: ${await resp.text()}]`;
+            }catch(fe){ rawDetail = " [fetch check err: " + fe.message + "]"; }
+            throw new Error("Picture upload failed (" + bucket + " -> " + path + "): " + error.message + rawDetail);
+          }
           urlMap.set(tok, db.storage.from(bucket).getPublicUrl(path).data.publicUrl);
           show(`Uploading pictures ${++upN} of ${todo.length}...`);
         }
@@ -3156,6 +3176,7 @@ async function exportQuestions(){
 async function initHub(){
   try{ await detectExt(); await recoverStale(); }catch(e){ console.warn(e); }
 }
+if(!$h("updBucket").value.trim()) $h("updBucket").value = "question-images";
 initHub();
 
 </script>
