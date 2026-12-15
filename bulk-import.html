@@ -3163,6 +3163,7 @@ initHub();
 <script>
 /* =====================================================================
    IMAGE FIX: pictures inside Excel cells (Place in Cell / WPS / Google Sheets)
+   & floating drawing images (with namespace/relationship/row-offset fixes)
    + pictures are now really IMPORTED (uploaded and saved inside the question/option)
    ===================================================================== */
 
@@ -3186,111 +3187,252 @@ async function loadJSZipLib(){
   if(!window.JSZip) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js");
 }
 
-/* pictures placed INSIDE a cell: Excel "Place in Cell" (richData) and WPS (DISPIMG) */
-async function readInCellImages(buffer){
-  await loadJSZipLib();
-  const zip = await JSZip.loadAsync(buffer);
-  const txt = async p => { const f = zip.file(p); return f ? await f.async("string") : null; };
-  const bin = async p => { const f = zip.file(p); return f ? await f.async("arraybuffer") : null; };
-  const xml = s => new DOMParser().parseFromString(s, "application/xml");
-  const norm = (dir, t) => {
-    if(t.startsWith("/")) return t.slice(1);
-    const o = [];
-    for(const p of (dir + t).split("/")){ if(p === "..") o.pop(); else if(p && p !== ".") o.push(p); }
-    return o.join("/");
-  };
-  const extOf = p => (String(p).split(".").pop() || "png").toLowerCase();
-  const out = [];
-
-  /* first sheet path */
-  const wbX = await txt("xl/workbook.xml"), wbRels = await txt("xl/_rels/workbook.xml.rels");
-  if(!wbX || !wbRels) return out;
-  const sh = xml(wbX).getElementsByTagName("sheet")[0];
-  const rid = sh && sh.getAttribute("r:id");
-  let target = null;
-  for(const r of xml(wbRels).getElementsByTagName("Relationship")) if(r.getAttribute("Id") === rid) target = r.getAttribute("Target");
-  if(!target) return out;
-  const sheetDoc = xml(await txt(norm("xl/", target)));
-  const cells = [...sheetDoc.getElementsByTagName("c")];
-
-  /* ---- Excel richData ---- */
-  const vmCells = cells.filter(c => c.getAttribute("vm"));
-  if(vmCells.length){
-    const rvX = await txt("xl/richData/rdrichvalue.xml"), relX = await txt("xl/richData/richValueRel.xml"),
-          relRelsX = await txt("xl/richData/_rels/richValueRel.xml.rels"), metaX = await txt("xl/metadata.xml"),
-          stX = await txt("xl/richData/rdrichvaluestructure.xml");
-    if(rvX && relX && relRelsX && metaX){
-      const relIds = [...xml(relX).getElementsByTagName("rel")].map(e => e.getAttribute("r:id"));
-      const relMap = {};
-      for(const r of xml(relRelsX).getElementsByTagName("Relationship")) relMap[r.getAttribute("Id")] = r.getAttribute("Target");
-      const rvs = [...xml(rvX).getElementsByTagName("rv")].map(rv => ({ s: +rv.getAttribute("s") || 0, v: [...rv.getElementsByTagName("v")].map(v => v.textContent) }));
-      const structs = stX ? [...xml(stX).getElementsByTagName("s")].map(s => [...s.getElementsByTagName("k")].map(k => k.getAttribute("n") || "")) : [];
-      const meta = xml(metaX);
-      const fut = [...meta.getElementsByTagName("futureMetadata")].find(f => f.getAttribute("name") === "XLRICHVALUE");
-      const futBks = fut ? [...fut.getElementsByTagName("bk")] : [];
-      const vmEl = meta.getElementsByTagName("valueMetadata")[0];
-      const vmBks = vmEl ? [...vmEl.getElementsByTagName("bk")] : [];
-      const cache = new Map();
-      for(const c of vmCells){
-        try{
-          const bk = vmBks[(+c.getAttribute("vm")) - 1]; if(!bk) continue;
-          const rc = bk.getElementsByTagName("rc")[0]; if(!rc) continue;
-          const vIdx = +rc.getAttribute("v");
-          const rvb = futBks[vIdx] && futBks[vIdx].getElementsByTagName("xlrd:rvb")[0];
-          const rv = rvs[rvb ? +rvb.getAttribute("i") : vIdx]; if(!rv) continue;
-          const keys = structs[rv.s] || [];
-          let ki = keys.findIndex(n => /LocalImageIdentifier/i.test(n)); if(ki < 0) ki = 0;
-          const t = relMap[relIds[+rv.v[ki]]]; if(!t) continue;
-          const path = norm("xl/richData/", t);
-          if(!cache.has(path)) cache.set(path, await bin(path));
-          const buf = cache.get(path); if(!buf) continue;
-          const a = XLSX.utils.decode_cell(c.getAttribute("r"));
-          out.push({ r: a.r, c: a.c, buf, ext: extOf(path) });
-        }catch(e){ console.warn("in-cell picture skipped", e); }
-      }
-    }
+function xmlLocal(root, localName){
+  if(!root) return [];
+  const res = [];
+  const all = root.getElementsByTagName("*");
+  for(let i = 0; i < all.length; i++){
+    if(all[i].localName === localName) res.push(all[i]);
   }
-
-  /* ---- WPS: =DISPIMG("ID_...",1) ---- */
-  const dispCells = cells.filter(c => { const f = c.getElementsByTagName("f")[0]; return f && /DISPIMG/i.test(f.textContent); });
-  if(dispCells.length){
-    const ciX = await txt("xl/cellimages.xml"), ciRels = await txt("xl/_rels/cellimages.xml.rels");
-    if(ciX && ciRels){
-      const rel = {};
-      for(const r of xml(ciRels).getElementsByTagName("Relationship")) rel[r.getAttribute("Id")] = r.getAttribute("Target");
-      const byName = {};
-      for(const pic of xml(ciX).getElementsByTagName("xdr:pic")){
-        const nv = pic.getElementsByTagName("xdr:cNvPr")[0], bl = pic.getElementsByTagName("a:blip")[0];
-        if(nv && bl) byName[nv.getAttribute("name")] = rel[bl.getAttribute("r:embed")];
-      }
-      for(const c of dispCells){
-        const m = c.getElementsByTagName("f")[0].textContent.match(/DISPIMG\(\s*"([^"]+)"/i);
-        const t = m && byName[m[1]]; if(!t) continue;
-        const path = norm("xl/", t), buf = await bin(path); if(!buf) continue;
-        const a = XLSX.utils.decode_cell(c.getAttribute("r"));
-        out.push({ r: a.r, c: a.c, buf, ext: extOf(path) });
-      }
-    }
-  }
-  return out;
+  return res;
 }
 
-/* all pictures of the first sheet: floating pictures + pictures inside cells. r/c are 0-based like SheetJS */
+function xmlAttrLocal(el, localName){
+  if(!el || !el.attributes) return null;
+  for(let i = 0; i < el.attributes.length; i++){
+    if(el.attributes[i].localName === localName) return el.attributes[i].value;
+  }
+  return null;
+}
+
+function zipPathNorm(dir, t){
+  if(!t) return "";
+  if(t.startsWith("/")) return t.replace(/^\/+/, "");
+  const o = [];
+  for(const p of (dir + t).split("/")){
+    if(p === "..") o.pop();
+    else if(p && p !== ".") o.push(p);
+  }
+  return o.join("/");
+}
+
+function zipFileCI(zip, path){
+  if(!path) return null;
+  const exact = zip.file(path);
+  if(exact) return exact;
+  const low = path.toLowerCase();
+  const key = Object.keys(zip.files).find(k => k.toLowerCase() === low);
+  return key ? zip.file(key) : null;
+}
+
+function parseRelsMap(relsXmlStr){
+  const map = {};
+  if(!relsXmlStr) return map;
+  const doc = new DOMParser().parseFromString(relsXmlStr, "application/xml");
+  for(const r of xmlLocal(doc, "Relationship")){
+    const id = r.getAttribute("Id");
+    const target = r.getAttribute("Target");
+    if(id && target) map[id] = { target, type: r.getAttribute("Type") || "" };
+  }
+  return map;
+}
+
+/* Read ALL embedded images directly from the .xlsx zip:
+   1) Floating / anchored drawing images (twoCellAnchor / oneCellAnchor / absoluteAnchor)
+   2) Excel "Place in Cell" images (richData + metadata vm)
+   3) WPS / Google Sheets =DISPIMG("ID_...", 1) cellimages
+   4) Any in-cell richValue / image formulas */
 async function readSheetImages(buffer){
+  await loadJSZipLib();
+  const zip = await JSZip.loadAsync(buffer);
+  const txt = async p => { const f = zipFileCI(zip, p); return f ? await f.async("string") : null; };
+  const bin = async p => { const f = zipFileCI(zip, p); return f ? await f.async("arraybuffer") : null; };
+  const xml = s => new DOMParser().parseFromString(s, "application/xml");
+  const extOf = p => {
+    const ext = (String(p).split(".").pop() || "png").toLowerCase();
+    return ext === "jpg" ? "jpeg" : ext;
+  };
   const out = [];
+  const mediaCache = new Map();
+  const getMedia = async p => {
+    if(!p) return null;
+    if(!mediaCache.has(p)) mediaCache.set(p, await bin(p));
+    return mediaCache.get(p);
+  };
+
+  /* Locate first worksheet path */
+  const wbX = await txt("xl/workbook.xml");
+  const wbRels = parseRelsMap(await txt("xl/_rels/workbook.xml.rels"));
+  if(!wbX) return out;
+  const wbDoc = xml(wbX);
+  const sh = xmlLocal(wbDoc, "sheet")[0];
+  const rid = sh && (xmlAttrLocal(sh, "id") || sh.getAttribute("r:id"));
+  const sheetRel = rid && wbRels[rid];
+  const sheetPath = sheetRel ? zipPathNorm("xl/", sheetRel.target) : "xl/worksheets/sheet1.xml";
+  const sheetDir = sheetPath.includes("/") ? sheetPath.slice(0, sheetPath.lastIndexOf("/") + 1) : "xl/worksheets/";
+  const sheetFile = sheetPath.split("/").pop();
+  const sheetRelsPath = sheetDir + "_rels/" + sheetFile + ".rels";
+  const sheetRels = parseRelsMap(await txt(sheetRelsPath));
+
+  const sheetXmlStr = await txt(sheetPath);
+  if(!sheetXmlStr) return out;
+  const sheetDoc = xml(sheetXmlStr);
+
+  /* ---- 1) Floating / Pasted Drawing Images (xl/drawings/drawing*.xml) ---- */
   try{
-    if(!window.ExcelJS) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js");
-    const ewb = new ExcelJS.Workbook();
-    await ewb.xlsx.load(buffer);
-    const ews = ewb.worksheets[0];
-    if(ews) for(const im of ews.getImages()){
-      const tl = (im.range && im.range.tl) || {};
-      const media = ewb.getImage(im.imageId);
-      if(media && media.buffer) out.push({ r: Math.floor(tl.row), c: Math.floor(tl.col), buf: media.buffer, ext: String(media.extension || "png").toLowerCase() });
+    const drawingTargets = [];
+    for(const dEl of xmlLocal(sheetDoc, "drawing")){
+      const drId = xmlAttrLocal(dEl, "id") || dEl.getAttribute("r:id");
+      if(drId && sheetRels[drId]) drawingTargets.push(zipPathNorm(sheetDir, sheetRels[drId].target));
     }
-  }catch(e){ console.warn("floating pictures not read:", e); }
-  try{ out.push(...await readInCellImages(buffer)); }catch(e){ console.warn("in-cell pictures not read:", e); }
-  console.info("Pictures found in the sheet:", out.length);
+    if(!drawingTargets.length){
+      for(const rel of Object.values(sheetRels)){
+        if(/drawing/i.test(rel.type) || /drawing/i.test(rel.target)){
+          drawingTargets.push(zipPathNorm(sheetDir, rel.target));
+        }
+      }
+    }
+    for(const drawPath of [...new Set(drawingTargets)]){
+      const drawXmlStr = await txt(drawPath);
+      if(!drawXmlStr) continue;
+      const drawDir = drawPath.includes("/") ? drawPath.slice(0, drawPath.lastIndexOf("/") + 1) : "xl/drawings/";
+      const drawFile = drawPath.split("/").pop();
+      const drawRels = parseRelsMap(await txt(drawDir + "_rels/" + drawFile + ".rels"));
+      const drawDoc = xml(drawXmlStr);
+
+      const anchors = [
+        ...xmlLocal(drawDoc, "twoCellAnchor"),
+        ...xmlLocal(drawDoc, "oneCellAnchor")
+      ];
+      for(const anc of anchors){
+        const fromEl = xmlLocal(anc, "from")[0];
+        if(!fromEl) continue;
+        const rowEl = xmlLocal(fromEl, "row")[0];
+        const colEl = xmlLocal(fromEl, "col")[0];
+        const rowOffEl = xmlLocal(fromEl, "rowOff")[0];
+        const colOffEl = xmlLocal(fromEl, "colOff")[0];
+        if(!rowEl || !colEl) continue;
+
+        let r = parseInt(rowEl.textContent, 10);
+        let c = parseInt(colEl.textContent, 10);
+        const rowOff = rowOffEl ? parseInt(rowOffEl.textContent, 10) : 0;
+        const colOff = colOffEl ? parseInt(colOffEl.textContent, 10) : 0;
+
+        /* If image was pasted slightly straddling the top/left border of the next cell */
+        const toEl = xmlLocal(anc, "to")[0];
+        if(toEl){
+          const toRowEl = xmlLocal(toEl, "row")[0];
+          const toColEl = xmlLocal(toEl, "col")[0];
+          const toR = toRowEl ? parseInt(toRowEl.textContent, 10) : r;
+          const toC = toColEl ? parseInt(toColEl.textContent, 10) : c;
+          if(toR > r && rowOff > 120000) r += 1;
+          if(toC > c && colOff > 250000) c += 1;
+        }
+
+        const blipEl = xmlLocal(anc, "blip")[0];
+        if(!blipEl) continue;
+        const embedId = xmlAttrLocal(blipEl, "embed") || blipEl.getAttribute("r:embed");
+        const mediaRel = embedId && drawRels[embedId];
+        if(!mediaRel) continue;
+        const mediaPath = zipPathNorm(drawDir, mediaRel.target);
+        const buf = await getMedia(mediaPath);
+        if(buf) out.push({ r, c, buf, ext: extOf(mediaPath) });
+      }
+    }
+  }catch(e){ console.warn("drawing pictures read error:", e); }
+
+  const cells = xmlLocal(sheetDoc, "c");
+
+  /* ---- 2) Excel "Place in Cell" (richData + metadata vm) ---- */
+  try{
+    const vmCells = cells.filter(c => c.getAttribute("vm"));
+    if(vmCells.length){
+      const rvX = await txt("xl/richData/rdrichvalue.xml");
+      const relX = await txt("xl/richData/richValueRel.xml");
+      const relRels = parseRelsMap(await txt("xl/richData/_rels/richValueRel.xml.rels"));
+      const metaX = await txt("xl/metadata.xml");
+      const stX = await txt("xl/richData/rdrichvaluestructure.xml");
+
+      if(rvX && relX && metaX){
+        const relIds = xmlLocal(xml(relX), "rel").map(e => xmlAttrLocal(e, "id") || e.getAttribute("r:id"));
+        const rvs = xmlLocal(xml(rvX), "rv").map(rv => ({
+          s: parseInt(rv.getAttribute("s") || "0", 10),
+          v: xmlLocal(rv, "v").map(v => v.textContent)
+        }));
+        const structs = stX
+          ? xmlLocal(xml(stX), "s").map(s => xmlLocal(s, "k").map(k => k.getAttribute("n") || ""))
+          : [];
+        const meta = xml(metaX);
+        const fut = xmlLocal(meta, "futureMetadata").find(f => f.getAttribute("name") === "XLRICHVALUE");
+        const futBks = fut ? xmlLocal(fut, "bk") : [];
+        const vmEl = xmlLocal(meta, "valueMetadata")[0];
+        const vmBks = vmEl ? xmlLocal(vmEl, "bk") : [];
+
+        for(const c of vmCells){
+          try{
+            const vmIdx = parseInt(c.getAttribute("vm"), 10) - 1;
+            const bk = vmBks[vmIdx];
+            if(!bk) continue;
+            const rc = xmlLocal(bk, "rc")[0];
+            if(!rc) continue;
+            const vIdx = parseInt(rc.getAttribute("v"), 10);
+            const rvb = futBks[vIdx] && xmlLocal(futBks[vIdx], "rvb")[0];
+            const rvIdx = rvb ? parseInt(rvb.getAttribute("i"), 10) : vIdx;
+            const rv = rvs[rvIdx];
+            if(!rv) continue;
+            const keys = structs[rv.s] || [];
+            let ki = keys.findIndex(n => /LocalImageIdentifier/i.test(n));
+            if(ki < 0) ki = 0;
+            const relSlot = parseInt(rv.v[ki], 10);
+            const relId = relIds[relSlot];
+            const relObj = relId && relRels[relId];
+            if(!relObj) continue;
+            const mediaPath = zipPathNorm("xl/richData/", relObj.target);
+            const buf = await getMedia(mediaPath);
+            if(!buf) continue;
+            const addr = XLSX.utils.decode_cell(c.getAttribute("r"));
+            out.push({ r: addr.r, c: addr.c, buf, ext: extOf(mediaPath) });
+          }catch(err){ console.warn("in-cell richData picture skipped:", err); }
+        }
+      }
+    }
+  }catch(e){ console.warn("richData pictures read error:", e); }
+
+  /* ---- 3) WPS / Google Sheets: =DISPIMG("ID_...", 1) ---- */
+  try{
+    const dispCells = cells.filter(c => {
+      const f = xmlLocal(c, "f")[0];
+      return f && /DISPIMG/i.test(f.textContent);
+    });
+    if(dispCells.length){
+      const ciX = await txt("xl/cellimages.xml");
+      const ciRels = parseRelsMap(await txt("xl/_rels/cellimages.xml.rels"));
+      if(ciX){
+        const ciDoc = xml(ciX);
+        const byName = {};
+        for(const pic of xmlLocal(ciDoc, "pic")){
+          const nv = xmlLocal(pic, "cNvPr")[0];
+          const bl = xmlLocal(pic, "blip")[0];
+          const name = nv && nv.getAttribute("name");
+          const embedId = bl && (xmlAttrLocal(bl, "embed") || bl.getAttribute("r:embed"));
+          if(name && embedId && ciRels[embedId]) byName[name] = ciRels[embedId].target;
+        }
+        for(const c of dispCells){
+          const fTxt = xmlLocal(c, "f")[0].textContent;
+          const m = fTxt.match(/DISPIMG\(\s*"([^"]+)"/i);
+          const t = m && byName[m[1]];
+          if(!t) continue;
+          const mediaPath = zipPathNorm("xl/", t);
+          const buf = await getMedia(mediaPath);
+          if(!buf) continue;
+          const addr = XLSX.utils.decode_cell(c.getAttribute("r"));
+          out.push({ r: addr.r, c: addr.c, buf, ext: extOf(mediaPath) });
+        }
+      }
+    }
+  }catch(e){ console.warn("DISPIMG pictures read error:", e); }
+
+  console.info("Embedded pictures found in the sheet:", out.length);
   return out;
 }
 
@@ -3332,10 +3474,13 @@ async function readImportPictures(buffer, sheet){
   for(let c = range.s.c; c <= range.e.c; c++){ const cell = sheet[XLSX.utils.encode_cell({ r: range.s.r, c })]; if(cell) headers[c] = hk(cell.v); }
   const dataRows = [];
   for(let r = range.s.r + 1; r <= range.e.r; r++){
+    let hasContent = false;
     for(let c = range.s.c; c <= range.e.c; c++){
       const cell = sheet[XLSX.utils.encode_cell({ r, c })];
-      if(cell && cell.v !== undefined && cell.v !== null && String(cell.v) !== ""){ dataRows.push(r); break; }
+      if(cell && cell.v !== undefined && cell.v !== null && String(cell.v) !== ""){ hasContent = true; break; }
     }
+    if(!hasContent && imgs.some(im => im.r === r)) hasContent = true;
+    if(hasContent) dataRows.push(r);
   }
   const idxOf = new Map(dataRows.map((r, i) => [r, i]));
   for(const im of imgs){
