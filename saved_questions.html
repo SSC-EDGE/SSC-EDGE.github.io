@@ -483,8 +483,8 @@ body.sv-none .sv-empty{display:block;}
 <style id="m-style">
 /* ===== mobile: subject cards, one question at a time, fixed buttons ===== */
 /* smaller header */
-.page{padding-top:10px}
-.back{margin-bottom:8px;font-size:12px}
+.page{padding-top:20px}
+.back{margin-bottom:15px;font-size:13px;font-weight:800}
 .head{padding:10px 12px;border-radius:14px;margin-bottom:10px}
 .head h1{font-size:16px}
 .head .sub{margin:3px 0 0;font-size:11px;line-height:1.3}
@@ -590,9 +590,24 @@ html body .sv-header .sv-brand{font-family:Arial,Helvetica,sans-serif!important;
 html body .sv-header .sv-brand span{font-family:Arial,Helvetica,sans-serif!important; font-weight:900!important; color:#9b5cff!important;}
 </style>
 <!-- /ssc-shared -->
+<style id="ssc-simple-header">
+/* same SSC EDGE header as the Practice page (phone only; desktop has its own header) */
+.simple-header .header-tagline{display:none}
+@media(max-width:959.98px){
+html body header.simple-header{width:100%;height:64px;min-height:0;box-sizing:border-box;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;margin:0;padding:0 20px;background:var(--hx-bg);border:0;border-bottom:1px solid var(--hx-line);border-radius:0;box-shadow:none}
+html body header.simple-header .header-brand{margin:0;padding:0;font:900 22px/normal Arial,Helvetica,sans-serif;letter-spacing:.5px;color:var(--hx-text);text-transform:none;text-shadow:none;white-space:nowrap}
+html body header.simple-header .header-brand span{font:inherit;letter-spacing:inherit;color:#9b5cff}
+}
+@media(min-width:960px){html body header.simple-header{display:none!important}}
+</style>
 </head>
 
 <body>
+
+<header class="simple-header">
+  <div class="header-brand">SSC <span class="edge">EDGE</span></div>
+  <div class="header-tagline">Learn • Practice • Improve</div>
+</header>
 
 <!-- ===== desktop: question view (same layout as solutions) ===== -->
 <div class="sv-view">
