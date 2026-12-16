@@ -2195,7 +2195,7 @@ async function attachBulkPictures(rows, show){
         const ext = j.ext === "jpg" ? "jpeg" : j.ext;
         const type = "image/" + (ext === "svg" ? "svg+xml" : ext);
         const path = (prefix ? prefix + "/" : "") + "imp_" + Date.now() + "_" + j.hash.slice(0, 16) + "." + (ext === "jpeg" ? "jpg" : ext);
-        const { error } = await db.storage.from(bucket).upload(path, new Blob([j.buf], { type }), { contentType: type, upsert: true });
+        const { error } = await db.storage.from(bucket).upload(path, new Blob([j.buf], { type }), { contentType: type, upsert: false });
         if(error) throw new Error("Picture upload failed (" + bucket + "): " + error.message);
         BULK_UPLOADED.push({ bucket, path });
         cache.set(j.hash, db.storage.from(bucket).getPublicUrl(path).data.publicUrl);
@@ -2828,7 +2828,7 @@ async function updateCheck(){
   const file = $h("updFile").files[0];
   if(!file) return alert("Choose the Excel file first (the one downloaded from the Export tab).");
   try{
-    updResult("Reading file...");
+    updResult("Reading file... (page build: pictures-v4)");
     const fileBuf = await file.arrayBuffer();
     const wb = XLSX.read(fileBuf, { type:"array" });
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval:"" });
@@ -3087,7 +3087,7 @@ async function updateApply(){
           const ext = p.ext === "jpg" ? "jpeg" : p.ext;
           const type = "image/" + (ext === "svg" ? "svg+xml" : ext);
           const path = (prefix ? prefix + "/" : "") + "upd_" + Date.now() + "_" + tok.slice(6, 22) + "." + (ext === "jpeg" ? "jpg" : ext);
-          const { error } = await db.storage.from(bucket).upload(path, new Blob([p.buf], { type }), { contentType: type, upsert: true });
+          const { error } = await db.storage.from(bucket).upload(path, new Blob([p.buf], { type }), { contentType: type, upsert: false });
           if(error) throw new Error("Picture upload failed (" + bucket + "): " + error.message);
           urlMap.set(tok, db.storage.from(bucket).getPublicUrl(path).data.publicUrl);
           show(`Uploading pictures ${++upN} of ${todo.length}...`);
