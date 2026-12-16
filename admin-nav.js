@@ -3,6 +3,7 @@
 "use strict";
 var TOOLS=[
  {g:"Home Screen",i:"🏡",items:[
+  ["admin-home-slides.html","🖼️","Home Slides","Hero slides shown on the Home page"],
   ["admin-updates.html","🔔","Updates","Announcements for students"],
   ["admin-daily-task.html","🎯","Daily Tasks","Daily tasks, links and mocks"],
   ["admin-live.html","🔴","Live Tests","Schedule live mocks (locked analysis until end)"]]},
