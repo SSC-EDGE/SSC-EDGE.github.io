@@ -638,7 +638,7 @@ body{display:flex; flex-direction:column; min-height:100vh; padding:0 !important
 .task-page:not(.hide){display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:22px; align-content:start;}
 .task-page > *{grid-column:1/-1;}
 .task-page > .ssc-back{justify-self:start;}
-.task-page > .progress-card{grid-column:2; margin-bottom:34px; padding:26px; display:flex; flex-direction:column; justify-content:center;}
+.task-page > .progress-card{grid-column:1 / -1; margin-bottom:34px; padding:26px; display:flex; flex-direction:column; justify-content:center;}
 .page-title{font-size:38px; margin-bottom:8px;}
 .page-subtitle{font-size:16px; margin-bottom:28px;}
 .progress-title{font-size:19px;}
@@ -790,6 +790,7 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
 }
 </style>
 <!-- /ssc-shared -->
+<link rel="stylesheet" href="edge-theme.css">
 </head>
 
 
@@ -2502,6 +2503,7 @@ loadTasks();
 
 </script>
 
+<script src="edge-nav.js"></script>
 </body>
 
 </html>

@@ -589,14 +589,14 @@ body:has(.pd-test-card) .home-footer{display:none;}
 /* desktop nav above the subjects */
 .pd-nav{display:none;}
 @media(min-width:960px){
-body:has(.pd-subjects) .pd-nav{
+.pd-nav{
   display:flex; position:sticky; top:96px; z-index:97; width:100%; height:54px; flex-shrink:0;
   align-items:stretch; gap:28px;
   padding:0 max(16px, calc((100% - max(1200px, 83.333%)) / 2 - 16px));
   background:linear-gradient(100deg,var(--pd-header),var(--pd-header2));
   border-bottom:1px solid var(--pd-border);
 }
-body:has(.pd-subjects) .pd-head{border-bottom-color:transparent;}
+.pd-head{border-bottom-color:transparent;}
 .pd-nav a{position:relative; display:flex; align-items:center; padding:0 16px; text-decoration:none;
   color:var(--pd-muted); font-size:16px; font-weight:800; text-transform:uppercase; letter-spacing:.6px;}
 .pd-nav a::after{content:""; position:absolute; left:16px; right:16px; bottom:0; height:3px; border-radius:3px 3px 0 0;}
@@ -771,6 +771,7 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
   .pd-qcount{font-size:10px;padding:2px 7px}
 }
 </style>
+<link rel="stylesheet" href="edge-theme.css">
 </head>
 
 <body>
@@ -1162,18 +1163,12 @@ function goBack(){
   }
 
 
-  if(currentSubject){
-
-    currentSubject = null;
-    currentFolder = null;
-    currentChapter = null;
-    renderSubjects();
+    /* folder list is the first screen of Practice Drill: Back leaves the page */
+  if(history.length > 1 && document.referrer){
+    history.back();
     return;
-
   }
-
-  // At the subject list, Back returns to the main Practice page.
-  window.location.href = "practice.html";
+  window.location.href = "home.html";
 
 }
 
@@ -1633,44 +1628,48 @@ async function load(){
    SUBJECT SCREEN
    ================================================== */
 
-function renderSubjects(){
-
-  currentSubject = null;
-  currentFolder = null;
-  currentChapter = null;
-
-  const backNav = document.getElementById("backNav");
-  if(backNav) backNav.style.display = "block";
-
+function drillSubjectList(){
   const wanted = [
-    { label:"Quantitative Aptitude", icon:"🔢", keys:["quantitative aptitude","quant aptitude","quant"] },
-    { label:"General Awareness", icon:"🌍", keys:["general awareness","general knowledge","gk"] },
-    { label:"Reasoning", icon:"🧠", keys:["reasoning","general intelligence"] },
-    { label:"English", icon:"📘", keys:["english","english language"] },
-    { label:"Computer Knowledge", icon:"💻", keys:["computer"] }
+    { label:"Quantitative Aptitude", keys:["quantitative aptitude","quant aptitude","quant"] },
+    { label:"General Awareness", keys:["general awareness","general knowledge","gk"] },
+    { label:"Reasoning", keys:["reasoning","general intelligence"] },
+    { label:"English", keys:["english","english language"] },
+    { label:"Computer Knowledge", keys:["computer"] }
   ];
-
-  const orderedSubjects = wanted.map(item => {
+  return wanted.map(item => {
     const found = subjects.find(subject => {
       const name = String(subject?.name || "").trim().toLowerCase();
       return item.keys.some(key => name === key || name.includes(key));
     });
     return { ...item, subject:found };
   }).filter(item => item.subject);
+}
 
-  document.getElementById("app").innerHTML = `
-    <div class="pd-title">Practice Drill</div>
-    <div class="pd-muted">Choose a subject to continue practice</div>
-    <div class="pd-subjects">
-      ${orderedSubjects.map(item => `
-        <div class="pd-subject-card" onclick="openSubject('${item.subject.id}')">
-          <div class="pd-subject-name">${esc(item.label)}</div>
-        </div>
-      `).join("") || `
-        <div class="pd-empty" style="grid-column:1/-1">No matching subjects found.</div>
-      `}
-    </div>
-  `;
+/* subject chips on top of the folder list (same screen, no extra page) */
+function drillChips(){
+  return `<div class="pd-chips">${
+    drillSubjectList().map(item => `
+      <button type="button" class="pd-chip ${currentSubject && String(currentSubject.id) === String(item.subject.id) ? "on" : ""}"
+        onclick="openSubject('${item.subject.id}')">${esc(item.label)}</button>`
+    ).join("")
+  }</div>`;
+}
+
+function renderSubjects(){
+  currentSubject = null;
+  currentFolder = null;
+  currentChapter = null;
+  const list = drillSubjectList();
+  if(!list.length){
+    document.getElementById("app").innerHTML = `
+      <div class="pd-title">Practice Drill</div>
+      <div class="pd-muted">Subject-wise chapter practice</div>
+      <div class="pd-empty">No matching subjects found.</div>`;
+    return;
+  }
+  const keep = window.__pdLastSubject &&
+    list.find(item => String(item.subject.id) === String(window.__pdLastSubject));
+  openSubject((keep || list[0]).subject.id);
 }
 
 
@@ -1697,11 +1696,10 @@ function openSubject(id){
   }
 
 
+    window.__pdLastSubject = currentSubject.id;
   currentFolder = null;
   currentChapter = null;
-
   renderFolders();
-
 }
 
 
@@ -1826,18 +1824,9 @@ function renderFolders(){
     "app"
   ).innerHTML = `
 
-    <div class="pd-breadcrumb">
-      Practice Drill ›
-      ${esc(currentSubject.name)}
-    </div>
-
-    <div class="pd-title">
-      ${esc(currentSubject.name)}
-    </div>
-
-    <div class="pd-muted">
-      Select a practice folder.
-    </div>
+    <div class="pd-title">Practice Drill</div>
+    <div class="pd-muted">Subject-wise chapter practice</div>
+    ${drillChips()}
 
     <div class="pd-list">
 
@@ -2671,5 +2660,6 @@ load()
 
 </script>
 
+<script src="edge-nav.js"></script>
 </body>
 </html>

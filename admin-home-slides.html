@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Home Slides - SSC EDGE Admin</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#F6F2FF;--card:#fff;--bd:#E6DDFB;--tx:#2A1F5C;--mu:#6B628F;--ac:#6D4FE0}
+body{margin:0;background:linear-gradient(180deg,#F6F2FF,#EDE5FF) fixed;color:var(--tx);font-family:Arial,Helvetica,sans-serif;line-height:1.5}
+.wrap{max-width:900px;margin:0 auto;padding:18px 14px 60px}
+h1{margin:0;font-size:24px}
+.sub{margin:4px 0 16px;color:var(--mu);font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.btn{height:42px;padding:0 18px;border:0;border-radius:99px;background:linear-gradient(135deg,#8062F0,#5B3FD1);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.btn.o{background:#fff;color:#4C3A9E;border:1.5px solid #8062F0}
+.btn.d{background:#fff;color:#c0264d;border:1.5px solid #e8a3b5}
+.btn:disabled{opacity:.5;cursor:default}
+.note{padding:12px 14px;border-radius:14px;background:#fff;border:1px solid var(--bd);font-size:13px;color:var(--mu);margin-bottom:14px}
+.slide{background:var(--card);border:1px solid var(--bd);border-radius:22px;padding:16px;margin-bottom:16px;box-shadow:0 8px 24px rgba(124,92,250,.10)}
+.slide.off{opacity:.65}
+.pv{position:relative;overflow:hidden;border-radius:18px;padding:16px;color:#fff;margin-bottom:14px;min-height:130px}
+.pv .pl{display:inline-block;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.22);font-size:10px;font-weight:700}
+.pv .hi{margin-top:8px;font-size:12px;font-weight:700}
+.pv .tt{margin:2px 0 0;font-size:20px;font-weight:800;line-height:1.15}
+.pv .st{margin-top:5px;font-size:12px}
+.pv .bt{display:inline-block;margin-top:10px;padding:8px 14px;border-radius:99px;background:#fff;color:#4C3A9E;font-size:12px;font-weight:800}
+.pv.violet{background:linear-gradient(135deg,#8062F0,#5B3FD1)}
+.pv.deep{background:linear-gradient(135deg,#6F4FE0,#3F2E92)}
+.pv.indigo{background:linear-gradient(135deg,#7A55E6,#4C34B0)}
+.pv.soft{background:linear-gradient(135deg,#E4DAFF,#F4EEFF);color:#2A1F5C}
+.pv.soft .pl{background:rgba(124,92,250,.16);color:#4C3A9E}
+.pv.soft .bt{background:#6D4FE0;color:#fff}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.f.w{grid-column:1 / span 2}
+label{font-size:12px;font-weight:700;color:var(--mu)}
+input[type=text],textarea,select{width:100%;padding:10px 12px;border:1px solid #D9CCFF;border-radius:12px;background:#fff;color:var(--tx);font:inherit;font-size:14px}
+textarea{min-height:64px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:2px solid #8062F0;outline-offset:1px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--tx)}
+.chk input{width:20px;height:20px;accent-color:#6D4FE0}
+.sp{flex:1}
+#msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);padding:11px 18px;border-radius:14px;background:#2A1F5C;color:#fff;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw;z-index:10}
+#msg.show{opacity:1}
+@media(max-width:560px){.g{grid-template-columns:1fr}.f.w{grid-column:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Home Slides</h1>
+<p class="sub">Edit the boxes that slide on the Home page. Changes show on the website after you press <b>Save</b>.</p>
+<div id="auth" class="note" style="display:none"></div>
+<div class="bar" id="bar" style="display:none">
+<button class="btn" id="addBtn" type="button">+ Add slide</button>
+<button class="btn o" id="seedBtn" type="button" style="display:none">Add the 3 default slides</button>
+<a class="btn o" href="home.html" style="display:inline-flex;align-items:center;text-decoration:none">Open Home</a>
+</div>
+<div class="note" id="hint" style="display:none">Tips: use <b>{name}</b> in "Greeting" to show the student's name (example: Hi, {name}). Keep 2 to 4 slides active. Button link can be a page like <b>practice.html</b> or a full link starting with https://</div>
+<div id="list"></div>
+</div>
+<div id="msg"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const db = window.supabase.createClient(
+  "https://dvvyoygahzzbnpqrfhen.supabase.co",
+  "sb_publishable_2uiQtIIUylApCJSCpnaDkg_Ihh09v8s"
+);
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const THEMES = [["violet","Violet"],["deep","Deep violet"],["indigo","Indigo"],["soft","Soft lavender"]];
+const DEFAULTS = [
+  { tag:"SSC PREPARATION", greeting:"Hi, {name}", title:"Welcome to SSC EDGE", subtitle:"Your smart preparation platform for SSC exams.", button_text:"Get Started", button_link:"practice.html", theme:"violet" },
+  { tag:"PRACTICE", greeting:"", title:"Attempt Full Mocks & Sectional Mocks", subtitle:"Practice full mocks and sectional mocks, then check solutions and analysis.", button_text:"Start Practice", button_link:"practice.html", theme:"deep" },
+  { tag:"PRACTICE DRILL", greeting:"", title:"Chapter Wise Practice", subtitle:"Practice chapter-wise questions.", button_text:"Open Drill", button_link:"practice-drill.html", theme:"indigo" }
+];
+let slides = [];
+let msgTimer;
+function toast(t){ const m = $("msg"); m.textContent = t; m.classList.add("show"); clearTimeout(msgTimer); msgTimer = setTimeout(() => m.classList.remove("show"), 3200); }
+function fail(e){ console.error(e); toast("Error: " + (e && e.message ? e.message : e)); }
+
+function validLink(u){
+  u = String(u || "").trim();
+  if(!u) return true;
+  if(/^https?:\/\//i.test(u)) return true;
+  return /^[a-z0-9_\-.\/#?=&%+]+$/i.test(u) && !/^(javascript|data|vbscript):/i.test(u);
+}
+function previewHTML(s){
+  const g = s.greeting ? `<div class="hi">${esc(s.greeting).replace("{name}","Student")}</div>` : "";
+  return `<div class="pv ${esc(s.theme)}">${s.tag ? `<span class="pl">${esc(s.tag)}</span>` : ""}${g}<div class="tt">${esc(s.title) || "Title"}</div>${s.subtitle ? `<div class="st">${esc(s.subtitle)}</div>` : ""}${s.button_text ? `<span class="bt">${esc(s.button_text)} &rarr;</span>` : ""}</div>`;
+}
+function card(s, i){
+  return `<div class="slide ${s.is_active ? "" : "off"}" data-id="${s.id}">
+  <div class="pvbox">${previewHTML(s)}</div>
+  <div class="g">
+    <div class="f"><label>Tag (small label)</label><input type="text" data-k="tag" value="${esc(s.tag)}" maxlength="40"></div>
+    <div class="f"><label>Greeting (optional, {name} = student name)</label><input type="text" data-k="greeting" value="${esc(s.greeting)}" maxlength="60"></div>
+    <div class="f w"><label>Title *</label><input type="text" data-k="title" value="${esc(s.title)}" maxlength="80"></div>
+    <div class="f w"><label>Sub text</label><textarea data-k="subtitle" maxlength="200">${esc(s.subtitle)}</textarea></div>
+    <div class="f"><label>Button text</label><input type="text" data-k="button_text" value="${esc(s.button_text)}" maxlength="30"></div>
+    <div class="f"><label>Button link</label><input type="text" data-k="button_link" value="${esc(s.button_link)}" placeholder="practice.html or https://..."></div>
+    <div class="f"><label>Colour</label><select data-k="theme">${THEMES.map(t => `<option value="${t[0]}" ${s.theme === t[0] ? "selected" : ""}>${t[1]}</option>`).join("")}</select></div>
+    <div class="f"><label>&nbsp;</label><label class="chk"><input type="checkbox" data-k="is_active" ${s.is_active ? "checked" : ""}> Show on Home</label></div>
+  </div>
+  <div class="row">
+    <button class="btn" data-a="save" type="button">Save</button>
+    <button class="btn o" data-a="up" type="button" ${i === 0 ? "disabled" : ""}>&uarr; Up</button>
+    <button class="btn o" data-a="down" type="button" ${i === slides.length - 1 ? "disabled" : ""}>&darr; Down</button>
+    <span class="sp"></span>
+    <button class="btn d" data-a="del" type="button">Delete</button>
+  </div></div>`;
+}
+function render(){
+  $("list").innerHTML = slides.length ? slides.map(card).join("") : '<div class="note">No slides yet. Press "Add the 3 default slides" or "+ Add slide".</div>';
+  $("seedBtn").style.display = slides.length ? "none" : "";
+}
+async function load(){
+  const r = await db.from("home_slides").select("*").order("sort_order", { ascending:true }).order("id", { ascending:true });
+  if(r.error) throw r.error;
+  slides = r.data || [];
+  render();
+}
+function readCard(box){
+  const o = {};
+  box.querySelectorAll("[data-k]").forEach(i => { o[i.dataset.k] = i.type === "checkbox" ? i.checked : i.value.trim(); });
+  return o;
+}
+async function save(box){
+  const id = Number(box.dataset.id);
+  const o = readCard(box);
+  if(!o.title){ toast("Title is required"); return; }
+  if(!validLink(o.button_link)){ toast("Button link is not valid"); return; }
+  if(o.button_text && !o.button_link){ toast("Add a button link"); return; }
+  o.updated_at = new Date().toISOString();
+  const r = await db.from("home_slides").update(o).eq("id", id).select();
+  if(r.error) throw r.error;
+  if(!r.data || !r.data.length) throw new Error("Not saved. This account is not an admin for home slides (see home_slides.sql).");
+  Object.assign(slides.find(s => s.id === id), o);
+  render();
+  toast("Saved");
+}
+async function move(id, dir){
+  const i = slides.findIndex(s => s.id === id), j = i + dir;
+  if(j < 0 || j >= slides.length) return;
+  const a = slides[i], b = slides[j];
+  const order = slides.map((s, k) => k);
+  /* give every slide a clean 1..n order, then swap the two */
+  const next = slides.slice(); next[i] = b; next[j] = a;
+  for(let k = 0; k < next.length; k++){
+    if(next[k].sort_order !== k + 1){
+      const r = await db.from("home_slides").update({ sort_order: k + 1 }).eq("id", next[k].id).select();
+      if(r.error) throw r.error;
+      if(!r.data || !r.data.length) throw new Error("Not saved. This account is not an admin for home slides.");
+      next[k].sort_order = k + 1;
+    }
+  }
+  slides = next; render(); toast("Order updated");
+}
+async function del(id){
+  if(!confirm("Delete this slide?")) return;
+  const r = await db.from("home_slides").delete().eq("id", id).select();
+  if(r.error) throw r.error;
+  if(!r.data || !r.data.length) throw new Error("Not deleted. This account is not an admin for home slides.");
+  slides = slides.filter(s => s.id !== id); render(); toast("Deleted");
+}
+async function add(list){
+  let max = slides.reduce((m, s) => Math.max(m, s.sort_order || 0), 0);
+  const rows = (list || [{ tag:"NEW", greeting:"", title:"New slide", subtitle:"", button_text:"", button_link:"", theme:"violet" }])
+    .map(d => Object.assign({}, d, { sort_order: ++max, is_active: true }));
+  const r = await db.from("home_slides").insert(rows).select();
+  if(r.error) throw r.error;
+  await load(); toast("Added");
+}
+$("list").addEventListener("click", e => {
+  const b = e.target.closest("[data-a]"); if(!b) return;
+  const box = b.closest(".slide"), id = Number(box.dataset.id), a = b.dataset.a;
+  const run = a === "save" ? save(box) : a === "up" ? move(id, -1) : a === "down" ? move(id, 1) : del(id);
+  b.disabled = true;
+  run.catch(fail).finally(() => { b.disabled = false; });
+});
+$("list").addEventListener("input", e => {
+  const box = e.target.closest(".slide"); if(!box) return;
+  box.querySelector(".pvbox").innerHTML = previewHTML(readCard(box));
+});
+$("addBtn").onclick = () => add().catch(fail);
+$("seedBtn").onclick = () => add(DEFAULTS).catch(fail);
+
+(async function(){
+  const u = await db.auth.getUser();
+  const user = u && u.data && u.data.user;
+  if(!user){
+    $("auth").style.display = "";
+    $("auth").innerHTML = 'Please log in to SSC EDGE first, then open this page again. <a href="index.html?login=1">Log in</a>';
+    return;
+  }
+  $("bar").style.display = ""; $("hint").style.display = "";
+  try{ await load(); }catch(e){ fail(e); $("list").innerHTML = '<div class="note">Could not load slides. Run <b>home_slides.sql</b> in Supabase first.</div>'; }
+})();
+</script>
+</body>
+</html>

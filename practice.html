@@ -863,6 +863,7 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
   .test-card>.test-actions{grid-column:2;grid-row:1 / span 4;margin:0;padding:0;align-self:start;flex-wrap:nowrap;justify-content:flex-end}
 }
 </style>
+<link rel="stylesheet" href="edge-theme.css">
 </head>
 
 <body>
@@ -945,23 +946,14 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
 
   </div>
 
-  <div class="practice-divider"></div>
+  <a class="drill-callout" href="practice-drill.html">
+  <span class="dc-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7M17 14l3 3-3 3"/></svg></span>
+  <span class="dc-text"><strong>Looking for chapter-wise practice?</strong><span>Practice Drill now has its own tab.</span></span>
+  <span class="dc-btn">Open Practice Drill</span>
+</a>
+<div class="practice-divider"></div>
 
-  <h2 class="practice-section-title">
-    CHAPTER WISE PRACTICE
-  </h2>
-
-  <a
-    class="practice-card drill-entry"
-    href="practice-drill.html"
-    aria-label="Open Chapter Wise Practice page"
-  >
-    <div class="folder-icon">📚</div>
-    <h3>Practice Drill</h3>
-    <span>Subject-wise practice</span>
-  </a>
-
-</section>
+  </section>
 
 <section id="sscScreen" class="hidden">
 
@@ -2654,7 +2646,7 @@ function renderBranches(){
 
   cards.push(`
     <div class="practice-card" onclick="openMockBranch('${newRoot ? newRoot.id : ""}','new')">
-      <div class="folder-icon">🚀</div>
+      <div class="folder-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div>
       <h3>NEW MOCKS</h3>
       <span>Latest Mock Tests</span>
     </div>
@@ -2662,7 +2654,7 @@ function renderBranches(){
 
   cards.push(`
     <div class="practice-card" onclick="openMockBranch('${pyqRoot ? pyqRoot.id : ""}','pyq')">
-      <div class="folder-icon">📚</div>
+      <div class="folder-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h14v17H6a2 2 0 0 0-2 2zM4 5v15M8 7h8"/></svg></div>
       <h3>PYQ MOCKS</h3>
       <span>Previous Year Questions</span>
     </div>
@@ -2672,7 +2664,7 @@ function renderBranches(){
     const title = folderName(folder);
     cards.push(`
       <div class="practice-card" onclick="openMockBranch('${folder.id}','custom')">
-        <div class="folder-icon">🔥</div>
+        <div class="folder-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></div>
         <h3>${escapeHtml(title)}</h3>
         <span>Practice Tests</span>
       </div>
@@ -4842,5 +4834,6 @@ startPracticePage();
 
 </script>
 
+<script src="edge-nav.js"></script>
 </body>
 </html>

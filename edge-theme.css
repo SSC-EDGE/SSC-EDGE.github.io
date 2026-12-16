@@ -1,0 +1,401 @@
+/* =====================================================================
+   edge-theme.css  -  the lavender look of SSC EDGE for every inner page
+   (Study, Practice, Practice Drill, Profile and any page that uses css/style.css)
+   Add before </head>:   <link rel="stylesheet" href="edge-theme.css">
+   Only colours, corners, shadows and buttons change. Layout and code stay the same.
+   ===================================================================== */
+
+/* ---------- colours (light) ---------- */
+:root[data-theme="light"],
+:root[data-theme="light"] body{
+  --bg:#F6F2FF; --p-bg:#F6F2FF; --pd-bg:#F6F2FF;
+  --card:#FFFFFF; --p-card:#FFFFFF; --pd-card:#FFFFFF;
+  --card2:#F1EBFF; --p-card2:#F1EBFF; --pd-card2:#F1EBFF;
+  --border:#E6DDFB; --p-border:#E6DDFB; --pd-border:#E6DDFB; --hx-line:#E6DDFB;
+  --text:#2A1F5C; --p-text:#2A1F5C; --pd-text:#2A1F5C; --hx-text:#2A1F5C;
+  --muted:#6B628F; --p-muted:#6B628F; --pd-muted:#6B628F; --hx-muted:#6B628F;
+  --purple:#6D4FE0; --p-purple:#6D4FE0; --pd-purple:#6D4FE0;
+  --p-purple2:#5B3FD1; --pd-purple2:#5B3FD1;
+  --header:#eee7fa; --p-header:#eee7fa; --pd-header:#eee7fa;
+  --header2:#eee7fa; --p-header2:#eee7fa; --pd-header2:#eee7fa;
+  --hx-bg:#eee7fa;
+}
+/* ---------- colours (dark) ---------- */
+:root[data-theme="dark"],
+:root[data-theme="dark"] body{
+  --bg:#140c1c; --p-bg:#140c1c; --pd-bg:#140c1c;
+  --card:#1a1024; --p-card:#1a1024; --pd-card:#1a1024;
+  --card2:#21142f; --p-card2:#21142f; --pd-card2:#21142f;
+  --border:#352640; --p-border:#352640; --pd-border:#352640; --hx-line:#352640;
+  --text:#ffffff; --p-text:#ffffff; --pd-text:#ffffff; --hx-text:#ffffff;
+  --muted:#b5acc0; --p-muted:#b5acc0; --pd-muted:#b5acc0; --hx-muted:#b5acc0;
+  --purple:#8062F0; --p-purple:#8062F0; --pd-purple:#8062F0;
+  --p-purple2:#c6a4ff; --pd-purple2:#c6a4ff;
+  --header:#160b26; --p-header:#160b26; --pd-header:#160b26;
+  --header2:#160b26; --p-header2:#160b26; --pd-header2:#160b26;
+  --hx-bg:#160b26;
+}
+html:not([data-theme="dark"]) body{background:linear-gradient(180deg,#F6F2FF 0%,#EDE5FF 100%) fixed !important}
+
+/* ---------- header: brand colour ---------- */
+html body header.simple-header .header-brand span,
+html body header.simple-header h2 span,
+html body header.pd-head .pd-brand span,
+.header-brand .edge,.profile-brand .edge,.footer-main .edge{color:#7C5CFA !important}
+
+/* ---------- cards: bigger corners + soft lavender shadow ---------- */
+.practice-card,.exam-card,.test-card,.study-option-card,.subject-card,
+.pd-card,.pd-subject-card,.pd-panel,.pd-test-card,
+.menu-card,.performance-card,.live-box{
+  border-radius:22px;
+  box-shadow:0 8px 24px rgba(124,92,250,.10);
+}
+.pd-row{border-radius:18px;box-shadow:0 6px 18px rgba(124,92,250,.08)}
+:root[data-theme="dark"] .practice-card,:root[data-theme="dark"] .exam-card,:root[data-theme="dark"] .test-card,
+:root[data-theme="dark"] .study-option-card,:root[data-theme="dark"] .subject-card,:root[data-theme="dark"] .pd-card,
+:root[data-theme="dark"] .pd-subject-card,:root[data-theme="dark"] .pd-panel,:root[data-theme="dark"] .pd-test-card,
+:root[data-theme="dark"] .menu-card,:root[data-theme="dark"] .performance-card,:root[data-theme="dark"] .live-box,
+:root[data-theme="dark"] .pd-row{box-shadow:none}
+.practice-card:hover,.exam-card:hover,.pd-card:hover,.pd-subject-card:hover,.pd-row:hover{border-color:#8062F0}
+
+/* ---------- icon tiles: lavender gradient ---------- */
+:root[data-theme] .folder-icon,
+:root[data-theme] .study-option-icon,
+:root[data-theme] .subject-icon,
+:root[data-theme] .pd-icon,
+:root[data-theme] .pd-subject-icon,
+:root[data-theme] .pd-folder-logo,
+:root[data-theme] .menu-icon,
+:root[data-theme] .performance-icon{
+  background:linear-gradient(145deg,#EEE8FF,#D9CCFF);
+  color:#5B3FD1;
+  border-radius:15px;
+  box-shadow:none;
+}
+:root[data-theme="dark"] .folder-icon,
+:root[data-theme="dark"] .study-option-icon,
+:root[data-theme="dark"] .subject-icon,
+:root[data-theme="dark"] .pd-icon,
+:root[data-theme="dark"] .pd-subject-icon,
+:root[data-theme="dark"] .pd-folder-logo,
+:root[data-theme="dark"] .menu-icon,
+:root[data-theme="dark"] .performance-icon{
+  background:#2d1d44;
+  color:#c6a4ff;
+}
+:root[data-theme] .study-option-icon svg,
+:root[data-theme] .subject-icon svg{stroke:#5B3FD1;filter:none}
+:root[data-theme="dark"] .study-option-icon svg,
+:root[data-theme="dark"] .subject-icon svg{stroke:#c6a4ff;filter:none}
+
+/* ---------- buttons: Start = gradient pill, Solutions/Analysis = outlined pill ---------- */
+.start-test,.pd-action.primary{
+  background:linear-gradient(135deg,#8062F0,#5B3FD1) !important;
+  border:0 !important;
+  color:#fff !important;
+  border-radius:99px !important;
+}
+.secondary-test,.pd-action.secondary{
+  background:#fff;
+  border:1.5px solid #8062F0;
+  color:#4C3A9E;
+  border-radius:99px;
+}
+:root[data-theme="dark"] .secondary-test,:root[data-theme="dark"] .pd-action.secondary{
+  background:transparent;border-color:#8062F0;color:#c6a4ff;
+}
+
+/* ---------- chips and tabs: pills ---------- */
+.mock-chip,.practice-tab{
+  border-radius:99px;
+  background:#fff;
+  border:1px solid #D9CCFF;
+  color:#4C3A9E;
+}
+.mock-chip.active,.practice-tab.active{
+  background:#6D4FE0;border-color:#6D4FE0;color:#fff;
+}
+:root[data-theme="dark"] .mock-chip,:root[data-theme="dark"] .practice-tab{
+  background:#21142f;border-color:#3a2850;color:#c9bde3;
+}
+:root[data-theme="dark"] .mock-chip.active,:root[data-theme="dark"] .practice-tab.active{
+  background:#7C5CFA;border-color:#7C5CFA;color:#fff;
+}
+
+/* ---------- small badges ---------- */
+.pd-qcount{background:#EEE8FF;color:#4C3A9E}
+:root[data-theme="dark"] .pd-qcount{background:#392255;color:#c6a4ff}
+.pd-tag{border-color:#8062F0;color:#5B3FD1}
+:root[data-theme="dark"] .pd-tag{color:#c6a4ff}
+
+
+/* =====================================================================
+   LAYOUT  -  same screens as the design preview
+   ===================================================================== */
+
+/* ---------- title block ---------- */
+.page-title,.pd-title{font-weight:800;letter-spacing:-.2px}
+.page-subtitle,.pd-muted{color:var(--muted);font-size:13px;margin:4px 0 0}
+.practice-section-title,.study-section-title{font-size:13px;letter-spacing:.8px;color:var(--muted);font-weight:800;text-transform:uppercase}
+.practice-divider,.study-divider{display:none}
+
+/* ---------- Back button = small pill ---------- */
+.practice-back{
+  display:inline-flex;align-items:center;gap:6px;width:auto;height:36px;padding:0 14px;margin:6px 0 10px;
+  border-radius:99px;background:#fff;border:1px solid #D9CCFF;color:#4C3A9E;font-size:13px;font-weight:700;cursor:pointer;
+}
+:root[data-theme="dark"] .practice-back{background:#21142f;border-color:#3a2850;color:#c6a4ff}
+
+/* ---------- PRACTICE: SSC / RRB / New Mocks / PYQ cards become rows (tile + title + subtitle + arrow) ---------- */
+.practice-options{display:flex;flex-direction:column;gap:12px}
+.practice-card,#mockCategoryArea .practice-card{
+  display:grid;
+  grid-template-columns:48px minmax(0,1fr) 22px;
+  grid-template-rows:auto auto;
+  column-gap:14px;align-items:center;
+  text-align:left;
+  width:100%;height:auto;min-height:76px;
+  padding:14px 16px;
+  cursor:pointer;
+}
+.practice-card>:first-child{grid-column:1;grid-row:1 / span 2;margin:0}
+.practice-card h3{grid-column:2;grid-row:1;margin:0;font-size:15px;font-weight:800;text-transform:none;align-self:end;line-height:1.25}
+.practice-card>span{grid-column:2;grid-row:2;margin:2px 0 0;font-size:12px;color:var(--muted);align-self:start}
+.practice-card::after{content:"\203A";grid-column:3;grid-row:1 / span 2;justify-self:end;color:#8062F0;font-size:28px;line-height:1;font-weight:700}
+.practice-logo,.practice-logo.rrb-logo{
+  width:48px !important;height:48px !important;min-width:48px;border-radius:15px;
+  background:#fff;border:1px solid #E6DDFB;display:flex;align-items:center;justify-content:center;padding:6px;
+}
+.practice-logo img{max-width:100%;max-height:100%;object-fit:contain}
+.folder-icon{display:flex;align-items:center;justify-content:center;width:48px;height:48px;min-width:48px}
+.folder-icon svg{width:24px;height:24px}
+
+/* Practice Drill call-out on the Practice page */
+.drill-callout{
+  display:grid;grid-template-columns:46px minmax(0,1fr);column-gap:13px;row-gap:12px;align-items:center;
+  margin:22px 0 0;padding:16px;border-radius:22px;text-decoration:none;
+  background:linear-gradient(135deg,#EEE8FF,#E0D4FF);border:1px solid #D9CCFF;color:#2A1F5C;
+}
+.drill-callout .dc-icon{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:15px;background:#fff;color:#5B3FD1}
+.drill-callout .dc-text strong{display:block;font-size:14px;font-weight:800;line-height:1.25}
+.drill-callout .dc-text span{display:block;margin-top:2px;font-size:12px;color:#6B628F}
+.drill-callout .dc-btn{grid-column:1 / span 2;justify-self:start;display:inline-flex;align-items:center;height:42px;padding:0 20px;border-radius:99px;background:linear-gradient(135deg,#8062F0,#5B3FD1);color:#fff;font-size:13px;font-weight:700}
+:root[data-theme="dark"] .drill-callout{background:linear-gradient(135deg,#2a1939,#21142f);border-color:#3a2850;color:#fff}
+:root[data-theme="dark"] .drill-callout .dc-icon{background:#2d1d44;color:#c6a4ff}
+:root[data-theme="dark"] .drill-callout .dc-text span{color:#b5acc0}
+
+/* Full / Sectional tabs + chips + mock cards */
+.practice-tabs{display:flex;gap:8px}
+.practice-tab{flex:1}
+.mock-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px}
+.mock-chips::-webkit-scrollbar{display:none}
+.test-card{padding:16px}
+.test-title{font-size:15.5px;font-weight:800;color:var(--text)}
+.test-actions{display:flex;gap:10px;flex-wrap:wrap}
+.start-test,.secondary-test{min-height:42px;padding:0 20px;font-size:13px;font-weight:700}
+
+/* ---------- STUDY: two option cards + 2x2 subject cards, icon on top-left ---------- */
+.study-options,.subject-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.study-option-card,.subject-card{
+  min-height:112px;padding:14px;
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;
+  text-align:left;text-decoration:none;
+}
+.study-option-icon,.subject-icon{width:46px;height:46px;flex:none}
+.study-option-text h3,.subject-card h3{margin:0;font-size:14.5px;font-weight:800;line-height:1.25;color:var(--text)}
+.study-option-text span,.subject-card span{display:block;margin-top:2px;font-size:11.5px;color:var(--muted)}
+
+/* ---------- PRACTICE DRILL: subject chips + folder rows ---------- */
+.pd-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:14px 0 6px}
+.pd-chips::-webkit-scrollbar{display:none}
+.pd-chip{flex:none;height:40px;padding:0 16px;border-radius:99px;border:1px solid #D9CCFF;background:#fff;color:#4C3A9E;font-family:inherit;font-size:12.5px;font-weight:600;white-space:nowrap;cursor:pointer}
+.pd-chip.on{background:#6D4FE0;border-color:#6D4FE0;color:#fff}
+:root[data-theme="dark"] .pd-chip{background:#21142f;border-color:#3a2850;color:#c9bde3}
+:root[data-theme="dark"] .pd-chip.on{background:#7C5CFA;border-color:#7C5CFA;color:#fff}
+.pd-row{background:var(--pd-card);min-height:70px}
+.pd-arrow{color:#8062F0;font-weight:800}
+.pd-folder-logo{width:46px;height:46px;font-size:22px}
+
+/* ---------- desktop: keep the rows comfortable ---------- */
+@media(min-width:960px){
+  .practice-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .practice-card,#mockCategoryArea .practice-card{min-height:96px !important;height:auto !important;padding:18px 24px !important;grid-template-columns:56px minmax(0,1fr) 24px}
+  .practice-logo,.practice-logo.rrb-logo,.folder-icon{width:56px !important;height:56px !important;min-width:56px}
+  .practice-card h3{font-size:18px}
+  .practice-card>span{font-size:14px}
+  .drill-callout{grid-template-columns:56px minmax(0,1fr) auto;padding:20px 24px}
+  .drill-callout .dc-btn{grid-column:auto;justify-self:end}
+  .study-options,.subject-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+  .study-option-card,.subject-card{min-height:150px;padding:20px}
+  .study-option-text h3,.subject-card h3{font-size:18px}
+  .study-option-text span,.subject-card span{font-size:14px}
+  .pd-chips{padding:20px 0 8px}
+  .pd-chip{height:44px;font-size:14px;padding:0 22px}
+}
+
+/* Practice Drill "Back" pill */
+.pd-top-back .practice-back{
+  display:inline-flex;align-items:center;height:36px;padding:0 14px;margin:0;
+  border-radius:99px;background:#fff;border:1px solid #D9CCFF;color:#4C3A9E;
+}
+:root[data-theme="dark"] .pd-top-back .practice-back{background:#21142f;border-color:#3a2850;color:#c6a4ff}
+
+/* Study: breathing space above the section heading */
+.study-section-title{margin:26px 0 12px}
+
+
+/* =====================================================================
+   ROUND 3 FIXES
+   ===================================================================== */
+
+/* ---------- 1. a visible separator line under the header, on every page ---------- */
+html body header,
+html body header.simple-header,
+html body header.pd-head,
+html body header.profile-header,
+html body header.progress-header,
+html body header.top-header,
+.d-top{
+  border-bottom:1px solid #E6DDFB !important;
+}
+:root[data-theme="dark"] body header,
+:root[data-theme="dark"] .d-top{border-bottom-color:#352640 !important}
+@media(max-width:959px){
+  html body header.simple-header,
+  html body header.pd-head,
+  html body header.profile-header,
+  html body header.progress-header,
+  html body header.top-header{
+    background:rgba(255,255,255,.72) !important;
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    border-bottom:1px solid #E6DDFB !important;
+  }
+  :root[data-theme="dark"] body header.simple-header,
+  :root[data-theme="dark"] body header.pd-head,
+  :root[data-theme="dark"] body header.profile-header,
+  :root[data-theme="dark"] body header.progress-header,
+  :root[data-theme="dark"] body header.top-header{
+    background:rgba(20,12,28,.88) !important;border-bottom-color:#352640 !important;
+  }
+}
+
+/* ---------- 2. mock cards on mobile: Re-attempt / Solutions / Analysis in ONE line ---------- */
+@media(max-width:959px){
+  .test-actions,.pd-actions{display:flex !important;flex-wrap:nowrap !important;gap:8px !important;width:100%}
+  .test-actions .start-test,.test-actions .secondary-test,
+  .pd-actions .pd-action{flex:1 1 0 !important;min-width:0 !important;padding:0 6px !important;font-size:12px !important;white-space:nowrap;text-align:center;justify-content:center}
+}
+
+/* ---------- 3. spacing ---------- */
+.study-options{margin-bottom:6px}
+.study-section-title,.practice-section-title{margin:26px 0 12px}
+.page-subtitle{margin-bottom:16px}
+.practice-tabs{margin-bottom:12px}
+.mock-chips{margin-bottom:12px}
+.test-list{gap:14px}
+.pd-chips{margin-bottom:10px}
+.pd-title{margin-top:6px}
+.page-title{margin-top:12px}
+
+/* ---------- 4. Live page: title icon in a lavender tile ---------- */
+.page-title:has(.hourglass){display:flex;align-items:center;gap:12px}
+.page-title .hourglass{
+  box-sizing:border-box;width:48px !important;height:48px !important;padding:8px;flex:none;
+  border-radius:15px;background:linear-gradient(145deg,#EEE8FF,#D9CCFF);
+}
+:root[data-theme="dark"] .page-title .hourglass{background:#2d1d44}
+@media(min-width:960px){.page-title .hourglass{width:56px !important;height:56px !important;padding:10px}}
+
+/* ---------- 5. desktop: every list page uses the same full-width card grid ---------- */
+@media(min-width:960px){
+  .pd-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+  .pd-list.pd-test-list{grid-template-columns:1fr}
+  .pd-wrap,.pd-top-back{max-width:1264px !important}
+  .study-options,.subject-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .practice-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+
+/* ---------- ROUND 3 (b): desktop spacing + same header everywhere ---------- */
+.study-section-title,.practice-section-title{margin-top:28px !important;margin-bottom:14px !important}
+.study-options{margin-bottom:10px !important}
+@media(min-width:960px){
+  /* header: brand on the left, same on every page */
+  html body header.simple-header{align-items:flex-start !important;text-align:left !important;justify-content:flex-start !important}
+  html body header.simple-header .tg-btn{display:none !important}
+  /* Live page: cards in a 2 column grid */
+  #app:has(.card.live,.card.done,.card){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+  #app:has(.card) .sec,#app:has(.card) .empty,#app:has(.card) .note{grid-column:1 / -1}
+}
+
+
+/* ---------- ROUND 4 ---------- */
+/* header colour on mobile = css/style.css header colour */
+@media(max-width:959px){
+  html body header.simple-header,
+  html body header.pd-head,
+  html body header.profile-header,
+  html body header.progress-header,
+  html body header.top-header{
+    background:#eee7fa !important;
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+    border-bottom:1px solid #ddd4e9 !important;
+  }
+  :root[data-theme="dark"] body header.simple-header,
+  :root[data-theme="dark"] body header.pd-head,
+  :root[data-theme="dark"] body header.profile-header,
+  :root[data-theme="dark"] body header.progress-header,
+  :root[data-theme="dark"] body header.top-header{
+    background:#160b26 !important;border-bottom-color:#302044 !important;
+  }
+}
+
+/* Practice: SSC / RRB cards a little bigger, Practice Drill call-out a little smaller */
+.practice-card,#mockCategoryArea .practice-card{min-height:96px;padding:18px 18px;grid-template-columns:60px minmax(0,1fr) 22px;column-gap:16px}
+.practice-logo,.practice-logo.rrb-logo,.folder-icon{width:60px !important;height:60px !important;min-width:60px}
+.practice-card h3{font-size:17px}
+.practice-card>span{font-size:13px}
+.drill-callout{margin-top:16px;padding:12px 14px;border-radius:18px;grid-template-columns:38px minmax(0,1fr);column-gap:11px;row-gap:8px}
+.drill-callout .dc-icon{width:38px;height:38px;border-radius:12px}
+.drill-callout .dc-icon svg{width:20px;height:20px}
+.drill-callout .dc-text strong{font-size:13px}
+.drill-callout .dc-text span{font-size:11.5px}
+.drill-callout .dc-btn{height:34px;padding:0 16px;font-size:12px}
+@media(min-width:960px){
+  .practice-card,#mockCategoryArea .practice-card{min-height:124px !important;padding:22px 28px !important;grid-template-columns:72px minmax(0,1fr) 24px}
+  .practice-logo,.practice-logo.rrb-logo,.folder-icon{width:72px !important;height:72px !important;min-width:72px}
+  .practice-card h3{font-size:21px}
+  .practice-card>span{font-size:15px}
+  .drill-callout{padding:14px 20px;grid-template-columns:44px minmax(0,1fr) auto}
+  .drill-callout .dc-icon{width:44px;height:44px}
+}
+
+/* Practice Drill on desktop: 2 folders per row so the names are not cut */
+@media(min-width:960px){
+  .pd-list{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+  .pd-list.pd-test-list{grid-template-columns:1fr !important}
+}
+
+
+/* ---------- ROUND 5 ---------- */
+/* Practice: space between SSC/RRB and the Practice Drill box, and the box a bit bigger */
+.drill-callout{margin-top:30px !important;padding:16px 18px !important;border-radius:20px;grid-template-columns:46px minmax(0,1fr) !important;column-gap:13px;row-gap:10px}
+.drill-callout .dc-icon{width:46px !important;height:46px !important;border-radius:14px}
+.drill-callout .dc-icon svg{width:22px !important;height:22px !important}
+.drill-callout .dc-text strong{font-size:14.5px !important}
+.drill-callout .dc-text span{font-size:12.5px !important}
+.drill-callout .dc-btn{height:38px !important;padding:0 20px !important;font-size:13px !important}
+@media(min-width:960px){
+  .drill-callout{margin-top:36px !important;padding:20px 28px !important;grid-template-columns:56px minmax(0,1fr) auto !important;column-gap:18px}
+  .drill-callout .dc-icon{width:56px !important;height:56px !important}
+  .drill-callout .dc-icon svg{width:26px !important;height:26px !important}
+  .drill-callout .dc-text strong{font-size:17px !important}
+  .drill-callout .dc-text span{font-size:14px !important}
+  .drill-callout .dc-btn{height:44px !important;font-size:14px !important;padding:0 24px !important}
+}
+
+/* Practice Drill (mobile): the Back button must not hide under the header */
+@media(max-width:959px){
+  .pd-top-back{padding:18px 13px 0 !important}
+  .pd-top-back .practice-back{margin:0 !important}
+}

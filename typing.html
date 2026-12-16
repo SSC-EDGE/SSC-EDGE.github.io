@@ -299,6 +299,7 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
 }
 </style>
 <!-- /ssc-shared -->
+<link rel="stylesheet" href="edge-theme.css">
 </head>
 <body>
 <header class="simple-header">
@@ -429,5 +430,6 @@ $("tcsMode").addEventListener("click",()=>{if(!pendingMockId)return;location.hre
 function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 loadExams();
 </script>
+<script src="edge-nav.js"></script>
 </body>
 </html>
