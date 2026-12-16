@@ -1798,15 +1798,53 @@ async function createChapterWiseMocks(rows,summary){
 /* BULK IMPORT DATABASE — optimized batched inserts; UI unchanged */
 
 
-/* pictures pasted in the Excel cells of the import file (only used to recognise duplicates) */
+/* reads the pictures of the first sheet straight from the xlsx file (works for files made by Excel, Google Sheets, LibreOffice and Python/openpyxl).
+   returns [{col,row,buf,ext}] with 0-based col/row of the cell the picture starts in */
+async function readSheetImages(buffer){
+  if(!window.JSZip) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js");
+  const zip = await JSZip.loadAsync(buffer);
+  const dp = new DOMParser();
+  const xml = async p => { const f = zip.file(p); return f ? dp.parseFromString(await f.async("string"), "application/xml") : null; };
+  const all = (d, n) => [...d.getElementsByTagNameNS("*", n)];
+  const resolve = (dir, t) => {
+    if(t.startsWith("/")) return t.slice(1);
+    const parts = dir ? dir.split("/") : [];
+    t.split("/").forEach(seg => { if(seg === "..") parts.pop(); else if(seg !== "." && seg !== "") parts.push(seg); });
+    return parts.join("/");
+  };
+  const dirOf = p => p.slice(0, p.lastIndexOf("/")), nameOf = p => p.slice(p.lastIndexOf("/") + 1);
+  const RNS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const wbX = await xml("xl/workbook.xml"), wbR = await xml("xl/_rels/workbook.xml.rels");
+  if(!wbX || !wbR) return [];
+  const sh = all(wbX, "sheet")[0]; if(!sh) return [];
+  const rid = sh.getAttributeNS(RNS, "id") || sh.getAttribute("r:id");
+  const rel = all(wbR, "Relationship").find(x => x.getAttribute("Id") === rid); if(!rel) return [];
+  const sheetPath = resolve("xl", rel.getAttribute("Target"));
+  const sRels = await xml(dirOf(sheetPath) + "/_rels/" + nameOf(sheetPath) + ".rels"); if(!sRels) return [];
+  const dRel = all(sRels, "Relationship").find(x => /\/drawing$/.test(x.getAttribute("Type"))); if(!dRel) return [];
+  const drawPath = resolve(dirOf(sheetPath), dRel.getAttribute("Target"));
+  const dX = await xml(drawPath), dR = await xml(dirOf(drawPath) + "/_rels/" + nameOf(drawPath) + ".rels");
+  if(!dX || !dR) return [];
+  const media = new Map(all(dR, "Relationship").map(x => [x.getAttribute("Id"), resolve(dirOf(drawPath), x.getAttribute("Target"))]));
+  const out = [];
+  for(const a of dX.documentElement.children){
+    if(!/Anchor$/.test(a.localName)) continue;
+    const from = all(a, "from")[0], blip = all(a, "blip")[0];
+    if(!from || !blip) continue;
+    const num = n => parseInt((all(from, n)[0] || {}).textContent, 10) || 0;
+    const emb = blip.getAttributeNS(RNS, "embed") || blip.getAttribute("r:embed");
+    const mp = media.get(emb), f = mp && zip.file(mp);
+    if(!f) continue;
+    out.push({ col: num("col"), row: num("row"), buf: await f.async("uint8array"), ext: (mp.split(".").pop() || "png").toLowerCase() });
+  }
+  return out;
+}
+
+/* pictures pasted in the Excel cells of the import file */
 async function readImportPictures(buffer, sheet){
   const out = new Map();
-  if(!window.ExcelJS) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js");
-  const ewb = new ExcelJS.Workbook();
-  await ewb.xlsx.load(buffer);
-  const ews = ewb.worksheets[0];
-  if(!ews || !sheet || !sheet["!ref"]) return out;
-  const imgs = ews.getImages();
+  if(!sheet || !sheet["!ref"]) return out;
+  const imgs = await readSheetImages(buffer);
   if(!imgs.length) return out;
   const range = XLSX.utils.decode_range(sheet["!ref"]);
   const headers = {};
@@ -1821,17 +1859,15 @@ async function readImportPictures(buffer, sheet){
   }
   const idxOf = new Map(dataRows.map((r, i) => [r, i]));
   for(const im of imgs){
-    const tl = (im.range && im.range.tl) || {};
-    const t = picTarget(headers[Math.floor(tl.col)]);
+    const t = picTarget(headers[im.col]);
     if(!t) continue;
-    const idx = idxOf.get(Math.floor(tl.row));
+    const idx = idxOf.get(im.row);
     if(idx === undefined) continue;
-    const media = ewb.getImage(im.imageId);
-    if(!media || !media.buffer) continue;
+    const media = { buffer: im.buf, extension: im.ext };
     /* keep the real picture so it can be uploaded and put inside the question / option / solution */
     if(!bulkPicData.has(idx)) bulkPicData.set(idx, {});
     const pdRow = bulkPicData.get(idx);
-    (pdRow[t.key] = pdRow[t.key] || []).push({ buf: media.buffer, ext: String(media.extension || "png").toLowerCase(), r: Math.floor(tl.row), c: Math.floor(tl.col) });
+    (pdRow[t.key] = pdRow[t.key] || []).push({ buf: media.buffer, ext: String(media.extension || "png").toLowerCase(), r: im.row, c: im.col });
     if(t.key === "sol") continue;
     const field = t.key.startsWith("q:") ? "q" : t.key.split(":")[1];
     if(!out.has(idx)) out.set(idx, {});
@@ -2692,13 +2728,9 @@ async function matchRowsToQuestions(rows){
 }
 /* reads the pictures that are pasted in the sheet: Map "questionId|target" -> [{buf,ext,r,c,pic}] */
 async function readSheetPictures(buffer, sheet, rowIdByIdx){
-  if(!window.ExcelJS) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js");
-  const ewb = new ExcelJS.Workbook();
-  await ewb.xlsx.load(buffer);
-  const ews = ewb.worksheets[0];
   const out = new Map();
-  if(!ews || !sheet || !sheet["!ref"]) return out;
-  const imgs = ews.getImages();
+  if(!sheet || !sheet["!ref"]) return out;
+  const imgs = await readSheetImages(buffer);
   if(!imgs.length) return out;
   const range = XLSX.utils.decode_range(sheet["!ref"]);
   const headers = {};
@@ -2714,19 +2746,16 @@ async function readSheetPictures(buffer, sheet, rowIdByIdx){
     }
   }
   for(const im of imgs){
-    const tl = (im.range && im.range.tl) || {};
-    const c = Math.floor(tl.col), r = Math.floor(tl.row);
+    const c = im.col, r = im.row;
     const target = picTarget(headers[c]);
     if(!target) continue;
     let id;
     if(idCol !== undefined){ const idCell = sheet[XLSX.utils.encode_cell({ r, c: +idCol })]; id = Number(idCell && idCell.v); }
     else{ const ix = idxOf.get(r); id = ix === undefined ? 0 : (rowIdByIdx[ix] || 0); }
     if(!id) continue;
-    const media = ewb.getImage(im.imageId);
-    if(!media || !media.buffer) continue;
     const k = id + "|" + target.key;
     if(!out.has(k)) out.set(k, []);
-    out.get(k).push({ buf: media.buffer, ext: String(media.extension || "png").toLowerCase(), r, c, pic: !!target.pic });
+    out.get(k).push({ buf: im.buf, ext: String(im.ext || "png").toLowerCase(), r, c, pic: !!target.pic });
   }
   out.forEach(list => list.sort((a, b) => a.r - b.r || a.c - b.c));
   return out;
