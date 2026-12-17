@@ -584,7 +584,7 @@ button{
   <div class="grid">
     <div class="field"><label>Subject</label><select id="subject" onchange="loadSubject()"><option value="">Select Subject</option></select></div>
     <div class="field"><label>Questions per set (20–30, default 25)</label><input id="setSize" type="number" min="20" max="30" value="25" oninput="renderTable()"></div>
-    <div class="field"><label>Minutes per question (0.6 – 0.8)</label><input id="minPerQ" type="number" min="0.6" max="0.8" step="0.05" value="0.8" onchange="this.value=clampPerQ(this.value)"></div>
+    <div class="field"><label>Timer per question (automatic)</label><div class="muted">Maths + Reading Comprehension (RC, Cloze Test, Sentence Rearrangement): <b>0.8 min (48 sec)</b><br>All other subjects (GK, Reasoning, rest of English, etc.): <b>0.6 min (36 sec)</b></div></div>
   </div>
 </section>
 
@@ -604,7 +604,7 @@ button{
 
 <section class="panel" id="fixPanel">
   <h3 style="margin:0 0 6px">Fix existing chapter mocks</h3>
-  <p class="muted">Scans mocks already inside Practice Drill chapter folders. <b>1)</b> Time is set to <b>0.8 min per question</b> (uses the field above) and total questions / section counts are corrected. <b>2)</b> In every chapter, <b>all mocks must have 25 questions, only the last mock can have 20 to 30</b> (e.g. 70 → 25 + 25 + 20, 69 → 25 + 30 with 14 left free, 45 → 25 + 20, 40 → 20 + 20). Mocks keep their order and are renumbered Set 1, Set 2, Set 3 … without gaps. If a chapter does not match, questions are moved between its mocks; extra mocks are created when needed and mocks that are no longer needed are turned <b>inactive</b> (not deleted, so student attempts stay). Questions that do not fit are taken out of the mocks and stay free in the question bank (Chapter Mock Generator picks them up later). A chapter with fewer than 20 questions in total is turned inactive. Nothing is changed until you press Apply.</p>
+  <p class="muted">Scans mocks already inside Practice Drill chapter folders. <b>1)</b> Time is set automatically: <b>0.8 min (48 sec)</b> per question for Maths and Reading Comprehension (RC, Cloze Test, Sentence Rearrangement), <b>0.6 min (36 sec)</b> for every other subject (GK, Reasoning, rest of English, etc.) and total questions / section counts are corrected. <b>2)</b> In every chapter, <b>all mocks must have 25 questions, only the last mock can have 20 to 30</b> (e.g. 70 → 25 + 25 + 20, 69 → 25 + 30 with 14 left free, 45 → 25 + 20, 40 → 20 + 20). Mocks keep their order and are renumbered Set 1, Set 2, Set 3 … without gaps. If a chapter does not match, questions are moved between its mocks; extra mocks are created when needed and mocks that are no longer needed are turned <b>inactive</b> (not deleted, so student attempts stay). Questions that do not fit are taken out of the mocks and stay free in the question bank (Chapter Mock Generator picks them up later). A chapter with fewer than 20 questions in total is turned inactive. Nothing is changed until you press Apply.</p>
   <div class="grid">
     <div class="field"><label>Subject</label><select id="fixSubject"><option value="">All subjects</option></select></div>
   </div>
@@ -2341,6 +2341,26 @@ const MIN_Q_PER_MOCK=20,MAX_Q_PER_MOCK=30;
 const MIN_PER_Q=0.6,MAX_PER_Q=0.8;
 const clampPerQ=v=>{const n=parseFloat(v);return Math.min(MAX_PER_Q,Math.max(MIN_PER_Q,Number.isFinite(n)?n:0.8))};
 
+/* Timer per question: Maths + English Reading Comprehension group (RC, Cloze, Sentence Rearrange) = 0.8 min (48 sec);
+   every other subject (GK, Reasoning, rest of English, etc.) = 0.6 min (36 sec). */
+function perQFor(subjName,chapName,groupPath){
+  const sj=String(subjName||"");
+
+  if(/english/i.test(sj)){
+    const rc=drillGroupFor(sj,chapName)==="Reading Comprehension"
+      || /reading comprehension/i.test(String(groupPath||""))
+      || /\brc\b/.test(gnorm(chapName));
+
+    return rc?MAX_PER_Q:MIN_PER_Q;
+  }
+
+  if(/math|quant/i.test(sj)) return MAX_PER_Q;
+
+  return MIN_PER_Q;
+}
+
+const durFor=(n,rate)=>Math.max(1,Math.round(n*rate));
+
 function planSets(total,size){
   const S=Math.min(MAX_Q_PER_MOCK,Math.max(MIN_Q_PER_MOCK,parseInt(size)||25));
 
@@ -2885,10 +2905,6 @@ async function generate(){
 
   try{
     const examId=drillExamId();
-    const perQ=clampPerQ($("minPerQ").value);
-
-    $("minPerQ").value=perQ;
-
     const subjName=(subjects.find(x=>String(x.id)===String(sid))||{}).name||"";
 
     for(const s of picked){
@@ -2896,6 +2912,7 @@ async function generate(){
 
       try{
         const folderId=await getChapterFolder(sid,subjName,s.ch.name,examId);
+        const perQ=perQFor(subjName,s.ch.name,s.group);
 
         const {data:old0,error:oErr}=await db
           .from("mock_tests")
@@ -2917,7 +2934,7 @@ async function generate(){
           pos+=n;
 
           const title=`${s.ch.name} Set ${setNo}`;
-          const dur=Math.max(1,Math.round(chunk.length*perQ));
+          const dur=durFor(chunk.length,perQ);
 
           let mockId=null;
 
@@ -3031,7 +3048,6 @@ async function scanFix(){
   fmsg("Scanning mocks…");
 
   try{
-    const perQ=clampPerQ($("minPerQ").value);
     const sidSel=$("fixSubject").value;
     const subs=sidSel?subjects.filter(x=>String(x.id)===String(sidSel)):subjects;
 
@@ -3123,7 +3139,6 @@ async function scanFix(){
     const secsOf=m=>(secBy.get(String(m.id))||[]).sort((a,b)=>(a.section_order||0)-(b.section_order||0));
     const nameOf=f=>f.display_name||f.name;
     const subjOf=id=>(subs.find(x=>String(x.id)===String(id))||{}).name||"";
-    const dur=n=>Math.max(1,Math.round(n*perQ));
 
     fmsg("Scanning mocks… reading questions");
 
@@ -3228,6 +3243,7 @@ async function scanFix(){
 
       const fp={
         label,
+        rate:perQFor(subjOf(f.subject_id),(ch&&ch.name)||nameOf(f),folderPathLabel(drillFolders,f)),
         f,
         template:live0[0].m,
         allCount:all.length,
@@ -3336,7 +3352,7 @@ async function scanFix(){
       }
 
       conts.forEach((c,idx)=>{
-        const nq=c.keep.length,d=dur(nq);
+        const nq=c.keep.length,d=durFor(nq,fp.rate);
 
         if(c.isNew){
           fp.containers.push(c);
@@ -3377,7 +3393,7 @@ async function scanFix(){
       }
     }
 
-    fixPlan={...plan,perQ};
+    fixPlan={...plan};
 
     const shown=lines.slice(0,300);
 
@@ -3401,7 +3417,6 @@ async function applyFix(){
   scanBtn.disabled=true;
   applyBtn.disabled=true;
 
-  const perQ=fixPlan.perQ,dur=n=>Math.max(1,Math.round(n*perQ));
   const out=[];
   let ok=0;
 
@@ -3415,7 +3430,7 @@ async function applyFix(){
             const c=fp.containers[ci];
 
             if(c.isNew){
-              const t=fp.template,n=c.size,d=dur(n);
+              const t=fp.template,n=c.size,d=durFor(n,fp.rate);
               const title=`${fp.f.display_name||fp.f.name} Set ${ci+1}`;
 
               const {data:m,error:mErr}=await db
@@ -3512,7 +3527,7 @@ async function applyFix(){
           for(const c of fp.containers){
             if(c.isNew||!c.needFix) continue;
 
-            const n=c.keep.length,d=dur(n);
+            const n=c.keep.length,d=durFor(n,fp.rate);
 
             const r1=await db
               .from("mock_tests")
