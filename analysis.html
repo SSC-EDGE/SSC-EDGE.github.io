@@ -4,6 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SSC EDGE - Analysis</title>
+<link rel="preconnect" href="https://dvvyoygahzzbnpqrfhen.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<style id="skel-style">
+.skel{height:70px;border-radius:14px;margin:12px 0;background:linear-gradient(90deg,rgba(128,128,150,.12),rgba(128,128,150,.28),rgba(128,128,150,.12));background-size:200% 100%;animation:skelmove 1.1s linear infinite}
+@keyframes skelmove{from{background-position:200% 0}to{background-position:-200% 0}}
+</style>
+<style>
+.hdr-back{margin-left:auto;flex-shrink:0;border:1px solid var(--purple);background:transparent;color:var(--purple2);padding:8px 14px;border-radius:10px;font-weight:800;font-size:13px;cursor:pointer}
+</style>
 <script>
 function escapeHtml(value){return String(value??'').replace(/[&<>'"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 document.documentElement.dataset.theme=localStorage.getItem("ssc-edge-theme")||"light";
@@ -210,16 +219,15 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
 <!-- /ssc-shared -->
 </head>
 <body>
-<header class="header"><div class="logo">SSC <span>EDGE</span></div><div class="header-tagline">Learn • Practice • Improve</div></header>
+<header class="header"><div class="logo">SSC <span>EDGE</span></div><div class="header-tagline">Learn • Practice • Improve</div><button class="hdr-back" type="button" onclick="sscGoBack()">← Back</button></header>
 <main class="container">
-<div id="loading" class="loading">Loading analysis...</div>
+<div id="loading" class="loading"><div style="width:100%;max-width:700px"><div class="skel" style="height:40px;width:60%"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>
 <div id="content" style="display:none">
   <div class="test-head">
     <div class="test-title"><div id="testName" class="test-name">Test</div><div id="testNo" class="test-no"></div></div>
     <div class="header-actions">
       <select id="attemptSelect" class="attempt-select" aria-label="Select attempt"></select>
       <button class="solution-btn" onclick="openSolutions()">Solutions</button>
-      <button class="solution-btn" onclick="sscGoBack()">← Back</button>
     </div>
   </div>
   <section class="card">
@@ -256,22 +264,28 @@ const requestedAttemptId=params.get("attempt_id");
 const $=id=>document.getElementById(id);
 
 /* ===== BACK BUTTON =====
-   opened from Test History   -> back to Test History
-   opened from Saved Questions -> back to Saved Questions
-   opened from Practice / Practice Drill (or anywhere else) -> back to the mock list
-   this mock belongs to (practice.html / practice-drill.html open that exact list) */
+   Goes back to where the student came from:
+   - Test History (or any history page)  -> that history page
+   - Saved Questions                     -> Saved Questions
+   - Practice / Practice Drill / Test    -> the mock list that holds this mock
+   - any other page (home, progress...)  -> that same page          */
 function sscOrigin(){
   const key = "ssc-edge-origin-" + testId;
-  let ref = "";
-  try{ ref = new URL(document.referrer).pathname.toLowerCase(); }catch(e){}
+  let ref = "", refUrl = "";
+  try{
+    const u = new URL(document.referrer);
+    if(u.origin === location.origin){ ref = u.pathname.toLowerCase(); refUrl = u.pathname + u.search + u.hash; }
+  }catch(e){}
   const from = new URLSearchParams(location.search).get("from");
   let o = null;
-  if(from === "history" || /test[-_]?history/.test(ref)){
-    o = { type:"history", url: /test[-_]?history/.test(ref) ? document.referrer : "" };
+  if(from === "history" || /history/.test(ref)){
+    o = { type:"page", url: /history/.test(ref) ? refUrl : "history.html" };
   }else if(/saved[-_]?questions/.test(ref)){
-    o = { type:"saved", url: document.referrer };
-  }else if(from === "list" || /^\/practice/.test(ref)){
+    o = { type:"page", url: refUrl };
+  }else if(from === "list" || /^\/(practice|test|live)(\.html|\/|-|$)/.test(ref)){
     o = { type:"list" };
+  }else if(ref && ref !== "/" && !/\/(analysis|solutions?)(\.html)?$/.test(ref) && ref !== location.pathname.toLowerCase()){
+    o = { type:"page", url: refUrl };
   }
   try{
     if(o) sessionStorage.setItem(key, JSON.stringify(o));
@@ -279,12 +293,12 @@ function sscOrigin(){
   }catch(e){}
   return o || { type:"list" };
 }
-function sscGoBack(){
+function sscBackUrl(){
   const o = sscOrigin();
-  if(o.type === "history"){ location.href = o.url || "testhistory.html"; return; }
-  if(o.type === "saved"){ location.href = o.url || "saved_questions.html"; return; }
-  location.href = "practice.html" + (testId ? "?open_mock=" + encodeURIComponent(testId) : "");
+  if(o.type === "page" && o.url) return o.url;
+  return "practice.html" + (testId ? "?open_mock=" + encodeURIComponent(testId) : "");
 }
+function sscGoBack(){ location.href = sscBackUrl(); }
 sscOrigin();
 
 
