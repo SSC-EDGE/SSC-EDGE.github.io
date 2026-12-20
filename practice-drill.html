@@ -5,6 +5,13 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://dvvyoygahzzbnpqrfhen.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<style id="skel-style">
+.skel{height:68px;border-radius:14px;margin:10px 0;background:linear-gradient(90deg,rgba(128,128,150,.12),rgba(128,128,150,.28),rgba(128,128,150,.12));background-size:200% 100%;animation:skelmove 1.1s linear infinite}
+@keyframes skelmove{from{background-position:200% 0}to{background-position:-200% 0}}
+</style>
+
 
 <script>
 document.documentElement.dataset.theme =
@@ -843,9 +850,7 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
 
   <div id="app">
 
-    <div class="pd-empty">
-      Loading...
-    </div>
+    <div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>
 
   </div>
 
@@ -1182,10 +1187,10 @@ async function loadCurrentUser(){
   try{
 
     const result =
-      await db.auth.getUser();
+      await db.auth.getSession();
 
     currentUser =
-      result?.data?.user || null;
+      result?.data?.session?.user || null;
 
   }catch(error){
 
@@ -1516,90 +1521,84 @@ async function load(){
   await loadCurrentUser();
 
 
-  const [
-    s,
-    c,
-    f,
-    t
-  ] = await Promise.all([
+  const DRILL_CACHE = "ssc-drill-cache-v1";
 
-    db
-      .from("subjects")
-      .select("*")
-      .order("name"),
+  const fetchDrill = async () => {
 
-    db
-      .from("chapters")
-      .select("*")
-      .eq(
-        "is_active",
-        true
-      )
-      .order("display_order")
-      .order("name"),
+    const [s,c,f,t] = await Promise.all([
 
-    db
-      .from("mock_folders")
-      .select("*")
-      .eq(
-        "is_active",
-        true
-      )
-      .order("sort_order")
-      .order("name"),
+      db.from("subjects").select("*").order("name"),
 
-    db
-      .from("mock_tests")
-      .select("*")
-      .eq(
-        "is_active",
-        true
-      )
-      .order("sort_order")
-      .order(
-        "created_at",
-        {
-          ascending:false
-        }
-      )
+      db.from("chapters").select("*")
+        .eq("is_active",true)
+        .order("display_order")
+        .order("name"),
 
-  ]);
+      db.from("mock_folders").select("*")
+        .eq("is_active",true)
+        .order("sort_order")
+        .order("name"),
 
+      db.from("mock_tests").select("*")
+        .eq("is_active",true)
+        .order("sort_order")
+        .order("created_at",{ascending:false})
 
-  if(
-    s.error ||
-    c.error ||
-    f.error ||
-    t.error
-  ){
+    ]);
 
-    throw(
-      s.error ||
-      c.error ||
-      f.error ||
-      t.error
-    );
+    if(s.error || c.error || f.error || t.error){
+      throw(s.error || c.error || f.error || t.error);
+    }
+
+    return {
+      // BULK IMPORT is an internal staging subject, not for students.
+      subjects:(s.data || []).filter(subject =>
+        String(subject?.name || "").trim().toLowerCase() !== "bulk import"
+      ),
+      chapters:c.data || [],
+      folders:f.data || [],
+      tests:t.data || []
+    };
+
+  };
+
+  const useData = data => {
+    subjects = data.subjects;
+    chapters = data.chapters;
+    folders  = data.folders;
+    tests    = data.tests;
+    applyEnglishGroups();
+  };
+
+  let saved = null;
+
+  try{
+    const raw = localStorage.getItem(DRILL_CACHE);
+    const p = raw ? JSON.parse(raw) : null;
+    if(p && Array.isArray(p.subjects) && p.subjects.length && Array.isArray(p.tests)){
+      saved = p;
+    }
+  }catch(e){}
+
+  if(saved){
+
+    /* Saved copy from last visit: show instantly, refresh quietly */
+    useData(saved);
+
+    fetchDrill().then(fresh => {
+      const json = JSON.stringify(fresh);
+      useData(fresh);
+      try{ localStorage.setItem(DRILL_CACHE,json); }catch(e){}
+    }).catch(e => console.warn("Background refresh failed:",e));
+
+  }else{
+
+    const fresh = await fetchDrill();
+    const json = JSON.stringify(fresh);
+    useData(fresh);
+    try{ localStorage.setItem(DRILL_CACHE,json); }catch(e){}
 
   }
-
-
-  // BULK IMPORT is an internal staging subject used by Question Bank,
-  // not a student-facing Practice Drill subject.
-  subjects =
-    (s.data || []).filter(subject =>
-      String(subject?.name || "").trim().toLowerCase() !== "bulk import"
-    );
-
-  chapters =
-    c.data || [];
-
-  folders =
-    f.data || [];
-
-  tests =
-    t.data || [];
-
-  applyEnglishGroups();
 
 
   try{ if(await restoreOpenMock()) return; }catch(e){ console.error("Open mock failed",e); }

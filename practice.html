@@ -8,6 +8,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <title>SSC EDGE - Practice</title>
+<link rel="preconnect" href="https://dvvyoygahzzbnpqrfhen.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<style id="skel-style">
+.skel{height:68px;border-radius:14px;margin:10px 0;background:linear-gradient(90deg,rgba(128,128,150,.12),rgba(128,128,150,.28),rgba(128,128,150,.12));background-size:200% 100%;animation:skelmove 1.1s linear infinite}
+@keyframes skelmove{from{background-position:200% 0}to{background-position:-200% 0}}
+</style>
+
 
 <script>
 document.documentElement.dataset.theme =
@@ -1469,17 +1476,36 @@ async function loadExams(){
     return true;
   }
 
+  /* Show the last saved exam list instantly, refresh quietly behind it */
+  try{
+    const raw = localStorage.getItem("ssc-exams-cache-v1");
+    const c = raw ? JSON.parse(raw) : null;
+    if(Array.isArray(c) && c.length){
+      exams = c;
+      examsLoaded = true;
+      renderExams("SSC");
+      renderExams("RRB");
+      loadExamsFresh(true);
+      return true;
+    }
+  }catch(e){}
+
+  return loadExamsFresh(false);
+
+}
+
+async function loadExamsFresh(silent){
+
   const sscBox =
     document.getElementById("sscList");
 
   const rrbBox =
     document.getElementById("rrbList");
 
-  sscBox.innerHTML =
-    `<div class="practice-empty">Loading exams...</div>`;
-
-  rrbBox.innerHTML =
-    `<div class="practice-empty">Loading exams...</div>`;
+  if(!silent){
+    sscBox.innerHTML = `<div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>`;
+    rrbBox.innerHTML = `<div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>`;
+  }
 
   try{
 
@@ -1598,7 +1624,12 @@ async function loadExams(){
 
     /* Exam Pattern is loaded on its own, so it is always available
        (even when the compatibility fallback above dropped it) */
-    try{
+    exams.forEach(e=>{
+      if(typeof e.exam_pattern === "string"){
+        try{ e.exam_pattern = JSON.parse(e.exam_pattern); }catch(err){ e.exam_pattern = null; }
+      }
+    });
+    if(exams.length && !("exam_pattern" in exams[0])) try{
       const pat = await supabaseClient
         .from("exams")
         .select("id,exam_pattern");
@@ -1618,6 +1649,8 @@ async function loadExams(){
 
     examsLoaded = true;
 
+    try{ localStorage.setItem("ssc-exams-cache-v1", JSON.stringify(exams)); }catch(e){}
+
     renderExams("SSC");
     renderExams("RRB");
 
@@ -1629,6 +1662,8 @@ async function loadExams(){
       "Exam load error:",
       err
     );
+
+    if(silent) return false;
 
     sscBox.innerHTML =
       `
@@ -1657,6 +1692,30 @@ async function loadExams(){
 
 async function loadExamData(examId){
 
+  const key = String(examId);
+
+  /* Saved copy from an earlier visit: show instantly, refresh quietly */
+  if(!examDataCache.has(key)){
+    try{
+      const raw = localStorage.getItem("ssc-exam-data-v1-"+key);
+      const c = raw ? JSON.parse(raw) : null;
+      if(c && Array.isArray(c.tests) && Array.isArray(c.folders)){
+        tests = c.tests.filter(t => !SSCLive.locked(t));
+        folders = c.folders;
+        examDataCache.set(key,{tests,folders});
+        attemptCache.clear();
+        loadExamDataFresh(examId,true);
+        return true;
+      }
+    }catch(e){}
+  }
+
+  return loadExamDataFresh(examId,false);
+
+}
+
+async function loadExamDataFresh(examId,force){
+
   const cacheKey =
     String(examId);
 
@@ -1667,7 +1726,7 @@ async function loadExamData(examId){
     restore data immediately.
   */
 
-  if(examDataCache.has(cacheKey)){
+  if(!force && examDataCache.has(cacheKey)){
 
     const cached =
       examDataCache.get(cacheKey);
@@ -1687,12 +1746,11 @@ async function loadExamData(examId){
       "mockCategoryArea"
     );
 
-  categoryBox.innerHTML =
-    `
-      <div class="practice-empty">
-        Loading mock tests...
-      </div>
-    `;
+  if(!force){
+    categoryBox.innerHTML = `<div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>`;
+  }
+
+  const syncP = Promise.resolve(SSCLive.sync(supabaseClient)).catch(()=>{});
 
   try{
 
@@ -1774,12 +1832,23 @@ async function loadExamData(examId){
     }
 
     /* Live tests stay out of the folders until their live window ends. */
-    await SSCLive.sync(supabaseClient);
-    tests =
+    await syncP;
+
+    const newTests =
       (testsResult.data || []).filter(t => !SSCLive.locked(t));
 
-    folders =
+    const newFolders =
       foldersResult.data || [];
+
+    try{
+      localStorage.setItem("ssc-exam-data-v1-"+cacheKey,
+        JSON.stringify({tests:testsResult.data||[],folders:newFolders}));
+    }catch(e){}
+
+    if(!force || (currentExam && String(currentExam.id)===cacheKey)){
+      tests = newTests;
+      folders = newFolders;
+    }
 
     /*
       Store this exam permanently
@@ -1789,8 +1858,8 @@ async function loadExamData(examId){
     examDataCache.set(
       cacheKey,
       {
-        tests,
-        folders
+        tests:newTests,
+        folders:newFolders
       }
     );
 
@@ -1799,7 +1868,7 @@ async function loadExamData(examId){
       exam was actually downloaded.
     */
 
-    attemptCache.clear();
+    if(!force) attemptCache.clear();
 
     return true;
 
@@ -1809,6 +1878,8 @@ async function loadExamData(examId){
       "Exam data load error:",
       err
     );
+
+    if(force) return false;
 
     categoryBox.innerHTML =
       `
