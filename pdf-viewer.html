@@ -110,15 +110,30 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh}
 <main id="viewerScroll"><div id="pages"></div></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
-(function(){
-const p=new URLSearchParams(location.search),url=p.get("file"),title=p.get("title")||"PDF Document";
+(async function(){
+const p=new URLSearchParams(location.search);
+let url=p.get("file"),title=p.get("title")||"PDF Document",subjectName=p.get("subject")||"";
+const bookId=p.get("id");
+if(!url&&bookId){
+  try{
+    const r=await fetch("https://dvvyoygahzzbnpqrfhen.supabase.co/rest/v1/study_material?id=eq."+encodeURIComponent(bookId)+"&select=title,file_url,subjects(name)",{headers:{apikey:"sb_publishable_2uiQtIIUylApCJSCpnaDkg_Ihh09v8s"}});
+    const j=await r.json();
+    if(j&&j[0]){url=j[0].file_url;title=j[0].title||title;subjectName=(j[0].subjects&&j[0].subjects.name)||"";}
+  }catch(e){}
+}
+if(bookId&&p.get("file")&&history.replaceState)history.replaceState(null,"",location.pathname+"?id="+encodeURIComponent(bookId));
+document.title=title+" - SSC EDGE";
+const shareUrl=bookId?location.origin+location.pathname+"?id="+encodeURIComponent(bookId):location.href;
 const status=document.getElementById("status"),errBox=document.getElementById("error"),scroll=document.getElementById("viewerScroll"),pages=document.getElementById("pages");
 document.getElementById("fileTitle").textContent=title;
 function fail(msg){status.style.display="none";errBox.style.display="block";errBox.textContent=msg;scroll.style.display="none";}
 if(!url){fail("PDF link is missing. Return to Study Material and try again.");return;}
-document.getElementById("downloadBtn").href=url+(url.includes("?")?"&download":"?download");
+let fname=title.replace(/[\\/:*?"<>|]+/g," ").trim()||"ebook";
+if(!/\.pdf$/i.test(fname))fname+=".pdf";
+document.getElementById("downloadBtn").href=url+(url.includes("?")?"&":"?")+"download="+encodeURIComponent(fname);
 if(!window.pdfjsLib){fail("PDF viewer library could not load. Check your internet connection and reload.");return;}
 pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+let phW="min(92vw,800px)",phH="260px";
 let doc=null,zoom=1,observer=null,tasks=new Map(),rot=0,cur=1;
 const vpOf=(pg,s)=>pg.getViewport({scale:s,rotation:(pg.rotate+rot)%360});
 document.getElementById("backBtn").onclick=function(){
@@ -133,8 +148,8 @@ const prior=tasks.get(n);if(prior){try{prior.cancel();}catch(e){}}
 const page=await doc.getPage(n);
 const cssScale=scaleFor(page),cssVp=vpOf(page,cssScale);
 /* draw 2x-3x more pixels than the screen shows, so text stays sharp */
-let q=Math.max(2,Math.min(3,(window.devicePixelRatio||1)*1.5));
-const maxPixels=14e6;
+let q=Math.max(1.5,Math.min(2,window.devicePixelRatio||1));
+const maxPixels=8e6;
 if(cssVp.width*q*cssVp.height*q>maxPixels)q=Math.sqrt(maxPixels/(cssVp.width*cssVp.height));
 const vp=vpOf(page,cssScale*q);
 let c=wrap.querySelector("canvas");if(!c){c=document.createElement("canvas");wrap.appendChild(c);}
@@ -143,19 +158,38 @@ c.style.width=Math.floor(cssVp.width)+"px";c.style.height=Math.floor(cssVp.heigh
 wrap.style.width=Math.floor(cssVp.width)+"px";wrap.style.height=Math.floor(cssVp.height)+"px";
 const ctx=c.getContext("2d");ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
 const task=page.render({canvasContext:ctx,viewport:vp});tasks.set(n,task);
-try{await task.promise;}catch(e){if(e?.name!=="RenderingCancelledException")console.warn(e);}
+let ok=false;
+try{await task.promise;ok=true;status.style.display="none";}catch(e){if(e?.name!=="RenderingCancelledException")console.warn(e);}
 if(tasks.get(n)===task)tasks.delete(n);
+if(ok){
+  try{
+    const ann=await page.getAnnotations({intent:"display"});
+    wrap.querySelectorAll(".lk").forEach(x=>x.remove());
+    for(const a of ann){
+      if(a.subtype!=="Link")continue;
+      const r=cssVp.convertToViewportRectangle(a.rect);
+      const el=document.createElement("a");
+      el.className="lk";
+      el.style.cssText="position:absolute;display:block;left:"+Math.min(r[0],r[2])+"px;top:"+Math.min(r[1],r[3])+"px;width:"+Math.abs(r[2]-r[0])+"px;height:"+Math.abs(r[3]-r[1])+"px;";
+      const href=a.url||a.unsafeUrl;
+      if(href){el.href=href;el.target="_blank";el.rel="noopener noreferrer";}
+      else if(a.dest){el.href="#";el.addEventListener("click",ev=>{ev.preventDefault();goDest(a.dest);});}
+      else continue;
+      wrap.appendChild(el);
+    }
+  }catch(e){console.warn(e);}
+}
 }
 function observePages(){
 if(observer)observer.disconnect();
 observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
 if(entry.isIntersecting){const n=Number(entry.target.dataset.page);cur=n;document.getElementById("pageInfo").textContent="Page "+n+" / "+doc.numPages;render(n);}
-}),{root:scroll,rootMargin:"650px 0px",threshold:0.01});
+}),{root:scroll,rootMargin:"300px 0px",threshold:0.01});
 document.querySelectorAll(".page-wrap").forEach(el=>observer.observe(el));
 }
 function build(){
 pages.innerHTML="";
-for(let n=1;n<=doc.numPages;n++){const el=document.createElement("section");el.className="page-wrap";el.id="page-"+n;el.dataset.page=n;el.style.width="min(92vw,800px)";el.style.height="260px";pages.appendChild(el);}
+for(let n=1;n<=doc.numPages;n++){const el=document.createElement("section");el.className="page-wrap";el.id="page-"+n;el.dataset.page=n;el.style.width=phW;el.style.height=phH;pages.appendChild(el);}
 observePages();render(1);document.getElementById("pageInfo").textContent="Page 1 / "+doc.numPages;
 }
 async function zoomBy(d){
@@ -171,25 +205,45 @@ dl.removeAttribute("target");
 dl.addEventListener("click",function(){
   try{
     if(window.SSCEdgeDownloads&&window.SSCEdgeDownloads.recordDownload){
-      window.SSCEdgeDownloads.recordDownload({id:p.get("id")||url,title:title,subject:p.get("subject")||"E-Book",type:"EBOOK",url:url});
+      window.SSCEdgeDownloads.recordDownload({id:p.get("id")||url,title:title,subject:subjectName||"E-Book",type:"EBOOK",url:url});
     }
   }catch(e){console.warn(e);}
 });
 function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2000);}
 document.getElementById("shareBtn").onclick=async function(){
   try{
-    if(navigator.share){await navigator.share({title:title,text:title+" - SSC EDGE",url:location.href});return;}
-    await navigator.clipboard.writeText(location.href);toast("Link copied");
+    if(navigator.share){await navigator.share({title:title,text:title+" - SSC EDGE",url:shareUrl});return;}
+    await navigator.clipboard.writeText(shareUrl);toast("Link copied");
   }catch(e){}
 };
 document.getElementById("rotateBtn").onclick=function(){
   if(!doc)return;
   rot=(rot+90)%360;
   tasks.forEach(t=>{try{t.cancel();}catch(e){}});tasks.clear();
-  document.querySelectorAll(".page-wrap").forEach(el=>{const c=el.querySelector("canvas");if(c)c.remove();el.style.width="min(92vw,800px)";el.style.height="260px";});
+  document.querySelectorAll(".page-wrap").forEach(el=>{const c=el.querySelector("canvas");if(c)c.remove();el.querySelectorAll(".lk").forEach(x=>x.remove());el.style.width="min(92vw,800px)";el.style.height="260px";});
   const t=document.getElementById("page-"+cur);if(t)t.scrollIntoView();
   observePages();
 };
-pdfjsLib.getDocument({url}).promise.then(d=>{doc=d;status.style.display="none";build();}).catch(e=>fail("Unable to display this PDF. Check the Supabase Storage CORS settings and file URL. Details: "+(e.message||"PDF loading failed")));
+async function goDest(dest){
+  try{
+    const d=typeof dest==="string"?await doc.getDestination(dest):dest;
+    if(!d)return;
+    const idx=typeof d[0]==="object"?await doc.getPageIndex(d[0]):d[0];
+    const el=document.getElementById("page-"+(idx+1));
+    if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(e){}
+}
+status.textContent="Loading PDF… 0%";
+const loadTask=pdfjsLib.getDocument({url,disableAutoFetch:true,disableStream:false,rangeChunkSize:1048576});
+loadTask.onProgress=function(o){
+  if(o&&o.total&&status.style.display!=="none")status.textContent="Loading PDF… "+Math.min(99,Math.round(o.loaded/o.total*100))+"%";
+};
+loadTask.promise.then(d=>{
+  doc=d;
+  return d.getPage(1).then(pg=>{
+    const v1=vpOf(pg,1),w=Math.min(window.innerWidth-24,window.innerWidth>=960?1100:900);
+    phW=w+"px";phH=Math.round(w*v1.height/v1.width)+"px";
+  }).catch(()=>{}).then(()=>{build();});
+}).catch(e=>fail("Unable to display this PDF. Check the Supabase Storage CORS settings and file URL. Details: "+(e.message||"PDF loading failed")));
 })();
 </script></body></html>
