@@ -16,6 +16,8 @@
 >
 
 <title>Progress - SSC EDGE</title>
+<link rel="preconnect" href="https://dvvyoygahzzbnpqrfhen.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 
 
 <script>
@@ -802,6 +804,38 @@ body.goal-open-sheet .sheet-backdrop,body.streak-open-sheet .sheet-backdrop{disp
 body.goal-open-sheet,body.streak-open-sheet{overflow:hidden;}
 }
 
+
+/* ===== subject / chapter / section insights ===== */
+#trend.panel-note,#focusAreas.panel-note,#subjCards.panel-note,#chapterStrength.panel-note,#sectionStats.panel-note{margin:0;}
+.ins-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;}
+.ins-chips button{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:20px;padding:7px 15px;font:800 12px Arial,sans-serif;cursor:pointer;}
+.ins-chips button[aria-pressed="true"]{background:#8b45ee;border-color:#8b45ee;color:#fff;}
+.ins-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+@media(min-width:960px){.ins-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+.ins-sc{text-align:left;font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:11px;cursor:pointer;}
+.ins-sc[aria-pressed="true"]{border:2px solid #9b5cff;padding:10px;}
+.ins-sn{font-size:12px;font-weight:900;min-height:32px;}
+.ins-big{font-size:26px;font-weight:900;}
+.ins-tr{font-size:11px;font-weight:800;color:var(--muted);}
+.ins-up{color:#17a672;}.ins-dn{color:#dc4c4c;}
+.ins-kv{display:flex;justify-content:space-between;gap:6px;font-size:11px;border-top:1px solid var(--border);padding:4px 0;}
+.ins-kv span{color:var(--muted);}
+.ins-row{margin-bottom:13px;}.ins-row:last-child{margin-bottom:0;}
+.ins-rl{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:900;}
+.ins-chip{font-size:10px;padding:2px 9px;border-radius:10px;font-weight:900;white-space:nowrap;}
+.ins-ok{background:rgba(23,166,114,.16);color:#17a672;}.ins-mid{background:rgba(217,119,6,.16);color:#d97706;}.ins-bad{background:rgba(220,76,76,.16);color:#dc4c4c;}.ins-nd{background:var(--card2);color:var(--muted);}
+.ins-bar{height:7px;background:var(--card2);border-radius:4px;margin:6px 0 3px;overflow:hidden;}.ins-bar i{display:block;height:100%;border-radius:4px;}
+.ins-m{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:10px;font-weight:700;color:var(--muted);}
+.ins-m a{color:#9b5cff;font-weight:900;text-decoration:none;}
+.ins-sec{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+.ins-sn2{width:92px;flex-shrink:0;font-size:12px;font-weight:900;}
+.ins-bars{display:flex;align-items:flex-end;gap:4px;height:34px;flex:1;}
+.ins-bars i{flex:1;background:#9b5cff;opacity:.4;border-radius:2px;}.ins-bars i:last-child{opacity:1;}
+.ins-v{width:78px;text-align:right;flex-shrink:0;font-size:12px;font-weight:900;}
+.ins-v small{display:block;font-size:9px;font-weight:700;color:var(--muted);}
+.ins-note{margin:10px 0 0;color:var(--muted);font-size:10px;font-weight:700;}
+.ins-skel{height:70px;border-radius:12px;margin-bottom:10px;background:linear-gradient(90deg,rgba(128,128,150,.12),rgba(128,128,150,.28),rgba(128,128,150,.12));background-size:200% 100%;animation:insmove 1.1s linear infinite;}
+@keyframes insmove{from{background-position:200% 0}to{background-position:-200% 0}}
 </style>
 
 <!-- ssc-shared -->
@@ -1351,15 +1385,42 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
 
     <div class="duo-item">
 
-      <div class="section-title">Subject-wise Accuracy</div>
+      <div class="section-title">Focus Areas</div>
 
       <section class="panel">
-        <div id="subjectStats" class="panel-note">Loading...</div>
+        <div id="focusAreas" class="panel-note"><div class="ins-skel"></div><div class="ins-skel"></div><div class="ins-skel"></div></div>
       </section>
 
     </div>
 
   </div>
+
+  <div class="section-title">Subject-wise Performance</div>
+
+  <div class="ins-chips" id="insFilter">
+    <button type="button" data-f="all" aria-pressed="true">All</button>
+    <button type="button" data-f="mocks" aria-pressed="false">Mocks</button>
+    <button type="button" data-f="drill" aria-pressed="false">Drill</button>
+  </div>
+
+  <section class="panel">
+    <div id="subjCards" class="panel-note"><div class="ins-skel"></div><div class="ins-skel"></div><div class="ins-skel"></div></div>
+    <p class="ins-note">Avg and highest marks use mock attempts only (full + sectional). Accuracy and time follow the filter.</p>
+  </section>
+
+  <div class="section-title" id="chTitle">Chapter Strength</div>
+
+  <section class="panel">
+    <div id="chapterStrength" class="panel-note"><div class="ins-skel"></div><div class="ins-skel"></div><div class="ins-skel"></div></div>
+    <p class="ins-note">Strong 75%+ · Average 50-74% · Weak below 50% · needs 5+ questions. Mocks and drill are counted together by question.</p>
+  </section>
+
+  <div class="section-title">Section-wise in Mocks</div>
+
+  <section class="panel">
+    <div id="sectionStats" class="panel-note"><div class="ins-skel"></div><div class="ins-skel"></div><div class="ins-skel"></div></div>
+  </section>
+
 
 
   <!-- =======================================================
@@ -1528,9 +1589,9 @@ function roundNumber(number){
 async function getCurrentUser(){
 
   const result =
-    await supabaseClient.auth.getUser();
+    await supabaseClient.auth.getSession();
 
-  return result.data?.user || null;
+  return result.data?.session?.user || null;
 
 }
 
@@ -2494,128 +2555,292 @@ async function loadTrend(attempts){
    SUBJECT-WISE ACCURACY
 ========================================================= */
 
-async function loadSubjects(attempts){
+/* =========================================================
+   SUBJECT / CHAPTER / SECTION INSIGHTS
+   Mocks (Practice.html) and Drill are mixed by question id.
+========================================================= */
 
-  const box = $("subjectStats");
+const INS = {F:"all", SEL:null, models:null, uid:null};
 
-  const empty = () => {
-    box.textContent =
-      "Attempt a mock test to see your subject-wise accuracy.";
-  };
+const insSlug = v => String(v||"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+const insNum = x => String(Math.round(x*10)/10);
 
-  if(!attempts.length) return empty();
+async function fetchInPar(table,cols,col,ids,order,size){
+  const chunks = [];
+  for(let i = 0; i < ids.length; i += size) chunks.push(ids.slice(i,i + size));
+  const parts = await Promise.all(chunks.map(c => fetchAll(() =>
+    order.reduce((q,n) => q.order(n), supabaseClient.from(table).select(cols).in(col,c))
+  )));
+  return [].concat(...parts);
+}
 
-  const testOf = {};
-  attempts.forEach(a => testOf[String(a.id)] = String(a.mock_test_id));
+async function loadInsights(attempts){
 
-  const testIds =
-    [...new Set(attempts.map(a => a.mock_test_id))];
+  if(!attempts.length){ INS.models = null; renderInsights(); return; }
 
-  const [answers,links,sections] = await Promise.all([
+  const ord = {}, attMap = {};
+  attempts.slice().reverse().forEach((a,i) => { ord[a.id] = i; attMap[a.id] = a; });
 
-    fetchIn(
-      "user_answers",
-      "attempt_id,question_id,selected_option_id,is_correct",
-      "attempt_id",
-      attempts.map(a => a.id),
-      ["attempt_id","question_id"]
-    ),
+  const aIds = attempts.map(a => a.id);
+  const tIds = [...new Set(attempts.map(a => a.mock_test_id))];
 
-    fetchIn(
-      "mock_test_questions",
-      "mock_test_id,question_id,section_id",
-      "mock_test_id",
-      testIds,
-      ["mock_test_id","question_id"]
-    ),
+  const answersP = fetchInPar("user_answers","attempt_id,question_id,selected_option_id,is_correct,time_spent_seconds","attempt_id",aIds,["attempt_id","question_id"],25)
+    .catch(() => fetchInPar("user_answers","attempt_id,question_id,selected_option_id,is_correct","attempt_id",aIds,["attempt_id","question_id"],25));
+  const testsP = fetchInPar("mock_tests","id,exam_id,folder_id,marks_per_question,negative_marks_per_question","id",tIds,["id"],100)
+    .catch(() => fetchInPar("mock_tests","id,exam_id,folder_id","id",tIds,["id"],100));
 
-    fetchIn(
-      "mock_test_sections",
-      "id,subject_id,section_name",
-      "mock_test_id",
-      testIds
-    )
-
+  const [answers,links,secs,tests,exams,dfolders] = await Promise.all([
+    answersP,
+    fetchInPar("mock_test_questions","mock_test_id,question_id,section_id","mock_test_id",tIds,["mock_test_id","question_id"],50),
+    fetchInPar("mock_test_sections","id,mock_test_id,subject_id,section_name","mock_test_id",tIds,["id"],50),
+    testsP,
+    fetchAll(() => supabaseClient.from("exams").select("*").order("id")).catch(() => []),
+    fetchAll(() => supabaseClient.from("mock_folders").select("*").order("id")).catch(() => [])
   ]);
 
-  const subjectIds =
-    [...new Set(sections.map(s => s.subject_id).filter(x => x != null))];
+  const qIds = [...new Set(answers.map(a => a.question_id))];
+  const fIds = [...new Set(tests.map(t => t.folder_id).filter(Boolean))];
 
-  const subjects =
-    subjectIds.length
-    ? await fetchIn("subjects","id,name","id",subjectIds)
-    : [];
+  const [qs,folders0] = await Promise.all([
+    qIds.length ? fetchInPar("questions","id,chapter_id","id",qIds,["id"],100) : [],
+    fIds.length ? fetchInPar("mock_folders","id,exam_id,parent_id,subject_id","id",fIds,["id"],100).catch(() => []) : []
+  ]);
 
-  const names = {};
-  subjects.forEach(s => names[String(s.id)] = s.name);
+  const fm = {};
+  folders0.forEach(f => fm[f.id] = f);
+  for(let k = 0; k < 3; k++){
+    const need = [...new Set(Object.values(fm).map(f => f.parent_id).filter(p => p && !fm[p]))];
+    if(!need.length) break;
+    (await fetchInPar("mock_folders","id,exam_id,parent_id,subject_id","id",need,["id"],100).catch(() => []))
+      .forEach(f => fm[f.id] = f);
+  }
 
-  const sectionName = {};
-  sections.forEach(s => {
-    sectionName[String(s.id)] =
-      names[String(s.subject_id)] || s.section_name || "Other";
-  });
+  const chIds = [...new Set(qs.map(q => q.chapter_id).filter(Boolean))];
+  const chapters0 = chIds.length ? await fetchInPar("chapters","id,name,subject_id","id",chIds,["id"],100) : [];
+  const subIds = [...new Set(secs.map(s => s.subject_id).concat(chapters0.map(c => c.subject_id)).filter(Boolean))];
+  const subjects0 = subIds.length ? await fetchInPar("subjects","id,name","id",subIds,["id"],100) : [];
 
-  const subjectOf = {};
+  const sm = {}, chm = {}, qm = {}, tm = {}, em = {}, secById = {}, lk = {}, nsec = {}, qc = {};
+  subjects0.forEach(s => sm[String(s.id)] = s.name);
+  chapters0.forEach(c => chm[c.id] = c);
+  qs.forEach(q => qm[q.question_id || q.id] = q.chapter_id);
+  tests.forEach(t => tm[t.id] = t);
+  exams.forEach(e => em[e.id] = e);
+  secs.forEach(s => { secById[s.id] = s; nsec[s.mock_test_id] = (nsec[s.mock_test_id] || 0) + 1; });
+  links.forEach(l => lk[l.mock_test_id + ":" + l.question_id] = l.section_id);
+
+  const SN = {};
+  const skOf = (sec,ch) => {
+    const sid = (sec && sec.subject_id) || (ch && ch.subject_id);
+    if(sid){ const k = String(sid); SN[k] = sm[k] || SN[k] || "Other"; return k; }
+    if(sec && sec.section_name){ const k = "n:" + sec.section_name; SN[k] = sec.section_name; return k; }
+    return null;
+  };
+
   links.forEach(l => {
-    subjectOf[l.mock_test_id + ":" + l.question_id] =
-      sectionName[String(l.section_id)];
+    const sk = skOf(secById[l.section_id],null);
+    if(sk) qc[l.mock_test_id + "|" + sk] = (qc[l.mock_test_id + "|" + sk] || 0) + 1;
   });
 
-  const totals = new Map();
+  const mk = t => { const v = tm[t] && tm[t].marks_per_question; return v != null && Number.isFinite(Number(v)) ? Number(v) : 2; };
+  const ng = t => { const v = tm[t] && tm[t].negative_marks_per_question; return v != null && Number.isFinite(Number(v)) ? Number(v) : 0; };
 
+  const norm = s => String(s || "").toLowerCase().trim();
+  const cmp = s => norm(s).replace(/[^a-z0-9]/g,"");
+  const drillExam = e => e && (norm(e.name).includes("practice drill") || cmp(e.mock_type) === "practicedrill" || norm(e.stage).includes("practice drill"));
+  const rootOf = f => { let c = f, g = 0; while(c && c.parent_id && fm[c.parent_id] && g++ < 6) c = fm[c.parent_id]; return c; };
+  const isDrill = t => {
+    const r = rootOf(fm[t.folder_id]);
+    const eid = t.exam_id || (r && r.exam_id) || (fm[t.folder_id] && fm[t.folder_id].exam_id);
+    if(eid && em[eid]) return drillExam(em[eid]);
+    return !eid && !!(r && r.subject_id);
+  };
+  const dm = {};
+  tIds.forEach(t => dm[t] = tm[t] ? isDrill(tm[t]) : false);
+
+  const recs = [];
   answers.forEach(a => {
-
-    const attempted =
-      a.is_correct === true ||
-      (a.selected_option_id != null && a.selected_option_id !== "");
-
-    const subject =
-      subjectOf[testOf[String(a.attempt_id)] + ":" + a.question_id];
-
-    if(!attempted || !subject) return;
-
-    const row = totals.get(subject) || {correct:0,attempted:0};
-
-    row.attempted++;
-    if(a.is_correct === true) row.correct++;
-
-    totals.set(subject,row);
-
+    const att = attMap[a.attempt_id];
+    if(!att) return;
+    const chId = qm[a.question_id] || null;
+    const sec = secById[lk[att.mock_test_id + ":" + a.question_id]];
+    const sk = skOf(sec, chId ? chm[chId] : null);
+    const attempted = a.is_correct === true || (a.selected_option_id != null && a.selected_option_id !== "");
+    recs.push({o:ord[a.attempt_id], t:att.mock_test_id, d:dm[att.mock_test_id], f:tm[att.mock_test_id] ? tm[att.mock_test_id].folder_id : null, sk, c:chId,
+      ok:attempted ? a.is_correct === true : null, tm:Number(a.time_spent_seconds) || 0});
   });
 
-  if(!totals.size) return empty();
+  /* Chapter name and link come from the drill folders themselves, so they always match */
+  const fAll = {};
+  dfolders.forEach(f => fAll[f.id] = f);
+  const fRoot = f => { let c = f, g = 0; while(c && c.parent_id && fAll[c.parent_id] && g++ < 6) c = fAll[c.parent_id]; return c; };
+  const fName = f => f.display_name || f.name;
+  const nkey = v => String(v || "").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g,"").replace(/s$/,"");
+  const vote = {};
+  recs.forEach(r => {
+    if(r.d && r.c && r.f && fAll[r.f]){ const v = vote[r.c] = vote[r.c] || {}; v[r.f] = (v[r.f] || 0) + 1; }
+  });
+  const fOf = {};
+  Object.keys(chm).forEach(cid => {
+    const ch = chm[cid];
+    let hit = dfolders.find(f => f.chapter_id != null && String(f.chapter_id) === String(cid));
+    if(!hit && vote[cid]) hit = fAll[Object.keys(vote[cid]).sort((a,b) => vote[cid][b] - vote[cid][a])[0]];
+    if(!hit){
+      const k = nkey(ch.name);
+      hit = dfolders.find(f => f.is_active !== false && nkey(fName(f)) === k && (() => {
+        const r = fRoot(f);
+        return !ch.subject_id || !r || !r.subject_id || String(r.subject_id) === String(ch.subject_id);
+      })());
+    }
+    if(hit) fOf[cid] = hit;
+  });
 
-  const rows =
-    [...totals]
-      .map(([name,r]) => ({
-        name,
-        ...r,
-        percent: Math.round(r.correct / r.attempted * 100)
-      }))
-      .sort((a,b) => b.percent - a.percent);
+  const P = {};
+  recs.forEach(r => {
+    if(!r.sk || r.d) return;
+    const key = r.o + "|" + r.sk;
+    const p = P[key] = P[key] || {o:r.o, k:r.sk, sc:0, n:0, mx:(qc[r.t + "|" + r.sk] || 0) * mk(r.t), ty:(nsec[r.t] || 0) > 1 ? "full" : "sectional", mk:mk(r.t)};
+    p.n++;
+    if(r.ok === true) p.sc += mk(r.t); else if(r.ok === false) p.sc -= ng(r.t);
+  });
+  Object.values(P).forEach(p => { if(!p.mx) p.mx = p.n * p.mk; });
 
-  const weakest = rows[rows.length - 1];
+  const build = F => {
+    const use = r => F === "all" || (F === "drill" ? r.d : !r.d);
+    const S = {};
+    recs.forEach(r => {
+      if(!r.sk || r.ok === null || !use(r)) return;
+      const s = S[r.sk] = S[r.sk] || {k:r.sk, n:0, ok:0, tm:0, by:{}};
+      s.n++; if(r.ok) s.ok++; s.tm += r.tm;
+      const b = s.by[r.o] = s.by[r.o] || [0,0]; b[1]++; if(r.ok) b[0]++;
+    });
+    const subjects = Object.values(S).map(s => {
+      const pk = F === "drill" ? [] : Object.values(P).filter(p => p.k === s.k);
+      const best = pk.length ? pk.reduce((b,x) => x.sc > b.sc ? x : b) : null;
+      const ids = Object.keys(s.by).map(Number).sort((a,b) => a - b);
+      const pc = i => s.by[i][0] / s.by[i][1] * 100;
+      let dl = null;
+      if(ids.length > 1){
+        const prev = ids.slice(0,-1).map(pc);
+        dl = Math.round(pc(ids[ids.length - 1]) - prev.reduce((x,y) => x + y, 0) / prev.length);
+      }
+      return {k:s.k, n:s.n, acc:Math.round(s.ok / s.n * 100), tm:Math.round(s.tm / s.n),
+        avg:pk.length ? pk.reduce((x,p) => x + p.sc, 0) / pk.length : null,
+        best:best ? [best.sc,best.mx] : null, mocks:pk.length, dl};
+    }).sort((a,b) => String(SN[a.k]).localeCompare(String(SN[b.k])));
 
-  /* only call a subject weak when it is really behind another one */
-  const mark =
-    rows.length > 1 && weakest.percent < rows[0].percent;
+    const C = {};
+    recs.forEach(r => {
+      if(!r.c || !r.sk || r.ok === null || !use(r)) return;
+      (C[r.c] = C[r.c] || {c:r.c, sk:r.sk, rows:[]}).rows.push(r);
+    });
+    const chapters = Object.values(C).map(x => {
+      const ids = [...new Set(x.rows.map(r => r.o))].sort((a,b) => b - a);
+      let w = 0, g = 0, mq = 0, dq = 0;
+      x.rows.forEach(r => { const k = Math.pow(.85, ids.indexOf(r.o)); w += k; if(r.ok) g += k; r.d ? dq++ : mq++; });
+      return {c:x.c, n:fOf[x.c] ? fName(fOf[x.c]) : (chm[x.c] ? chm[x.c].name : "Chapter"), fid:fOf[x.c] ? fOf[x.c].id : null, sk:x.sk, q:x.rows.length,
+        p:x.rows.length < 5 ? null : Math.round(g / w * 100), mk:mq, dr:dq};
+    }).sort((a,b) => ((a.p === null) - (b.p === null)) || ((a.p || 0) - (b.p || 0)));
 
-  box.className = "";
-  box.innerHTML = rows.map(r => {
-    const weak = mark && r.percent === weakest.percent;
-    return `<div class="subject-row${weak ? " weak" : ""}">
-      <div class="subject-line">
-        <span>${escapeHtml(r.name)}</span>
-        <span>${r.percent}%</span>
-      </div>
-      <div class="subject-track"><div style="width:${r.percent}%"></div></div>
-      <div class="subject-meta">${r.correct} correct of ${r.attempted} attempted${
-        weak ? " • ⚠ Focus here" : ""
-      }</div>
-    </div>`;
-  }).join("");
+    const sections = [];
+    if(F !== "drill"){
+      Object.keys(SN).forEach(k => {
+        const l = Object.values(P).filter(p => p.k === k).sort((a,b) => a.o - b.o).slice(-5);
+        if(l.length) sections.push({k, l:l.map(p => [p.sc,p.mx,p.ty])});
+      });
+    }
+    return {subjects, chapters, sections, names:SN};
+  };
+
+  INS.models = {all:build("all"), mocks:build("mocks"), drill:build("drill")};
+
+  try{ localStorage.setItem("ssc-progress-insights-v2-" + INS.uid, JSON.stringify(INS.models)); }catch(e){}
+
+  renderInsights();
 
 }
+
+function insChip(p){
+  return p === null ? ["nd","Need data"]
+    : p >= 75 ? ["ok","Strong " + p + "%"]
+    : p >= 50 ? ["mid","Average " + p + "%"]
+    : ["bad","Weak " + p + "%"];
+}
+
+function insLink(name,chap,fid){
+  return fid ? "practice-drill.html?folder=" + encodeURIComponent(fid)
+    : "practice-drill.html?subject=" + insSlug(name) + "&chapter=" + insSlug(chap);
+}
+
+function renderInsights(){
+
+  document.querySelectorAll("#insFilter button").forEach(b =>
+    b.setAttribute("aria-pressed",String(b.dataset.f === INS.F)));
+
+  const ids = ["subjCards","chapterStrength","sectionStats","focusAreas"];
+  const m = INS.models && INS.models[INS.F];
+
+  if(!m || !m.subjects.length){
+    const msg = INS.models ? "No data for this filter yet." : "Attempt a mock test to see this.";
+    ids.forEach(id => { const e = $(id); e.className = "panel-note"; e.textContent = msg; });
+    $("chTitle").textContent = "Chapter Strength";
+    return;
+  }
+
+  ids.forEach(id => $(id).className = "");
+  if(!m.subjects.some(s => s.k === INS.SEL)) INS.SEL = m.subjects[0].k;
+  const nm = k => m.names[k] || "Subject";
+
+  $("subjCards").innerHTML = '<div class="ins-grid">' + m.subjects.map(s => {
+    const t = s.dl === null ? '<span class="ins-tr">● new</span>'
+      : s.dl >= 2 ? '<span class="ins-tr ins-up">▲ +' + s.dl + '%</span>'
+      : s.dl <= -2 ? '<span class="ins-tr ins-dn">▼ ' + s.dl + '%</span>'
+      : '<span class="ins-tr">● steady</span>';
+    return '<button type="button" class="ins-sc" data-k="' + escapeHtml(s.k) + '" aria-pressed="' + (INS.SEL === s.k) + '">' +
+      '<div class="ins-sn">' + escapeHtml(nm(s.k)) + '</div><div class="ins-big">' + s.acc + '%</div>' + t +
+      '<div class="ins-kv" style="margin-top:8px"><span>Avg marks</span><b>' + (s.avg === null ? "-" : insNum(s.avg)) + '</b></div>' +
+      '<div class="ins-kv"><span>Highest</span><b>' + (s.best ? insNum(s.best[0]) + "/" + insNum(s.best[1]) : "-") + '</b></div>' +
+      '<div class="ins-kv"><span>Time / Q</span><b>' + (s.tm ? s.tm + "s" : "-") + '</b></div>' +
+      '<div class="ins-kv"><span>Mocks</span><b>' + s.mocks + '</b></div></button>';
+  }).join("") + '</div>';
+
+  const weak = m.chapters.filter(c => c.p !== null && c.p < 75).slice(0,3);
+  $("focusAreas").innerHTML = weak.length ? weak.map(c => {
+    const ch = insChip(c.p);
+    return '<div class="ins-row"><div class="ins-rl"><span>' + escapeHtml(nm(c.sk)) + ' · ' + escapeHtml(c.n) + '</span><span class="ins-chip ins-' + ch[0] + '">' + ch[1] + '</span></div>' +
+      '<div class="ins-m"><span>' + c.q + ' questions</span><a href="' + insLink(nm(c.sk),c.n,c.fid) + '">Practice now →</a></div></div>';
+  }).join("") : '<div class="panel-note" style="margin:0">No weak chapters yet. Keep practising.</div>';
+
+  $("chTitle").textContent = "Chapter Strength · " + nm(INS.SEL);
+  const mine = m.chapters.filter(c => c.sk === INS.SEL);
+  $("chapterStrength").innerHTML = mine.length ? mine.map(c => {
+    const ch = insChip(c.p);
+    const color = c.p === null ? "var(--border)" : c.p >= 75 ? "#17a672" : c.p >= 50 ? "#d97706" : "#dc4c4c";
+    return '<div class="ins-row"><div class="ins-rl"><span>' + escapeHtml(c.n) + '</span><span class="ins-chip ins-' + ch[0] + '">' + ch[1] + '</span></div>' +
+      '<div class="ins-bar"><i style="width:' + (c.p || 0) + '%;background:' + color + '"></i></div>' +
+      '<div class="ins-m"><span>' + c.q + ' Qs · mocks ' + c.mk + ' · drill ' + c.dr + '</span>' +
+      (c.p !== null && c.p < 75 ? '<a href="' + insLink(nm(INS.SEL),c.n,c.fid) + '">Practice now →</a>' : "") + '</div></div>';
+  }).join("") : '<div class="panel-note" style="margin:0">No chapter data for this subject yet.</div>';
+
+  $("sectionStats").innerHTML = m.sections.length ? m.sections.map(s => {
+    const last = s.l[s.l.length - 1], prev = s.l.length > 1 ? s.l[s.l.length - 2] : null;
+    const pc = x => Math.max(0,x[0]) / (x[1] || 1) * 100;
+    const d = prev ? pc(last) - pc(prev) : 0;
+    const ar = !prev ? "" : d >= 2 ? ' <span class="ins-up">▲</span>' : d <= -2 ? ' <span class="ins-dn">▼</span>' : " ●";
+    return '<div class="ins-sec"><span class="ins-sn2">' + escapeHtml(nm(s.k)) + '</span><div class="ins-bars">' +
+      s.l.map(x => '<i style="height:' + Math.max(6,Math.round(pc(x))) + '%"></i>').join("") +
+      '</div><span class="ins-v">' + insNum(last[0]) + "/" + insNum(last[1]) + ar + '<small>' + (last[2] === "full" ? "Full" : "Sectional") + '</small></span></div>';
+  }).join("") : '<div class="panel-note" style="margin:0">Attempt a mock to see section-wise results.</div>';
+
+}
+
+document.addEventListener("click", e => {
+  const f = e.target.closest("#insFilter button");
+  if(f){ INS.F = f.dataset.f; renderInsights(); return; }
+  const c = e.target.closest(".ins-sc");
+  if(c){ INS.SEL = c.dataset.k; renderInsights(); }
+});
+
 
 
 /* =========================================================
@@ -2630,6 +2855,13 @@ function showUnavailable(ids,text){
 }
 
 async function loadExtras(user){
+
+  /* last saved insights first, so the page shows at once */
+  INS.uid = user.id;
+  try{
+    const c = JSON.parse(localStorage.getItem("ssc-progress-insights-v2-" + user.id) || "null");
+    if(c && c.all){ INS.models = c; renderInsights(); }
+  }catch(e){}
 
   let attempts;
 
@@ -2652,7 +2884,7 @@ async function loadExtras(user){
     console.error("Attempt history error:",error);
 
     showUnavailable(
-      ["trend","subjectStats","streakNote"],
+      ["trend","focusAreas","subjCards","chapterStrength","sectionStats","streakNote"],
       "Unable to load this right now."
     );
 
@@ -2671,7 +2903,10 @@ async function loadExtras(user){
 
   run(loadStreak,"streakNote");
   run(loadTrend,"trend");
-  run(loadSubjects,"subjectStats");
+  loadInsights(attempts).catch(error => {
+    console.error(error);
+    showUnavailable(["focusAreas","subjCards","chapterStrength","sectionStats"],"Unable to load this right now.");
+  });
 
 }
 
@@ -2787,7 +3022,7 @@ async function loadProgress(){
         "Today's task status";
 
       showUnavailable(
-        ["trend","subjectStats","streakNote"],
+        ["trend","focusAreas","subjCards","chapterStrength","sectionStats","streakNote"],
         "Login to see this."
       );
 

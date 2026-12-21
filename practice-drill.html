@@ -1602,6 +1602,7 @@ async function load(){
 
 
   try{ if(await restoreOpenMock()) return; }catch(e){ console.error("Open mock failed",e); }
+  try{ if(await restoreChapterLink()) return; }catch(e){ console.error("Chapter link failed",e); }
   try{ if(await restoreDrillRoute()) return; }catch(e){ console.error("Route restore failed",e); }
 
   const sid =
@@ -2591,6 +2592,50 @@ async function restoreOpenMock(){
   openSubject(subj.id);
   if(!f.parent_id) openFolder(f.id);
   else await openChapter(f.id);
+  return true;
+}
+
+/* practice-drill.html?subject=SLUG&chapter=SLUG  (used by "Practice now" on the progress page) */
+async function restoreChapterLink(){
+  const q = new URLSearchParams(location.search);
+
+  /* exact folder id (what the progress page sends) */
+  const fid = q.get("folder");
+  if(fid){
+    const f = folderById(fid);
+    if(f){
+      try{ history.replaceState(null,"",location.pathname); }catch(e){}
+      const root = folderTrail(f)[0];
+      const sid = f.subject_id || (root && root.subject_id);
+      const sj = subjects.find(x => String(x.id) === String(sid));
+      if(sj){
+        openSubject(sj.id);
+        if(!f.parent_id || hasChildFolders(f.id)) openFolder(f.id);
+        else await openChapter(f.id);
+        return true;
+      }
+    }
+  }
+
+  const sSlug = q.get("subject"), cSlug = q.get("chapter");
+  if(!sSlug || !cSlug) return false;
+  try{ history.replaceState(null,"",location.pathname); }catch(e){}
+  const subj = subjects.find(s => slugify(s.name) === sSlug)
+    || subjects.find(s => { const x = slugify(s.name); return x.includes(sSlug) || sSlug.includes(x); });
+  if(!subj) return false;
+  openSubject(subj.id);
+  const all = [];
+  let level = subjectFolders();
+  while(level.length && all.length < 500){
+    all.push(...level);
+    const prev = level;
+    level = folders.filter(c => prev.some(p => String(p.id) === String(c.parent_id)) && c.is_active !== false);
+  }
+  const hit = all.find(f => folderSlug(f) === cSlug)
+    || all.find(f => { const x = folderSlug(f); return x.includes(cSlug) || cSlug.includes(x); });
+  if(!hit) return true;
+  if(!hit.parent_id || hasChildFolders(hit.id)) openFolder(hit.id);
+  else await openChapter(hit.id);
   return true;
 }
 
