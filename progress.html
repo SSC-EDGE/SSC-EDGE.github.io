@@ -1387,7 +1387,6 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
       <div class="section-title">Score Trend (Last 10 Tests)</div>
 
       <section class="panel">
-        <div id="trendExam" class="ins-chips"></div>
         <div id="trendTabs" class="ins-chips"></div>
         <div id="trend" class="panel-note"><div class="ins-skel"></div><div class="ins-skel"></div><div class="ins-skel"></div></div>
       </section>
@@ -2743,7 +2742,10 @@ async function loadInsights(attempts){
         const prev = ids.slice(0,-1).map(pc);
         dl = Math.round(pc(ids[ids.length - 1]) - prev.reduce((x,y) => x + y, 0) / prev.length);
       }
-      return {k:s.k, n:s.n, ok:s.ok, acc:Math.round(s.ok / s.n * 100), tm:Math.round(s.tm / s.n), cnt:ids.length, dl};
+      const pk = mode === "drill" ? [] : Object.values(P).filter(p => p.k === s.k);
+      return {k:s.k, n:s.n, ok:s.ok, acc:Math.round(s.ok / s.n * 100), tm:Math.round(s.tm / s.n), cnt:ids.length, dl,
+        am:pk.length ? pk.reduce((x,p) => x + p.sc, 0) / pk.length : null,
+        amx:pk.length ? Math.round(pk.reduce((x,p) => x + p.mx, 0) / pk.length) : null};
     }).sort(byName);
   };
 
@@ -2763,7 +2765,7 @@ async function loadInsights(attempts){
 
   INS.models = {names:SN, exams:exList, mocks, subj:{mocks:build("mocks"), drill:build("drill")}, chapters};
 
-  try{ localStorage.setItem("ssc-progress-insights-v3-" + INS.uid, JSON.stringify(INS.models)); }catch(e){}
+  try{ localStorage.setItem("ssc-progress-insights-v4-" + INS.uid, JSON.stringify(INS.models)); }catch(e){}
 
   renderInsights();
 
@@ -2825,7 +2827,7 @@ function insExamPerf(m,nm){
 
 function insTrend(m,nm){
 
-  const keys = [...new Set([].concat(...m.mocks.filter(insExOk).map(x => Object.keys(x.secs))))]
+  const keys = [...new Set([].concat(...m.mocks.map(x => Object.keys(x.secs))))]
     .sort((a,b) => String(nm(a)).localeCompare(String(nm(b))));
   const tabs = [["full","Full mocks"]].concat(keys.map(k => [k,nm(k)]));
   if(!tabs.some(t => t[0] === INS.TC)) INS.TC = "full";
@@ -2834,8 +2836,8 @@ function insTrend(m,nm){
     '<button type="button" data-tc="' + escapeHtml(t[0]) + '" aria-pressed="' + (INS.TC === t[0]) + '">' + escapeHtml(t[1]) + '</button>').join("");
 
   const list = INS.TC === "full"
-    ? m.mocks.filter(x => x.ty === "full" && insExOk(x))
-    : m.mocks.filter(x => x.secs[INS.TC] && insExOk(x));
+    ? m.mocks.filter(x => x.ty === "full")
+    : m.mocks.filter(x => x.secs[INS.TC]);
 
   const pts = list.slice(-10).map(x => {
     const v = INS.TC === "full" ? [x.sc,x.mx] : x.secs[INS.TC];
@@ -2845,7 +2847,7 @@ function insTrend(m,nm){
   const box = $("trend");
   if(!pts.length){
     box.className = "panel-note";
-    box.textContent = INS.TC === "full" ? "No full mock attempted for this exam yet." : "No mock attempted for this subject yet.";
+    box.textContent = INS.TC === "full" ? "No full mock attempted yet." : "No mock attempted for this subject yet.";
     return;
   }
 
@@ -2878,7 +2880,7 @@ function renderInsights(){
 
   if(!m){
     ids.forEach(id => { const e = $(id); e.className = "panel-note"; e.textContent = "Attempt a mock test to see this."; });
-    ["trendExam","trendTabs","examChips"].forEach(id => $(id).innerHTML = "");
+    ["trendTabs","examChips"].forEach(id => $(id).innerHTML = "");
     return;
   }
 
@@ -2887,7 +2889,6 @@ function renderInsights(){
   if(!m.exams.some(e => e.id === INS.EX)) INS.EX = m.exams.length ? m.exams[0].id : null;
   const chips = m.exams.map(e =>
     '<button type="button" data-ex="' + escapeHtml(e.id) + '" aria-pressed="' + (INS.EX === e.id) + '">' + escapeHtml(e.name) + '</button>').join("");
-  $("trendExam").innerHTML = chips;
   $("examChips").innerHTML = chips;
 
   insTrend(m,nm);
@@ -2912,6 +2913,7 @@ function renderInsights(){
         '<div class="ins-top"><div><div class="ins-big">' + s.acc + '%</div>' + t + '</div>' +
         '<div class="ins-qs"><b>' + s.n + '</b><span>questions<br>attempted</span></div></div>' +
         '<div class="ins-kv" style="margin-top:8px"><span>Correct</span><b>' + s.ok + '</b></div>' +
+        (!drill && s.am != null ? '<div class="ins-kv"><span>Avg marks</span><b>' + insNum(s.am) + ' / ' + s.amx + '</b></div>' : '') +
         '<div class="ins-kv"><span>Time / Q</span><b>' + (s.tm ? s.tm + "s" : "-") + '</b></div>' +
         '<div class="ins-kv"><span>' + (drill ? "Sets" : "Mocks") + '</span><b>' + s.cnt + '</b></div></button>';
     }).join("") + '</div>';
@@ -2987,7 +2989,7 @@ async function loadExtras(user){
   /* last saved insights first, so the page shows at once */
   INS.uid = user.id;
   try{
-    const c = JSON.parse(localStorage.getItem("ssc-progress-insights-v3-" + user.id) || "null");
+    const c = JSON.parse(localStorage.getItem("ssc-progress-insights-v4-" + user.id) || "null");
     if(c && c.all){ INS.models = c; renderInsights(); }
   }catch(e){}
 
