@@ -5,6 +5,7 @@
 <meta name="theme-color" content="#f1e9ff"><title>PDF Viewer - SSC EDGE</title>
 <script>document.documentElement.dataset.theme=localStorage.getItem("ssc-edge-theme")|| "light";</script>
 <link rel="stylesheet" href="css/style.css">
+<script src="js/downloads.js"></script>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;width:100%}
 body{background:var(--bg,#08050e);color:var(--text,#fff);font-family:Arial,sans-serif;overflow:hidden}
@@ -83,12 +84,26 @@ html body .viewer-header .brand{font-family:Arial,Helvetica,sans-serif!important
 html body .viewer-header .brand span{font-family:Arial,Helvetica,sans-serif!important; font-weight:900!important; color:#9b5cff!important;}
 </style>
 <!-- /ssc-shared -->
+<style id="viewer-icons">
+body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.viewer-header{gap:10px;padding:10px 12px;flex-shrink:0}
+.back-btn{border:0;background:transparent;font-size:26px;line-height:1;padding:4px 8px}
+.file-title{font-size:17px;font-weight:800}
+.icon-btn{flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid var(--border,#302044);background:var(--card,#fff);color:var(--purple,#8b45ee);padding:0;cursor:pointer;text-decoration:none}
+.icon-btn svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.toolbar{flex-shrink:0}
+#viewerScroll{flex:1 1 0;min-height:0;height:auto}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;z-index:99}
+@media(max-width:959.98px){.viewer-header .brand{display:none}}
+</style>
 </head>
 <body>
 <header class="viewer-header">
-<button class="back-btn" id="backBtn" type="button">← Back</button>
+<button class="back-btn" id="backBtn" type="button" aria-label="Back">←</button>
 <div class="brand">SSC <span>EDGE</span></div><div class="file-title" id="fileTitle">PDF Viewer</div>
-<a class="download-btn" id="downloadBtn" href="#" target="_blank" rel="noopener">↓ Download</a>
+<button class="icon-btn" id="rotateBtn" type="button" aria-label="Rotate" title="Rotate"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button>
+<button class="icon-btn" id="shareBtn" type="button" aria-label="Share" title="Share"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
+<a class="icon-btn" id="downloadBtn" href="#" download aria-label="Download" title="Download"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></a>
 </header>
 <div class="toolbar"><span id="pageInfo">Loading…</span><button class="tool-btn" id="zoomOut" type="button">−</button><button class="tool-btn" id="zoomIn" type="button">+</button></div>
 <div id="status">Loading PDF…</div><div id="error"></div>
@@ -104,23 +119,24 @@ if(!url){fail("PDF link is missing. Return to Study Material and try again.");re
 document.getElementById("downloadBtn").href=url+(url.includes("?")?"&download":"?download");
 if(!window.pdfjsLib){fail("PDF viewer library could not load. Check your internet connection and reload.");return;}
 pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-let doc=null,zoom=1,observer=null,tasks=new Map();
+let doc=null,zoom=1,observer=null,tasks=new Map(),rot=0,cur=1;
+const vpOf=(pg,s)=>pg.getViewport({scale:s,rotation:(pg.rotate+rot)%360});
 document.getElementById("backBtn").onclick=function(){
   if(history.length>1){history.back();return;}
   if(document.referrer){location.href=document.referrer;return;}
   location.href="study.html";
 };
-function scaleFor(page){const base=page.getViewport({scale:1});return Math.max(0.3,(Math.min(window.innerWidth-24,window.innerWidth>=960?1100:900)/base.width)*zoom);}
+function scaleFor(page){const base=vpOf(page,1);return Math.max(0.3,(Math.min(window.innerWidth-24,window.innerWidth>=960?1100:900)/base.width)*zoom);}
 async function render(n){
 if(!doc)return;const wrap=document.getElementById("page-"+n);if(!wrap)return;
 const prior=tasks.get(n);if(prior){try{prior.cancel();}catch(e){}}
 const page=await doc.getPage(n);
-const cssScale=scaleFor(page),cssVp=page.getViewport({scale:cssScale});
+const cssScale=scaleFor(page),cssVp=vpOf(page,cssScale);
 /* draw 2x-3x more pixels than the screen shows, so text stays sharp */
 let q=Math.max(2,Math.min(3,(window.devicePixelRatio||1)*1.5));
 const maxPixels=14e6;
 if(cssVp.width*q*cssVp.height*q>maxPixels)q=Math.sqrt(maxPixels/(cssVp.width*cssVp.height));
-const vp=page.getViewport({scale:cssScale*q});
+const vp=vpOf(page,cssScale*q);
 let c=wrap.querySelector("canvas");if(!c){c=document.createElement("canvas");wrap.appendChild(c);}
 c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
 c.style.width=Math.floor(cssVp.width)+"px";c.style.height=Math.floor(cssVp.height)+"px";
@@ -133,7 +149,7 @@ if(tasks.get(n)===task)tasks.delete(n);
 function observePages(){
 if(observer)observer.disconnect();
 observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
-if(entry.isIntersecting){const n=Number(entry.target.dataset.page);document.getElementById("pageInfo").textContent="Page "+n+" / "+doc.numPages;render(n);}
+if(entry.isIntersecting){const n=Number(entry.target.dataset.page);cur=n;document.getElementById("pageInfo").textContent="Page "+n+" / "+doc.numPages;render(n);}
 }),{root:scroll,rootMargin:"650px 0px",threshold:0.01});
 document.querySelectorAll(".page-wrap").forEach(el=>observer.observe(el));
 }
@@ -149,6 +165,31 @@ for(const el of visible)await render(Number(el.dataset.page));
 }
 document.getElementById("zoomIn").onclick=()=>zoomBy(.2);document.getElementById("zoomOut").onclick=()=>zoomBy(-.2);
 let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(!doc)return;document.querySelectorAll(".page-wrap").forEach(el=>{const r=el.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight)render(Number(el.dataset.page));});},200);});
+
+const dl=document.getElementById("downloadBtn");
+dl.removeAttribute("target");
+dl.addEventListener("click",function(){
+  try{
+    if(window.SSCEdgeDownloads&&window.SSCEdgeDownloads.recordDownload){
+      window.SSCEdgeDownloads.recordDownload({id:p.get("id")||url,title:title,subject:p.get("subject")||"E-Book",type:"EBOOK",url:url});
+    }
+  }catch(e){console.warn(e);}
+});
+function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2000);}
+document.getElementById("shareBtn").onclick=async function(){
+  try{
+    if(navigator.share){await navigator.share({title:title,text:title+" - SSC EDGE",url:location.href});return;}
+    await navigator.clipboard.writeText(location.href);toast("Link copied");
+  }catch(e){}
+};
+document.getElementById("rotateBtn").onclick=function(){
+  if(!doc)return;
+  rot=(rot+90)%360;
+  tasks.forEach(t=>{try{t.cancel();}catch(e){}});tasks.clear();
+  document.querySelectorAll(".page-wrap").forEach(el=>{const c=el.querySelector("canvas");if(c)c.remove();el.style.width="min(92vw,800px)";el.style.height="260px";});
+  const t=document.getElementById("page-"+cur);if(t)t.scrollIntoView();
+  observePages();
+};
 pdfjsLib.getDocument({url}).promise.then(d=>{doc=d;status.style.display="none";build();}).catch(e=>fail("Unable to display this PDF. Check the Supabase Storage CORS settings and file URL. Details: "+(e.message||"PDF loading failed")));
 })();
 </script></body></html>

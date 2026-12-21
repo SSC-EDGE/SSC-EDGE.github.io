@@ -273,6 +273,7 @@ height:62px;
 
 </style>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="admin-nav.js"></script>
 </head>
 
@@ -351,6 +352,15 @@ id="description"
 placeholder="Description"
 ></textarea>
 
+
+<label>Language</label>
+<select id="language"><option value="English">English</option><option value="Hindi">Hindi</option></select>
+
+<label>Pages (auto for uploaded PDF)</label>
+<input id="pageCount" type="number" min="1" placeholder="e.g. 162">
+
+<label>File Size in MB (auto for upload)</label>
+<input id="sizeMb" type="number" min="0" step="0.01" placeholder="e.g. 40.5">
 
 <label>Cover Image Upload</label>
 
@@ -848,6 +858,29 @@ path:path
 
 /* SAVE BOOK */
 
+function extraFields(){
+const pg=parseInt(document.getElementById("pageCount").value,10);
+const sz=parseFloat(document.getElementById("sizeMb").value);
+return{
+language:document.getElementById("language").value,
+page_count:pg>0?pg:null,
+file_size_mb:sz>0?sz:null
+};
+}
+
+document.getElementById("file").addEventListener("change",async function(){
+const f=this.files[0];
+if(!f)return;
+document.getElementById("sizeMb").value=(f.size/1048576).toFixed(2);
+if(window.pdfjsLib&&/\.pdf$/i.test(f.name)){
+try{
+pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+document.getElementById("pageCount").value=pdf.numPages;
+}catch(e){console.warn(e);}
+}
+});
+
 async function saveBook(){
 
 const title =
@@ -996,6 +1029,8 @@ file_url:finalUrl,
 thumbnail_url:
 finalThumbnailUrl || null,
 
+...extraFields(),
+
 is_active:true
 
 })
@@ -1076,6 +1111,8 @@ file_url:finalUrl,
 
 thumbnail_url:
 finalThumbnailUrl || null,
+
+...extraFields(),
 
 is_active:true
 
@@ -1330,6 +1367,10 @@ document.getElementById("subject")
 .value =
 data.subject_id || "";
 
+document.getElementById("language").value = data.language || "English";
+document.getElementById("pageCount").value = data.page_count || "";
+document.getElementById("sizeMb").value = data.file_size_mb || "";
+
 document.getElementById("thumbnailUrl")
 .value =
 data.thumbnail_url || "";
@@ -1483,6 +1524,10 @@ document.getElementById("subject")
 document.querySelector(
 'input[name="source"][value="upload"]'
 ).checked = true;
+
+document.getElementById("language").value = "English";
+document.getElementById("pageCount").value = "";
+document.getElementById("sizeMb").value = "";
 
 changeSource();
 

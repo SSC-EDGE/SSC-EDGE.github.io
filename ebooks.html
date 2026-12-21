@@ -356,6 +356,25 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
 }
 </style>
 <!-- /ssc-shared -->
+<style id="ebook-grid">
+.chip-row{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 12px;margin:0 -20px 0;padding-left:20px;padding-right:20px;scrollbar-width:none}
+.chip-row::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:10px 20px;border-radius:999px;border:1.5px solid var(--border);background:var(--card);color:var(--text);font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap}
+.chip.active{border-color:var(--purple);color:var(--purple);background:color-mix(in srgb,var(--purple) 14%,transparent)}
+.chip-row.lang .chip{padding:8px 18px;font-size:14px}
+.material-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:6px}
+.material-card{display:flex;flex-direction:column;padding:10px;border-radius:20px}
+.book-cover{aspect-ratio:4/5;border-radius:10px;background:var(--card2,#f3eefb)}
+.book-cover img{position:absolute;inset:0;object-fit:contain}
+.cover-fallback .cover-icon{font-size:34px}.cover-fallback .cover-logo{font-size:18px}
+.material-content{padding:12px 4px 4px;display:flex;flex-direction:column;flex:1}
+.material-title{font-size:16px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em;margin-bottom:8px}
+.book-meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--muted);margin-bottom:12px;min-height:1.2em}
+.book-meta svg{width:14px;height:14px;vertical-align:-2px;margin-right:3px;stroke:currentColor;fill:none;stroke-width:2}
+.open{margin-top:auto;min-height:44px;border-radius:12px;font-size:15px}
+@media(min-width:960px){.material-list{grid-template-columns:repeat(3,minmax(0,1fr))}.chip-row{margin:0;padding-left:0;padding-right:0}}
+@media(min-width:1280px){.material-list{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
 </head>
 
 
@@ -383,6 +402,9 @@ SSC EDGE Study Material
 </div>
 
 
+<div class="chip-row" id="subjectChips"></div>
+<div class="chip-row lang" id="langChips"></div>
+
 <div
 id="materialList"
 class="material-list"
@@ -409,539 +431,110 @@ src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
 
 
 <script>
+const supabaseClient=supabase.createClient(
+"https://dvvyoygahzzbnpqrfhen.supabase.co",
+"sb_publishable_2uiQtIIUylApCJSCpnaDkg_Ihh09v8s");
 
-const SUPABASE_URL =
-"https://dvvyoygahzzbnpqrfhen.supabase.co";
+function esc(v){return String(v||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}
 
-const SUPABASE_KEY =
-"sb_publishable_2uiQtIIUylApCJSCpnaDkg_Ihh09v8s";
+const SUBJECTS=[["all","All"],["quant","Quantitative Aptitude"],["ga","General Awareness"],["english","English"],["reasoning","Reasoning"]];
+const LANGS=[["all","All"],["english","English"],["hindi","Hindi"]];
+let ALL=[],subj="all",lang="all";
 
-const supabaseClient =
-supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-);
-
-
-/* =========================
-   ESCAPE HTML
-========================= */
-
-function escapeHtml(value){
-
-    return String(value || "")
-        .replace(/&/g,"&amp;")
-        .replace(/</g,"&lt;")
-        .replace(/>/g,"&gt;")
-        .replace(/"/g,"&quot;")
-        .replace(/'/g,"&#039;");
-
+function subjectKey(n){
+  n=String(n||"").toLowerCase();
+  if(/quant|math/.test(n))return "quant";
+  if(/reason/.test(n))return "reasoning";
+  if(/english/.test(n))return "english";
+  if(/general|awareness|\bgk\b|\bgs\b/.test(n))return "ga";
+  return "other";
+}
+function langKey(m){
+  const l=String(m.language||"").toLowerCase();
+  if(l.startsWith("hi"))return "hindi";
+  if(l.startsWith("en"))return "english";
+  return /[\u0900-\u097F]/.test(m.title||"")?"hindi":"english";
+}
+function fmtSize(mb){
+  mb=Number(mb);
+  if(!mb)return "";
+  return mb>=1?mb.toFixed(1)+" MB":Math.round(mb*1024)+" KB";
 }
 
-
-/* =========================
-   DOWNLOAD URL
-========================= */
-
-function getDownloadUrl(url){
-
-    if(!url){
-        return "";
-    }
-
-    /*
-       Keep the original Supabase
-       public file URL.
-
-       Do NOT change:
-       /public/bucket/
-       into:
-       /download/bucket/
-
-       The original URL is valid for
-       opening the file. Adding the
-       download parameter asks the
-       storage server to download it.
-    */
-
-    if(url.includes("?")){
-        return url + "&download";
-    }
-
-    return url + "?download";
-
+function chips(){
+  document.getElementById("subjectChips").innerHTML=SUBJECTS.map(c=>
+    `<button class="chip${c[0]===subj?" active":""}" data-s="${c[0]}">${c[1]}</button>`).join("");
+  document.getElementById("langChips").innerHTML=LANGS.map(c=>
+    `<button class="chip${c[0]===lang?" active":""}" data-l="${c[0]}">${c[1]}</button>`).join("");
 }
+document.addEventListener("click",e=>{
+  const c=e.target.closest(".chip");
+  if(!c)return;
+  if(c.dataset.s)subj=c.dataset.s;
+  if(c.dataset.l)lang=c.dataset.l;
+  chips();render();
+});
 
-
-/* =========================
-   BOOK COVER
-========================= */
-
-function getCover(material){
-
-    /*
-       Future admin support:
-
-       material.thumbnail_url
-
-       Admin panel later will upload
-       the book cover and save its URL.
-    */
-
-    return material.thumbnail_url || "";
-
-}
-
-
-/* =========================
-   FALLBACK COVER
-========================= */
-
-function fallbackCover(){
-
-    return `
-
-    <div class="cover-fallback">
-
-        <div class="cover-icon">
-            📚
-        </div>
-
-        <div class="cover-logo">
-            SSC EDGE
-        </div>
-
-        <div class="cover-text">
-            Learn • Practice • Improve
-        </div>
-
+function card(m){
+  const title=esc(m.title||"Untitled");
+  const subjectName=m.subjects?.name||"General";
+  const cover=m.thumbnail_url||"";
+  const size=fmtSize(m.file_size_mb);
+  const pages=Number(m.page_count)?`<span><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>${Number(m.page_count)} Pages</span>`:"";
+  const sz=size?`<span><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>${size}</span>`:"";
+  const href="pdf-viewer.html?file="+encodeURIComponent(m.file_url||"")
+    +"&title="+encodeURIComponent(m.title||"")
+    +"&id="+encodeURIComponent(m.id||"")
+    +"&subject="+encodeURIComponent(subjectName);
+  return `<div class="material-card">
+    <div class="book-cover">
+      <div class="cover-fallback"><div class="cover-icon">📚</div><div class="cover-logo">SSC EDGE</div></div>
+      ${cover?`<img src="${esc(cover)}" alt="${title}" loading="lazy" onerror="this.remove()">`:""}
     </div>
-
-    `;
-
+    <div class="material-content">
+      <div class="material-title">${title}</div>
+      <div class="book-meta">${pages}${sz}</div>
+      <a class="open" href="${esc(href)}" data-material-id="${esc(m.id)}">Read Now</a>
+    </div></div>`;
 }
 
-
-/* =========================
-   RECORD DOWNLOAD
-========================= */
-
-function recordEbookDownload(
-    id,
-    title,
-    subject,
-    url
-){
-
-    if(
-        window.SSCEdgeDownloads &&
-        window.SSCEdgeDownloads.recordDownload
-    ){
-
-        window.SSCEdgeDownloads.recordDownload({
-
-            id:id,
-
-            title:title,
-
-            subject:subject,
-
-            type:"EBOOK",
-
-            /*
-               Store the ORIGINAL file URL.
-               Never store a transformed
-               /object/download/ URL.
-            */
-
-            url:url
-
-        });
-
-    }
-
+function render(){
+  const list=ALL.filter(m=>
+    (subj==="all"||subjectKey(m.subjects?.name)===subj)&&
+    (lang==="all"||langKey(m)===lang));
+  document.getElementById("materialList").innerHTML=list.length
+    ?list.map(card).join("")
+    :'<div class="empty">No E-Books found.</div>';
 }
 
-
-/* =========================
-   STUDY MATERIAL PROGRESS
-========================= */
+document.getElementById("materialList").addEventListener("click",e=>{
+  const a=e.target.closest(".open[data-material-id]");
+  if(a)markStudyMaterialComplete(a.dataset.materialId);
+});
 
 async function markStudyMaterialComplete(materialId){
-
-    try{
-
-        const {
-            data: {
-                user
-            }
-        } =
-            await supabaseClient.auth.getUser();
-
-
-        if(!user){
-
-            return;
-
-        }
-
-
-        const {
-            error
-        } =
-            await supabaseClient
-
-                .from("study_material_progress")
-
-                .upsert(
-
-                    {
-                        user_id:
-                            user.id,
-
-                        material_id:
-                            Number(materialId),
-
-                        completed:
-                            true,
-
-                        completed_at:
-                            new Date().toISOString()
-                    },
-
-                    {
-                        onConflict:
-                            "user_id,material_id"
-                    }
-
-                );
-
-
-        if(error){
-
-            console.warn(
-                "Study progress could not be saved:",
-                error
-            );
-
-        }
-
-    }catch(error){
-
-        console.warn(
-            "Study progress error:",
-            error
-        );
-
-    }
-
+  try{
+    const {data:{user}}=await supabaseClient.auth.getUser();
+    if(!user)return;
+    const {error}=await supabaseClient.from("study_material_progress").upsert(
+      {user_id:user.id,material_id:Number(materialId),completed:true,completed_at:new Date().toISOString()},
+      {onConflict:"user_id,material_id"});
+    if(error)console.warn("Study progress could not be saved:",error);
+  }catch(err){console.warn("Study progress error:",err);}
 }
-
-
-/* =========================
-   LOAD E-BOOKS
-========================= */
 
 async function loadMaterials(){
-
-    const materialList =
-        document.getElementById(
-            "materialList"
-        );
-
-
-    const {
-        data:materials,
-        error
-    } = await supabaseClient
-
-        .from("study_material")
-
-        .select(`
-            *,
-            subjects (
-                name
-            )
-        `)
-
-        .eq(
-            "material_type",
-            "EBOOK"
-        )
-
-        .eq(
-            "is_active",
-            true
-        )
-
-        .order(
-            "created_at",
-            {
-                ascending:false
-            }
-        );
-
-
-    if(error){
-
-        console.error(error);
-
-        materialList.innerHTML = `
-
-            <div class="empty">
-                Unable to load E-Books.
-            </div>
-
-        `;
-
-        return;
-
-    }
-
-
-    if(
-        !materials ||
-        materials.length === 0
-    ){
-
-        materialList.innerHTML = `
-
-            <div class="empty">
-                No E-Books available yet.
-            </div>
-
-        `;
-
-        return;
-
-    }
-
-
-    materialList.innerHTML = materials.map(
-        material => {
-
-            const rawId =
-                material.id ||
-                material.file_url ||
-                "";
-
-
-            const rawTitle =
-                material.title ||
-                "Untitled";
-
-
-            const rawSubject =
-                material.subjects?.name ||
-                "General";
-
-
-            const rawDescription =
-                material.description ||
-                "";
-
-
-            const rawFileUrl =
-                material.file_url ||
-                "";
-
-
-            /*
-               Original URL for opening.
-            */
-
-            const openUrl =
-                escapeHtml(rawFileUrl);
-
-
-            /*
-               Download URL is generated
-               WITHOUT any bucket name.
-            */
-
-            const rawDownloadUrl =
-                getDownloadUrl(
-                    rawFileUrl
-                );
-
-
-            const id =
-                escapeHtml(rawId);
-
-
-            const title =
-                escapeHtml(rawTitle);
-
-
-            const subject =
-                escapeHtml(rawSubject);
-
-
-            const description =
-                escapeHtml(rawDescription);
-
-
-            const downloadUrl =
-                escapeHtml(rawDownloadUrl);
-
-
-            const cover =
-                getCover(material);
-
-
-            const coverHtml =
-                cover
-
-                ?
-
-                `
-
-                <div class="book-cover">
-
-                    <img
-                        src="${escapeHtml(cover)}"
-                        alt="${title}"
-                        loading="lazy"
-                        onerror="this.parentElement.innerHTML =
-                        '${fallbackCover()
-                            .replace(/'/g,"\\'")}'
-                        "
-                    >
-
-                </div>
-
-                `
-
-                :
-
-                `
-
-                <div class="book-cover">
-
-                    ${fallbackCover()}
-
-                </div>
-
-                `;
-
-
-            return `
-
-            <div class="material-card">
-
-                ${coverHtml}
-
-
-                <div class="material-content">
-
-                    <div class="material-title">
-                        ${title}
-                    </div>
-
-
-                    <div class="material-subject">
-                        📚 Subject: ${subject}
-                    </div>
-
-
-                    ${
-                        description
-
-                        ?
-
-                        `
-
-                        <div class="material-description">
-                            ${description}
-                        </div>
-
-                        `
-
-                        :
-
-                        ""
-                    }
-
-
-                    <div class="material-actions">
-
-
-                        <a
-                            class="open"
-                            href="pdf-viewer.html?file=${encodeURIComponent(rawFileUrl)}&title=${encodeURIComponent(rawTitle)}"
-                            target="_blank"
-                            rel="noopener"
-                            data-material-id="${id}"
-                        >
-
-                            📖 Open E-Book
-
-                        </a>
-
-
-                        <a
-                            class="download"
-                            href="${downloadUrl}"
-                            download
-                            onclick="recordEbookDownload(
-                                '${id.replace(/'/g,"\\'")}',
-                                '${title.replace(/'/g,"\\'")}',
-                                '${subject.replace(/'/g,"\\'")}',
-                                '${openUrl.replace(/'/g,"\\'")}'
-                            )"
-                        >
-
-                            📥 Download
-
-                        </a>
-
-
-                    </div>
-
-                </div>
-
-            </div>
-
-            `;
-
-        }
-    ).join("");
-
-
-    /* =========================
-       OPEN E-BOOK PROGRESS
-========================= */
-
-    document
-        .querySelectorAll(
-            ".open[data-material-id]"
-        )
-        .forEach(
-            button => {
-
-                button.addEventListener(
-                    "click",
-                    function(){
-
-                        markStudyMaterialComplete(
-                            this.dataset.materialId
-                        );
-
-                    }
-                );
-
-            }
-        );
-
+  chips();
+  const box=document.getElementById("materialList");
+  const {data,error}=await supabaseClient.from("study_material")
+    .select("*, subjects(name)")
+    .eq("material_type","EBOOK").eq("is_active",true)
+    .order("created_at",{ascending:false});
+  if(error){console.error(error);box.innerHTML='<div class="empty">Unable to load E-Books.</div>';return;}
+  ALL=data||[];
+  render();
 }
-
-
-/* =========================
-   INITIAL LOAD
-========================= */
-
 loadMaterials();
-
 </script>
 
 </body>
