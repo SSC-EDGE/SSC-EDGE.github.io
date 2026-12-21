@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<style id="skel-style">
+.skel{height:78px;border-radius:14px;margin:12px 0;background:linear-gradient(90deg,rgba(128,128,150,.12),rgba(128,128,150,.28),rgba(128,128,150,.12));background-size:200% 100%;animation:skelmove 1.1s linear infinite}
+@keyframes skelmove{from{background-position:200% 0}to{background-position:-200% 0}}
+</style>
 <meta charset="UTF-8">
 <script>
 document.documentElement.dataset.theme=localStorage.getItem("ssc-edge-theme")||"light";
@@ -329,7 +333,7 @@ d="M21.6 3.5 18.4 20c-.2 1-.8 1.4-1.6.9l-4.8-3.6-2.4 2.3c-.3.3-.5.5-.9.5l.3-4.9 
 <h1 class="page-title">TYPING TEST</h1>
 <p class="page-subtitle">Choose your exam and practice typing.</p>
 <div class="section-title">SELECT EXAM</div>
-<div id="examGrid" class="exam-grid"><a class="exam-card custom-card" href="customtest.html"><span class="plus" aria-hidden="true">+</span><h3>Custom Tests</h3></a><div class="empty">Loading exams...</div></div>
+<div id="examGrid" class="exam-grid"><a class="exam-card custom-card" href="customtest.html"><span class="plus" aria-hidden="true">+</span><h3>Custom Tests</h3></a><div class="skel"></div><div class="skel"></div></div>
 </section>
 <section id="mockScreen" class="hidden">
 <div class="back" id="backBtn">← Back</div>
@@ -363,13 +367,23 @@ window.addEventListener("storage",()=>{document.documentElement.dataset.theme=lo
 let selectedExam=null,pendingMockId=null;
 const candidateId=(()=>{let id=localStorage.getItem("ssc_edge_typing_candidate_id");if(!id){id=crypto.randomUUID?crypto.randomUUID():"cand-"+Date.now()+"-"+Math.random().toString(36).slice(2);localStorage.setItem("ssc_edge_typing_candidate_id",id);}return id;})();
 const CUSTOM_CARD='<a class="exam-card custom-card" href="customtest.html"><span class="plus" aria-hidden="true">+</span><h3>Custom Tests</h3></a>';
-async function loadExams(){
- const grid=$("examGrid");grid.innerHTML=CUSTOM_CARD+'<div class="empty">Loading exams...</div>';
- const {data,error}=await db.from("typing_exams").select("id,name").eq("is_active",true).order("sort_order").order("created_at");
- if(error){grid.innerHTML=CUSTOM_CARD+'<div class="empty">Unable to load exams. Run the supplied SQL setup first.</div>';console.error(error);return;}
- if(!data.length){grid.innerHTML=CUSTOM_CARD+'<div class="empty">No typing exams available yet.</div>';return;}
+const SKEL='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+function paintExams(data){
+ const grid=$("examGrid");
  grid.innerHTML=CUSTOM_CARD+data.map(e=>`<article class="exam-card" data-id="${e.id}"><span class="arrow">›</span><h3>${escapeHtml(e.name)}</h3><p>Typing practice</p></article>`).join("");
  grid.querySelectorAll(".exam-card[data-id]").forEach(card=>card.addEventListener("click",()=>openExam(data.find(x=>x.id===card.dataset.id))));
+}
+async function loadExams(){
+ const grid=$("examGrid");
+ /* last saved exam list first, refreshed quietly */
+ let cached=null;
+ try{const c=JSON.parse(localStorage.getItem("ssc-typing-exams-v1")||"null");if(Array.isArray(c)&&c.length){cached=c;paintExams(c);}}catch(e){}
+ if(!cached)grid.innerHTML=CUSTOM_CARD+SKEL;
+ const {data,error}=await db.from("typing_exams").select("id,name").eq("is_active",true).order("sort_order").order("created_at");
+ if(error){if(!cached)grid.innerHTML=CUSTOM_CARD+'<div class="empty">Unable to load exams. Run the supplied SQL setup first.</div>';console.error(error);return;}
+ if(!data.length){try{localStorage.removeItem("ssc-typing-exams-v1");}catch(e){}grid.innerHTML=CUSTOM_CARD+'<div class="empty">No typing exams available yet.</div>';return;}
+ try{localStorage.setItem("ssc-typing-exams-v1",JSON.stringify(data));}catch(e){}
+ if(JSON.stringify(data)!==JSON.stringify(cached))paintExams(data);
 }
 /* signed-in users also see results saved to their account from other devices */
 async function typingIds(){
@@ -383,27 +397,38 @@ const lvlOf=m=>{const l=String(m.level||"medium").toLowerCase();return LEVELS.so
 const lvlKey=()=>"ssc_typing_level_"+(selectedExam?selectedExam.id:"");
 async function openExam(exam){
  selectedExam=exam;$("examHeading").textContent=exam.name;$("examScreen").classList.add("hidden");$("mockScreen").classList.remove("hidden");
- const list=$("mockList");$("levelTabs").innerHTML="";list.innerHTML='<div class="empty">Loading mocks...</div>';
+ const list=$("mockList");$("levelTabs").innerHTML="";
+ /* last saved mock list for this exam first, refreshed quietly */
+ const CK="ssc-typing-mocks-v1-"+exam.id+"-"+(localStorage.getItem("ssc_edge_typing_candidate_id")||"");
+ let cached=null;try{cached=JSON.parse(localStorage.getItem(CK)||"null");}catch(e){}
+ const apply=p=>{
+  hasLevels=p.hasLevels;mockData=p.data;attemptMap=p.attemptMap||{};attemptCount=p.attemptCount||{};
+  if(hasLevels){
+   let saved="";try{saved=sessionStorage.getItem(lvlKey())||"";}catch(e){}
+   const has=l=>mockData.some(m=>lvlOf(m)===l);
+   currentLevel=(saved&&has(saved))?saved:((LEVELS.find(x=>has(x[0]))||LEVELS[0])[0]);
+  }
+  renderLevels();renderMocks();
+ };
+ if(cached&&Array.isArray(cached.data)&&cached.data.length)apply(cached);else{cached=null;list.innerHTML=SKEL;}
  const q=cols=>db.from("typing_mocks").select(cols).eq("exam_id",exam.id).eq("is_active",true).order("sort_order").order("created_at");
- hasLevels=true;
+ let lv=true;
  let res=await q("id,name,duration_minutes,keystrokes,level");
- if(res.error){hasLevels=false;res=await q("id,name,duration_minutes,keystrokes");} /* level column not added yet */
+ if(res.error){lv=false;res=await q("id,name,duration_minutes,keystrokes");} /* level column not added yet */
  const {data,error}=res;
- if(error){list.innerHTML='<div class="empty">Unable to load mocks.</div>';console.error(error);return;}
+ if(!selectedExam||selectedExam.id!==exam.id)return;
+ if(error){if(!cached)list.innerHTML='<div class="empty">Unable to load mocks.</div>';console.error(error);return;}
  if(!data.length){list.innerHTML='<div class="empty">No mocks added for this exam yet.</div>';return;}
- attemptMap={};attemptCount={};
+ const aMap={},aCount={};
  {
   const ids=data.map(m=>m.id);
   const {data:rows,error:attemptError}=await db.from("typing_attempts").select("id,mock_id,created_at,candidate_id").in("candidate_id",await typingIds()).in("mock_id",ids).order("created_at",{ascending:false});
-  if(!attemptError)(rows||[]).forEach(r=>{if(!attemptMap[r.mock_id])attemptMap[r.mock_id]=r;attemptCount[r.mock_id]=(attemptCount[r.mock_id]||0)+1;});
+  if(!attemptError)(rows||[]).forEach(r=>{if(!aMap[r.mock_id])aMap[r.mock_id]=r;aCount[r.mock_id]=(aCount[r.mock_id]||0)+1;});
  }
- mockData=data;
- if(hasLevels){
-  let saved="";try{saved=sessionStorage.getItem(lvlKey())||"";}catch(e){}
-  const has=l=>mockData.some(m=>lvlOf(m)===l);
-  currentLevel=(saved&&has(saved))?saved:((LEVELS.find(x=>has(x[0]))||LEVELS[0])[0]);
- }
- renderLevels();renderMocks();
+ if(!selectedExam||selectedExam.id!==exam.id)return;
+ const payload={data,hasLevels:lv,attemptMap:aMap,attemptCount:aCount};
+ try{localStorage.setItem(CK,JSON.stringify(payload));}catch(e){}
+ if(JSON.stringify(payload)!==JSON.stringify(cached))apply(payload);
 }
 function renderLevels(){
  const box=$("levelTabs");

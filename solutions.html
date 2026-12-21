@@ -613,7 +613,9 @@ function sscOrigin(){
     o = { type:"page", url: /history/.test(ref) ? refUrl : "history.html" };
   }else if(/saved[-_]?questions/.test(ref)){
     o = { type:"page", url: refUrl };
-  }else if(from === "list" || /^\/(practice|test|live)(\.html|\/|-|$)/.test(ref)){
+  }else if(/^\/live(\.html)?$/.test(ref)){
+    o = { type:"page", url: refUrl };
+  }else if(from === "list" || /^\/(practice|test)(\.html|\/|-|$)/.test(ref)){
     o = { type:"list" };
   }else if(ref && ref !== "/" && !/\/(analysis|solutions?)(\.html)?$/.test(ref) && ref !== location.pathname.toLowerCase()){
     o = { type:"page", url: refUrl };

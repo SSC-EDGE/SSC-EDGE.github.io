@@ -6,6 +6,10 @@
 <link rel="prefetch" href="test.html">
 <link rel="preconnect" href="https://dvvyoygahzzbnpqrfhen.supabase.co">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
+<style id="skel-style">
+.skel{height:78px;border-radius:14px;margin:12px 0;background:linear-gradient(90deg,rgba(128,128,150,.12),rgba(128,128,150,.28),rgba(128,128,150,.12));background-size:200% 100%;animation:skelmove 1.1s linear infinite}
+@keyframes skelmove{from{background-position:200% 0}to{background-position:-200% 0}}
+</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="live-guard.js"></script>
 <style>
@@ -263,7 +267,7 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
     <button type="button" class="live-tab active" data-tab="live">Live Mocks</button>
     <button type="button" class="live-tab" data-tab="attempted">Attempted</button>
   </div>
-  <div id="app"><div class="empty">Loading…</div></div>
+  <div id="app"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
   <div class="note" id="liveNote">Analysis and solutions open after the live window ends.</div>
 </main>
 <footer class="d-foot">
@@ -278,17 +282,20 @@ let tests=[],exams=[],done=new Set(),timer=null;
 let tab=location.hash==="#attempted"?"attempted":"live",attempted=null;
 async function load(){
   try{
-    await SSCLive.sync(db);
-    const iso=new Date(SSCLive.nowMs()).toISOString();
+    /* everything starts together; ended tests are filtered after the clock sync */
+    const syncP=SSCLive.sync(db); syncP.catch(()=>{});
+    const sessP=db.auth.getSession().catch(()=>null);
+    const slack=new Date(Date.now()-6*3600*1000).toISOString();
     const [t,e]=await Promise.all([
-      db.from("mock_tests").select("id,exam_id,title,duration_minutes,total_questions,is_live,live_start,live_end").eq("is_active",true).eq("is_live",true).gt("live_end",iso).order("live_start"),
+      db.from("mock_tests").select("id,exam_id,title,duration_minutes,total_questions,is_live,live_start,live_end").eq("is_active",true).eq("is_live",true).gt("live_end",slack).order("live_start"),
       db.from("exams").select("id,name,stage")
     ]);
+    await syncP;
     if(t.error)throw t.error;
-    tests=t.data||[];exams=e.data||[];done=new Set();attempted=null;
+    tests=(t.data||[]).filter(x=>SSCLive.state(x)!=="ended");exams=e.data||[];done=new Set();attempted=null;
     if(tests.length){
       try{
-        const u=await db.auth.getUser(),uid=u?.data?.user?.id;
+        const u=await sessP,uid=u?.data?.session?.user?.id;
         if(uid){const a=await db.from("test_attempts").select("mock_test_id").eq("user_id",uid).in("mock_test_id",tests.map(x=>x.id)).not("completed_at","is",null);
           (a.data||[]).forEach(x=>done.add(String(x.mock_test_id)))}
       }catch(_){}
@@ -314,7 +321,7 @@ function card(t){
 /* previous live mocks (window ended) that this user attempted */
 async function loadAttempted(){
   try{
-    const u=await db.auth.getUser(),uid=u?.data?.user?.id;
+    const u=await db.auth.getSession(),uid=u?.data?.session?.user?.id;
     if(!uid){attempted={guest:true,items:[]};return}
     const a=await db.from("test_attempts").select("id,mock_test_id,completed_at").eq("user_id",uid).not("completed_at","is",null).order("completed_at",{ascending:false});
     if(a.error)throw a.error;
@@ -344,7 +351,7 @@ function attemptedCard(x){
 }
 function renderAttempted(){
   const box=document.getElementById("app");
-  if(!attempted){box.innerHTML='<div class="empty">Loading…</div>';loadAttempted().then(render);return}
+  if(!attempted){box.innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';loadAttempted().then(render);return}
   if(attempted.guest){box.innerHTML='<div class="empty">Sign in to see the live mocks you attempted.</div>';return}
   if(attempted.error){box.innerHTML='<div class="empty">Could not load attempted live mocks.<br>'+esc(attempted.error)+'</div>';return}
   if(!attempted.items.length){box.innerHTML='<div class="empty">✅ No attempted live mocks yet.<br>Live mocks you attempt will appear here after the live window ends.</div>';return}

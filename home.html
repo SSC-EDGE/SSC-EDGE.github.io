@@ -14,6 +14,8 @@ document.documentElement.dataset.theme =
 <meta name="theme-color" content="#160d22">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+<link rel="preconnect" href="https://dvvyoygahzzbnpqrfhen.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <title>SSC EDGE - Home</title>
 
 <style>
@@ -2243,9 +2245,9 @@ const nameElement = document.getElementById("sideProfileName");
 // Prefer the actual username saved for the signed-in account.
 try {
   const { data: authData, error: authError } =
-    await updatesDb.auth.getUser();
+    await updatesDb.auth.getSession();
 
-  const user = !authError ? authData?.user : null;
+  const user = !authError ? authData?.session?.user : null;
 
   if(user){
     const { data: profile, error: profileError } = await updatesDb
@@ -3315,6 +3317,72 @@ return updatesCache;
 }
 
 /*
+Saved copy from the last visit: show at once,
+then refresh quietly in the background.
+*/
+
+if(!updatesLoadingPromise){
+
+try{
+
+const savedRaw =
+localStorage.getItem("ssc-updates-cache-v1");
+
+const saved =
+savedRaw ? JSON.parse(savedRaw) : null;
+
+if(Array.isArray(saved) && saved.length){
+
+updatesCache = saved;
+
+checkUnreadUpdates(saved);
+
+renderUpdates(saved);
+
+updatesDb
+.from("updates")
+.select("*")
+.eq("is_active", true)
+.order("created_at", { ascending:false })
+.then(function(r){
+
+if(r && !r.error && Array.isArray(r.data)){
+
+updatesCache = r.data;
+
+try{
+localStorage.setItem(
+"ssc-updates-cache-v1",
+JSON.stringify(r.data)
+);
+}catch(e){}
+
+if(r.data.length){
+
+checkUnreadUpdates(r.data);
+
+renderUpdates(r.data);
+
+}else{
+
+showNoUpdates();
+
+}
+
+}
+
+})
+.catch(function(){});
+
+return saved;
+
+}
+
+}catch(e){}
+
+}
+
+/*
 If a request is already running, share the same
 Promise instead of sending another request.
 */
@@ -3404,6 +3472,13 @@ return [];
 
 updatesCache =
 data;
+
+try{
+localStorage.setItem(
+"ssc-updates-cache-v1",
+JSON.stringify(data)
+);
+}catch(e){}
 
 checkUnreadUpdates(data);
 
@@ -3737,13 +3812,25 @@ updatesOverlay.classList.remove("show");
     }, 4500);
   }
 
+  /* last saved slides first, so the real slides show at once */
+  var SLIDES_KEY = "ssc-home-slides-v1";
+  try{
+    var cs = JSON.parse(localStorage.getItem(SLIDES_KEY) || "null");
+    if(Array.isArray(cs) && cs.length) build(cs);
+  }catch(e){}
+
   /* slides edited in admin-home-slides.html */
   try{
     if(typeof updatesDb !== "undefined"){
       updatesDb.from("home_slides").select("*").eq("is_active", true)
         .order("sort_order", { ascending:true }).limit(8)
         .then(function(r){
-          if(r && !r.error && r.data && r.data.length) build(r.data);
+          if(r && !r.error && r.data && r.data.length){
+            var j = JSON.stringify(r.data), old = null;
+            try{ old = localStorage.getItem(SLIDES_KEY); }catch(e){}
+            try{ localStorage.setItem(SLIDES_KEY, j); }catch(e){}
+            if(j !== old) build(r.data);
+          }
         });
     }
   }catch(e){}
