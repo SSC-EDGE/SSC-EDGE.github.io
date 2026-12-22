@@ -67,3 +67,6 @@
   var st = document.createElement("style"); st.id = "edge-nav-style"; st.textContent = css;
   document.head.appendChild(st);
 })();
+
+/* speed: saved copies of images and shared libraries */
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}

@@ -7,6 +7,13 @@
       content="width=device-width, initial-scale=1.0">
 
 <title>Test History - SSC EDGE</title>
+<link rel="preconnect" href="https://dvvyoygahzzbnpqrfhen.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<style id="skel-style">
+.skel{height:78px;border-radius:14px;margin:12px 0;background:linear-gradient(90deg,rgba(128,128,150,.12),rgba(128,128,150,.28),rgba(128,128,150,.12));background-size:200% 100%;animation:skelmove 1.1s linear infinite}
+@keyframes skelmove{from{background-position:200% 0}to{background-position:-200% 0}}
+</style>
+
 
 <script>
 document.documentElement.dataset.theme =
@@ -410,9 +417,7 @@ html body nav.bottom-nav a.active::after{background:#9b5cff!important;}
 
   <div id="historyList">
 
-    <div class="loading">
-      Loading test history...
-    </div>
+    <div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>
 
   </div>
 
@@ -570,11 +575,12 @@ async function loadHistory(){
      GET USER
   ========================= */
 
-  const {
-    data:{user},
-    error:userError
-  } =
-  await supabaseClient.auth.getUser();
+  let user = null, userError = null;
+  try{
+    const sess = await supabaseClient.auth.getSession();
+    user = sess?.data?.session?.user || null;
+    userError = sess?.error || null;
+  }catch(e){ userError = e; }
 
 
   if(userError || !user){
@@ -598,6 +604,17 @@ async function loadHistory(){
     return;
   }
 
+
+  /* Saved copy from last visit: show instantly, refresh quietly */
+  const CACHE_KEY = "ssc-history-cache-v1-" + user.id;
+  let shownFromCache = false;
+  try{
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+    if(c && Array.isArray(c.attempts) && c.attempts.length){
+      renderList(c.attempts, c.testMap || {});
+      shownFromCache = true;
+    }
+  }catch(e){}
 
   /* =========================
      GET COMPLETED ATTEMPTS
@@ -627,6 +644,8 @@ async function loadHistory(){
   if(attemptError){
 
     console.error(attemptError);
+
+    if(shownFromCache) return;
 
     list.innerHTML = `
 
@@ -721,6 +740,12 @@ async function loadHistory(){
      RENDER
   ========================= */
 
+  try{ localStorage.setItem(CACHE_KEY, JSON.stringify({attempts, testMap})); }catch(e){}
+
+  renderList(attempts, testMap);
+
+  function renderList(attempts, testMap){
+
   list.innerHTML =
     attempts.map(attempt=>{
 
@@ -791,13 +816,13 @@ async function loadHistory(){
 
             <a
               class="btn analysis-btn"
-              href="analysis.html?test_id=${encodeURIComponent(testId)}&attempt_id=${encodeURIComponent(attemptId)}">
+              href="analysis.html?test_id=${encodeURIComponent(testId)}&attempt_id=${encodeURIComponent(attemptId)}&from=history">
               View Analysis
             </a>
 
             <a
               class="btn solution-btn"
-              href="solutions.html?test_id=${encodeURIComponent(testId)}&attempt_id=${encodeURIComponent(attemptId)}">
+              href="solutions.html?test_id=${encodeURIComponent(testId)}&attempt_id=${encodeURIComponent(attemptId)}&from=history">
               View Solutions
             </a>
 
@@ -808,6 +833,8 @@ async function loadHistory(){
       `;
 
     }).join("");
+
+  }
 
 }
 

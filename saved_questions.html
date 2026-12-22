@@ -7,6 +7,13 @@
       content="width=device-width, initial-scale=1.0">
 
 <title>SSC EDGE - Saved Questions</title>
+<link rel="preconnect" href="https://dvvyoygahzzbnpqrfhen.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<style id="skel-style">
+.skel{height:78px;border-radius:14px;margin:12px 0;background:linear-gradient(90deg,rgba(128,128,150,.12),rgba(128,128,150,.28),rgba(128,128,150,.12));background-size:200% 100%;animation:skelmove 1.1s linear infinite}
+@keyframes skelmove{from{background-position:200% 0}to{background-position:-200% 0}}
+</style>
+
 
 <link rel="stylesheet" href="css/style.css">
 
@@ -682,9 +689,7 @@ html body header.simple-header .header-brand span{font:inherit;letter-spacing:in
 
 <div id="app">
 
-    <div class="status">
-        Loading saved questions...
-    </div>
+    <div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>
 
 </div>
 
@@ -1574,11 +1579,7 @@ function mGo(step){
 
 async function loadSavedQuestions(){
 
-    app.innerHTML = `
-        <div class="status">
-            Loading saved questions...
-        </div>
-    `;
+    app.innerHTML = `<div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>`;
 
 
     const entries =
@@ -1665,6 +1666,33 @@ async function loadSavedQuestions(){
     const groupedEntries =
         [...grouped.entries()];
 
+    /* Saved copy from last visit (same saved questions): show instantly */
+    const CK = "ssc-saved-cache-v1";
+    const SIG = entries.map(e => e.testId + ":" + e.questionId).sort().join("|");
+    let usedCache = false;
+
+    try{
+        const c = JSON.parse(localStorage.getItem(CK) || "null");
+        if(c && c.sig === SIG && Array.isArray(c.results) && c.results.length){
+            c.results.forEach(r => (r.questions || []).forEach(q => {
+                allQuestionData.push({
+                    testId:r.testId,
+                    testTitle:r.title,
+                    question:q
+                });
+            }));
+            if(allQuestionData.length){
+                svLoaded = true;
+                svRender();
+                renderQuestions();
+                usedCache = true;
+            }
+        }
+    }catch(e){
+        allQuestionData = [];
+        usedCache = false;
+    }
+
 
     const results =
         await Promise.all(
@@ -1717,6 +1745,13 @@ async function loadSavedQuestions(){
 
         );
 
+
+    if(results.every(r => r.questions && r.questions.length)){
+        try{ localStorage.setItem(CK,JSON.stringify({sig:SIG,results})); }catch(e){}
+    }
+
+    /* page is already showing the saved copy; keep it as is */
+    if(usedCache) return;
 
     results.forEach(result=>{
 

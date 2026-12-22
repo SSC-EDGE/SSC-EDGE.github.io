@@ -2,7 +2,12 @@
 <html lang="en">
 
 <head>
-
+<link rel="preconnect" href="https://dvvyoygahzzbnpqrfhen.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<style id="skel-style">
+.skel{height:78px;border-radius:14px;margin:12px 0;background:linear-gradient(90deg,rgba(128,128,150,.12),rgba(128,128,150,.28),rgba(128,128,150,.12));background-size:200% 100%;animation:skelmove 1.1s linear infinite}
+@keyframes skelmove{from{background-position:200% 0}to{background-position:-200% 0}}
+</style>
 <meta charset="UTF-8">
 
 <meta
@@ -411,9 +416,7 @@ id="materialList"
 class="material-list"
 >
 
-<div class="empty">
-Loading...
-</div>
+<div class="skel"></div><div class="skel"></div><div class="skel"></div>
 
 </div>
 
@@ -515,7 +518,7 @@ document.getElementById("materialList").addEventListener("click",e=>{
 
 async function markStudyMaterialComplete(materialId){
   try{
-    const {data:{user}}=await supabaseClient.auth.getUser();
+    const { data:{ session:__s } } = await supabaseClient.auth.getSession(); const user = __s ? __s.user : null;
     if(!user)return;
     const {error}=await supabaseClient.from("study_material_progress").upsert(
       {user_id:user.id,material_id:Number(materialId),completed:true,completed_at:new Date().toISOString()},
