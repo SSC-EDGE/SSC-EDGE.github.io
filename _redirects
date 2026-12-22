@@ -1,2 +1,39 @@
 /practice/mock-test/*  /practice  200
 /practice/drill/*  /practice-drill  200
+
+# admin pages now live in /admin/ : their old css and script paths keep working
+/admin/css/*  /css/:splat  200
+/admin/live-guard.js  /live-guard.js  200
+/admin/home.html  /home.html  301
+/admin/index.html  /index.html  301
+/admin/practice.html  /practice.html  301
+/admin/practice-drill.html  /practice-drill.html  301
+
+# old admin links and bookmarks
+/admin  /admin/admin.html  301
+/admin/  /admin/admin.html  301
+/admin.html  /admin/admin.html  301
+/admin-daily-task  /admin/admin-daily-task.html  301
+/admin-daily-task.html  /admin/admin-daily-task.html  301
+/admin-ebook  /admin/admin-ebook.html  301
+/admin-ebook.html  /admin/admin-ebook.html  301
+/admin-home-slides  /admin/admin-home-slides.html  301
+/admin-home-slides.html  /admin/admin-home-slides.html  301
+/admin-live  /admin/admin-live.html  301
+/admin-live.html  /admin/admin-live.html  301
+/admin-mock  /admin/admin-mock.html  301
+/admin-mock.html  /admin/admin-mock.html  301
+/admin-pdf  /admin/admin-pdf.html  301
+/admin-pdf.html  /admin/admin-pdf.html  301
+/admin-practice-drill  /admin/admin-practice-drill.html  301
+/admin-practice-drill.html  /admin/admin-practice-drill.html  301
+/admin-practice  /admin/admin-practice.html  301
+/admin-practice.html  /admin/admin-practice.html  301
+/admin-stats  /admin/admin-stats.html  301
+/admin-stats.html  /admin/admin-stats.html  301
+/admin-typing  /admin/admin-typing.html  301
+/admin-typing.html  /admin/admin-typing.html  301
+/admin-updates  /admin/admin-updates.html  301
+/admin-updates.html  /admin/admin-updates.html  301
+/bulk-import  /admin/bulk-import.html  301
+/bulk-import.html  /admin/bulk-import.html  301
