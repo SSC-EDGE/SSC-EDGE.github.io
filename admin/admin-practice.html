@@ -1800,6 +1800,22 @@ renderRootBranches();
    LOAD ALL DATA
 ========================================================= */
 
+/* Supabase returns max 1000 rows per request. Page through the table so
+   newer mocks are never silently cut off from the admin lists. */
+async function fetchAllRows(table){
+const size=1000;
+let from=0;
+let all=[];
+while(true){
+const {data,error}=await db.from(table).select("*").order("id",{ascending:true}).range(from,from+size-1);
+if(error)return {data:null,error};
+all=all.concat(data||[]);
+if(!data||data.length<size)break;
+from+=size;
+}
+return {data:all,error:null};
+}
+
 async function loadAllData(){
 
 const grid=$("examGrid");
@@ -1820,13 +1836,13 @@ foldersResponse,
 testsResponse
 ]=await Promise.all([
 
-db.from("exams").select("*"),
+fetchAllRows("exams"),
 
-db.from("subjects").select("*"),
+fetchAllRows("subjects"),
 
-db.from("mock_folders").select("*"),
+fetchAllRows("mock_folders"),
 
-db.from("mock_tests").select("*")
+fetchAllRows("mock_tests")
 
 ]);
 
