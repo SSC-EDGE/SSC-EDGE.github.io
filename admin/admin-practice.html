@@ -3328,14 +3328,12 @@ Also allow direct mocks accidentally saved
 inside a FULL folder.
 */
 
-if(!allowedIds.length){
-
-allowedIds=
-fullFolders.map(folder=>
-String(folder.id)
-);
-
-}
+/* FIX: always include mocks saved directly in the FULL folder
+   (e.g. Add Full Mock with no year selected), not only when no years exist */
+fullFolders.forEach(folder=>{
+if(!allowedIds.includes(String(folder.id)))
+allowedIds.push(String(folder.id));
+});
 
 }
 
